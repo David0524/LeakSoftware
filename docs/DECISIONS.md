@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-11-28 (owner: "Ok", to one home branch)
+- **`main` becomes the only home branch:** GitHub's default and Vercel's production branch both move to `main` (`docs/release/MAIN_BRANCH_HANDOFF.md`, for Claude in Chrome). Until the owner reports it done, sessions merge into `main` and fast-forward `claude/cool-keller-efjc00` to match; after, `claude/cool-keller-efjc00` is left alone.
+
 ## 2026-11-28 (owner: "There might be some other updates for Android so make sure it's all in this new push")
 - **The two lines of work are one again.** `main` (second business, quote deposits, Search Settings, iOS-style text fields) and the GitHub default `claude/cool-keller-efjc00` (texting registration, OK to Text, Jobs and Schedule icons) had split on 2026-11-24. Both were merged, both branches now point at the same commit, and the Android build comes from it. Merge into `main` from now on (2026-11-26), and fast-forward the default branch to match until the owner picks one.
 - **Migrations renumbered after the default branch's:** `main`'s `20261022005900_second_business` and `20261022006000_quote_deposit` became `20261022006200_second_business` and `20261022006300_quote_deposit` (the dev project already had `005900` and `006000` from texting registration).
