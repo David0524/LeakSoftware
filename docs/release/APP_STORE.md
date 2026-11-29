@@ -120,17 +120,20 @@ https://sundeckpro.com/
 
 ### 1.9 What's New in This Version (4,000)
 
-1.0.0 (the first release) had none. This is **1.0.6**'s; the App Store workflow's `submit`
+1.0.0 (the first release) had none. This is **1.0.7**'s; the App Store workflow's `submit`
 sends it, so replace it for each update (raise `CFBundleShortVersionString` in
 `apps/ios/Info.plist` and `apps/ios/LiveActivity-Info.plist` together).
 
 <!-- field:whats-new limit:4000 -->
 ```text
-- Quotes on their own: start a New Quote from the + on Jobs, Schedule, and Today, or from a customer. More › Quotes lists draft, sent, accepted, and declined quotes, and an accepted quote becomes a repair job.
-- Refunds: refund a customer's card or bank payment, all or part, from the invoice.
-- Dashboard by tech: each tech's jobs, money collected, and customer feedback.
-- Chemical calculator: updated dose amounts, and one step when two readings need the same chemical.
-- Refer a Pool Company: owners share the shop's referral link from More.
+- Jobs and Schedule: an icon for each kind of job (a water drop for maintenance), shorter rows on Jobs with the street only, and the full name kept with larger text.
+- Two business names: shops that do pool care and leak detection add a second name and logo, and pick which one a job or quote is for. Reports can name the tech who did the work.
+- A deposit on each quote: owners and admins set a percent, an amount, or none on a draft quote.
+- OK to Text: mark which customers said it's OK to text them, with the date and who marked it.
+- Search Settings: find any setting by name from the top of Settings.
+- Card fees: receipts and quote deposits show the card fee the customer paid.
+- Cleaner forms: new jobs, new quotes, and sign-in show each field's name inside it.
+- Live Activity: the Dynamic Island shows the stop's progress more clearly.
 ```
 
 ### 1.10 Build

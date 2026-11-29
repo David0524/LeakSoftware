@@ -5,6 +5,9 @@ Newest first. Each entry: date, decision, reason.
 ## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
 - **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
 
+## 2026-11-29 (owner: "Ensure our latest iOS file is pushed for public release")
+- **iPhone 1.0.7 (build 1119) is submitted to App Review** (App Store workflow `submit`), the TestFlight build of the merged commit `17246d4`: everything since 1.0.6, `main`'s work included (later commits changed only docs and Android). It releases automatically once approved. What's New: `docs/release/APP_STORE.md` § 1.9. Backend stays the dev project, as 1.0.6.
+
 ## 2026-11-28 (owner: "Ok", to one home branch)
 - **`main` becomes the only home branch:** GitHub's default and Vercel's production branch both move to `main` (`docs/release/MAIN_BRANCH_HANDOFF.md`, for Claude in Chrome). Until the owner reports it done, sessions merge into `main` and fast-forward `claude/cool-keller-efjc00` to match; after, `claude/cool-keller-efjc00` is left alone.
 
