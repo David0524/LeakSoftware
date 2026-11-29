@@ -102,11 +102,10 @@ report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
      sent 2026-11-16, full rollout; also on internal testing). Watch office@sundeckpro.com.
    - Play Console's info banner: "You have not yet managed your catalog access preferences"
      (included in catalog access exports by default). Choose when convenient.
-   - The Play service account (`docs/play-store/SERVICE_ACCOUNT_HANDOFF.md`), so builds upload
-     by themselves. Play has no API access page any more; the invite under Users and
-     permissions is what grants it.
-   - Add Firebase's FCM V1 key in Expo (`docs/play-store/README.md` step 4.4 to 4.5) so
-     Android push works.
+   - **Android push and automatic Play uploads, one Claude in Chrome file:**
+     `docs/play-store/CHROME_PUSH_AND_UPLOAD.md` (Firebase's FCM V1 key to Expo, so Android push
+     works; the Play service account, so builds upload by themselves). Play has no API access
+     page any more; the invite under Users and permissions is what grants it.
    - More countries, if wanted: Production › Countries / regions (only the United States now).
    - Play's code obfuscation warning (1%, fix by February 2027) clears with 1.0.1, which is
      built with R8. Play's edge-to-edge warning (APIs deprecated in Android 15, from React

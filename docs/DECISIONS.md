@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-11-29 (owner: "Give me a claude chrome MD file" for the Android push key and the Play service account)
+- **One Claude in Chrome file for both, `docs/play-store/CHROME_PUSH_AND_UPLOAD.md`**, replacing `SERVICE_ACCOUNT_HANDOFF.md`: Firebase's FCM V1 key goes to Expo (EAS project `sundeckpro/sundeckpro`, already linked in `apps/mobile/app.json`) and the `play-upload` service account gets Release to testing tracks only. The owner handles both key files; Chrome never opens one. Afterwards Claude runs the Android workflow with "Upload to Google Play" on.
+
 ## 2026-11-29 (owner: "We've been approved", the Apple account move to the LLC; "Write a Claude for Chrome MD file for this")
 - **The Apple developer membership is now the organization Sundeck Pro, LLC.** The follow-up checks are a Claude in Chrome file, `docs/release/APPLE_ORG_HANDOFF.md`: the team ID must stay `C7HQJY52SV` (`apps/mobile/eas.json`, GitHub secret `APPLE_TEAM_ID`), the App Store Connect upload key must stay active, any new agreement waits for the owner to accept (it blocks uploads and submissions until then), and the store's seller line should read Sundeck Pro, LLC. The copyright already names the LLC (`COPYRIGHT` in `apps/web/src/lib/site.ts`), so nothing in the code changes unless the report shows a different team ID.
 
