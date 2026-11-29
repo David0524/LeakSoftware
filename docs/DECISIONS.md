@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-11-29 (Claude in Chrome's Stripe report)
+- **Live mode: `charge.refunded` is on the Sundeck Pro Customers webhook**; no payout bank yet (the LLC has no bank account yet); Ongoing seller compliance not yet acknowledged (the owner's to read).
+- **Payment methods trimmed** to Cards, Apple Pay, Google Pay, Link and Klarna, platform and connected accounts. The connected-accounts change also turned off ACH Direct Debit (and Affirm), which shops' pages ask for by name (`payTerms`, `autopay.ts`); the owner is asked to turn them back on there (`docs/OWNER_TODO.md`). Shops' accounts have the full Stripe dashboard, so their own settings may win, but the defaults shouldn't contradict what the site offers.
+
 ## 2026-11-29 (owner: "Give me a claude chrome MD file" for the Android push key and the Play service account)
 - **One Claude in Chrome file for both, `docs/play-store/CHROME_PUSH_AND_UPLOAD.md`**, replacing `SERVICE_ACCOUNT_HANDOFF.md`: Firebase's FCM V1 key goes to Expo (EAS project `sundeckpro/sundeckpro`, already linked in `apps/mobile/app.json`) and the `play-upload` service account gets Release to testing tracks only. The owner handles both key files; Chrome never opens one. Afterwards Claude runs the Android workflow with "Upload to Google Play" on.
 
