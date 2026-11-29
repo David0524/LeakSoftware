@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-11-29 (owner: "We've been approved", the Apple account move to the LLC; "Write a Claude for Chrome MD file for this")
+- **The Apple developer membership is now the organization Sundeck Pro, LLC.** The follow-up checks are a Claude in Chrome file, `docs/release/APPLE_ORG_HANDOFF.md`: the team ID must stay `C7HQJY52SV` (`apps/mobile/eas.json`, GitHub secret `APPLE_TEAM_ID`), the App Store Connect upload key must stay active, any new agreement waits for the owner to accept (it blocks uploads and submissions until then), and the store's seller line should read Sundeck Pro, LLC. The copyright already names the LLC (`COPYRIGHT` in `apps/web/src/lib/site.ts`), so nothing in the code changes unless the report shows a different team ID.
+
 ## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
 - **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
 

@@ -77,10 +77,10 @@ report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
 1. **Done (2026-11-05):** 1.0.0 released and 1.0.1 (build 1076) submitted for App Review, set
    to release automatically once Apple approves it.
 
-2. **Move the Apple developer account to Sundeck Pro, LLC.** Until then the App Store shows your
-   own name as the seller. Apps, ratings and testers carry over. **Requested from Apple
-   (2026-11-05; D-U-N-S number in hand).** Waiting on Apple: answer their email or call and
-   form (step 3), then tell Claude "Apple account is on the LLC".
+2. **Move the Apple developer account to Sundeck Pro, LLC.** **Approved by Apple (owner,
+   2026-11-29).** Left: run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in Chrome (checks the
+   team ID, agreements waiting for you to accept, the upload key, and the App Store seller
+   name) and paste its report to Claude. The steps below are kept for reference.
    1. The LLC's D-U-N-S number (the same one Google Play needs below). Apple's free lookup finds
       it or requests one: https://developer.apple.com/enroll/duns-lookup/. The legal name and
       address must match the LLC's Nevada registration exactly. A new number takes up to about
