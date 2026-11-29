@@ -8,8 +8,19 @@ if [ "${VERCEL_ENV:-}" != "production" ]; then
   echo "Skipping: preview build (only the live branch deploys)."
   exit 0
 fi
+# A build asked for on purpose (owner, 2026-11-29: a Redeploy after adding the Twilio keys was
+# skipped as "nothing changed", since settings aren't code): FORCE_BUILD=1 in Vercel's
+# variables, or Redeploy of the commit that's already live, always builds.
+if [ "${FORCE_BUILD:-}" = "1" ]; then
+  echo "Building: FORCE_BUILD=1."
+  exit 1
+fi
 cd "$(git rev-parse --show-toplevel)" || exit 1
 prev="${VERCEL_GIT_PREVIOUS_SHA:-}"
+if [ -n "$prev" ] && [ "$prev" = "${VERCEL_GIT_COMMIT_SHA:-}" ]; then
+  echo "Building: a redeploy of the live commit (settings may have changed)."
+  exit 1
+fi
 # No earlier deployment, or it isn't in Vercel's shallow clone: build to be safe.
 if [ -z "$prev" ] || ! git cat-file -e "$prev^{commit}" 2>/dev/null; then
   echo "Building: no earlier deployment to compare with."

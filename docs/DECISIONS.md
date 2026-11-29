@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
+- **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
+
 ## 2026-11-28 (owner: "Yes" to recording consent; "Allow, with a reminder"; placement "Yes, build it")
 - **OK to Text on each customer** (`customer.text_ok_at`, `text_ok_by`; `20261022006100_ok_to_text.sql`), all four platforms: a row under Phone on the customer page ("Yes · Nov 28, 2026", "Not yet", or "Replied STOP"), a switch in Edit Contact Details, and one on New Job's and New Quote's new-customer fields. Turning it on stamps the date and who; left on keeps the first date; off clears it. Anyone on the team can mark it, like the rest of the customer.
 - **Texts still go to customers not marked;** a conversation with one shows "Not marked OK to Text yet. Text only customers who said it's OK." with **Mark OK to Text** above the message box.
