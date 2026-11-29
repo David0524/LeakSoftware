@@ -1,13 +1,16 @@
 # Apple account is now Sundeck Pro, LLC: check it (Claude in Chrome)
 
+**Use this only after Apple approves the conversion.** As of 2026-11-29 it's still waiting on
+Apple (the approval that day was Twilio's).
+
 Paste everything below the line into Claude in Chrome. Sign in first, in one tab, to
 https://appstoreconnect.apple.com with the Apple Account that holds the developer membership
 (the Account Holder). It takes about 10 minutes and needs no secret values from you. When it
 finishes, paste its report back to Claude Code.
 
-Why (owner, 2026-11-29: "We've been approved"): Apple approved converting the individual
+Why: once Apple approves converting the individual
 developer membership to the organization Sundeck Pro, LLC. Apps, ratings and testers carry over,
-but a conversion can leave new agreements waiting for the Account Holder to accept. Until they
+but the conversion can leave new agreements waiting for the Account Holder to accept. Until they
 are accepted, Apple blocks TestFlight uploads and App Review submissions. Our builds also rely
 on the team ID staying `C7HQJY52SV` and the upload key staying active, so this checks both.
 

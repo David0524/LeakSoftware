@@ -9,7 +9,7 @@ Texting was built in October but Twilio was never connected: no keys on Vercel, 
 Profile, no numbers. Until these are done every "sent" text is demo mode, and the Health page
 shows Texting "Not set up". Shops can already send their business details; they wait until then.
 
-1. **Twilio Business Profile (ISV)** for Sundeck Pro, LLC (Trust Hub › Profiles › Business
+1. **Done (owner, 2026-11-29): Twilio approved the Business Profile.** Was: **Twilio Business Profile (ISV)** for Sundeck Pro, LLC (Trust Hub › Profiles › Business
    Profile, "ISV"): EIN, the LLC's street address, a representative (name, title, email, phone),
    a social media URL, notifications to office@sundeckpro.com. Use the legal name exactly as on
    the EIN letter (CP 575). Claude in Chrome can fill it in; Twilio approves in a few days.
@@ -27,7 +27,8 @@ shows Texting "Not set up". Shops can already send their business details; they 
 
 ## From 2026-11-24: refunds
 
-1. **Add `charge.refunded` to the live "Sundeck Pro Customers" webhook** (Developers ›
+1. **Claude in Chrome: `docs/release/STRIPE_LIVE_CLEANUP_HANDOFF.md`** covers this and Stripe
+   live mode's items 1 to 3 below. **Add `charge.refunded` to the live "Sundeck Pro Customers" webhook** (Developers ›
    Webhooks › Sundeck Pro Customers, the Connected accounts one › Add events). Refunds made with
    the new Refund button show on the invoice without it; this is for refunds a shop makes in its
    own Stripe dashboard. Claude can't reach Stripe's settings from here.
@@ -77,10 +78,12 @@ report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
 1. **Done (2026-11-05):** 1.0.0 released and 1.0.1 (build 1076) submitted for App Review, set
    to release automatically once Apple approves it.
 
-2. **Move the Apple developer account to Sundeck Pro, LLC.** **Approved by Apple (owner,
-   2026-11-29).** Left: run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in Chrome (checks the
-   team ID, agreements waiting for you to accept, the upload key, and the App Store seller
-   name) and paste its report to Claude. The steps below are kept for reference.
+2. **Move the Apple developer account to Sundeck Pro, LLC.** Until then the App Store shows your
+   own name as the seller. Apps, ratings and testers carry over. **Requested from Apple
+   (2026-11-05; D-U-N-S number in hand).** Waiting on Apple (the owner answered their question
+   on 2026-11-17 and followed up on 2026-11-23; calling them back through the contact page is
+   faster than email). When Apple approves, run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in
+   Chrome and paste its report to Claude.
    1. The LLC's D-U-N-S number (the same one Google Play needs below). Apple's free lookup finds
       it or requests one: https://developer.apple.com/enroll/duns-lookup/. The legal name and
       address must match the LLC's Nevada registration exactly. A new number takes up to about
