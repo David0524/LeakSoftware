@@ -14,7 +14,7 @@ import Testing
         if let tech { row["assigned_user_id"] = .string(tech) }
         if let start { row["scheduled_start"] = .string(start) }
         if let second { row["second_tech_id"] = .string(second) }
-        return ScheduleJob(JobView(id: id, job: row, property: ["id": "p-\(id)"], customer: nil))
+        return ScheduleJob(JobView(id: id, job: row, property: ["id": .string("p-\(id)")], customer: nil))
     }
 
     func route(_ tech: String, _ date: String, _ jobs: [ScheduleJob]) throws -> DayRoute {
