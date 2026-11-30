@@ -14,6 +14,10 @@ Newest first. Each entry: date, decision, reason.
 - **Correction: the Apple membership is still an individual, waiting on Apple.** An earlier entry today read "We've been approved" as Apple's; it's removed. `docs/release/APPLE_ORG_HANDOFF.md` stays, marked for use once Apple approves.
 - **Stripe live mode's leftovers are one Claude in Chrome file, `docs/release/STRIPE_LIVE_CLEANUP_HANDOFF.md`:** the payout bank account, the legal business name against the EIN letter, the two Connect acknowledgements, and `charge.refunded` on the live Sundeck Pro Customers webhook. Chrome reports and adds the webhook event; the owner types bank details, edits the legal name, and accepts legal terms.
 
+## 2026-11-30 (owner: "drop it in the place smoothly and let that calculate in the background")
+- **A dropped stop lands at once on the Schedule.** Website: the new times are worked out in the browser (core `moveJobChange`, drive estimate) and shown as the card lands; only the drive chips the move changed wait for the server. iPhone: a stop dropped on another day, tech or Needs a Time shows in its new place with its new time before the board is read back. Android already saved on the phone and redrew in the same frame.
+- **iPhone 1.0.8:** Apple approved 1.0.7, which closes it to new TestFlight builds, so the version moves to 1.0.8.
+
 ## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
 - **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
 
