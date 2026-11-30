@@ -473,6 +473,103 @@ test("on a phone, a stop drags by its grip to another place in the day", async (
   await context.close();
 });
 
+test("a dropped stop lands with its time at once while the move saves", async ({ browser }) => {
+  // Owner, 2026-11-30: "drop it in the place smoothly and let that calculate in the
+  // background". The server's answer is held back here; the board doesn't wait for it.
+  test.setTimeout(180_000);
+  const owner = await signedInClient(OWNER.email, OWNER.password);
+  const { data: who } = await owner.auth.getUser();
+  const { data: membership } = await owner
+    .from("membership")
+    .select("company_id")
+    .eq("user_id", who.user!.id)
+    .limit(1)
+    .single();
+  const company = membership!.company_id as string;
+  const { data: priya } = await owner
+    .from("profile")
+    .select("id")
+    .eq("email", "priya@demo.leakbook.test")
+    .single();
+  const tech = priya!.id as string;
+  const day = quietDay();
+  await makeJob(owner, company, "zoo", { tech, date: day, time: "08:00" });
+  await makeJob(owner, company, "scottsdale", { tech, date: day, time: "10:00" });
+  await makeJob(owner, company, "tempe", { tech, date: day, time: "12:00" });
+  await makeJob(owner, company, "goodyear", { tech, date: day, time: "14:00" });
+
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+    deviceScaleFactor: 2,
+  });
+  const page = await context.newPage();
+  await signIn(page, OWNER, "/jobs");
+  await page.goto(`/schedule?view=day&date=${day}&tech=${tech}`);
+  const route = page.getByRole("region", { name: "Priya Shah" });
+  await expect(route.getByTestId("stop")).toHaveCount(4);
+
+  let release: () => void = () => {};
+  const answered = new Promise<void>((done) => (release = done));
+  await page.route("**/schedule**", async (r) => {
+    if (r.request().method() === "POST" && r.request().headers()["next-action"]) await answered;
+    await r.continue();
+  });
+
+  // Tempe (third) up to first, by its grip.
+  const tempe = route.getByRole("article", { name: new RegExp(name("tempe")) });
+  await route
+    .getByTestId("stop")
+    .nth(1)
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  // A finger landing just after a scroll only stops it, so let the page settle first.
+  // (Headless Chromium's touch screen lifts nothing before its first tap; the test above taps
+  // first too.)
+  const title = (await page.getByRole("heading", { name: "Priya Shah" }).boundingBox())!;
+  await page.touchscreen.tap(title.x + title.width + 40, title.y + title.height / 2);
+  await page.waitForTimeout(600);
+  const first = (await route.getByTestId("stop").first().boundingBox())!;
+  const from = (await tempe.getByRole("button", { name: `Drag ${name("tempe")}` }).boundingBox())!;
+  const cdp = await context.newCDPSession(page);
+  const touch = (type: "touchStart" | "touchMove" | "touchEnd", x = 0, y = 0) =>
+    cdp.send("Input.dispatchTouchEvent", {
+      type,
+      touchPoints: type === "touchEnd" ? [] : [{ x, y }],
+    });
+  const x = from.x + from.width / 2;
+  const y0 = from.y + from.height / 2;
+  await touch("touchStart", x, y0);
+  await page.waitForTimeout(250);
+  for (let i = 1; i <= 20; i++) {
+    await touch("touchMove", x, y0 + (first.y + 8 - y0) * (i / 20));
+    await page.waitForTimeout(16);
+  }
+  await touch("touchEnd");
+
+  // Still saving: Tempe is first and shows a time worked out in the browser, not "No time".
+  await expect.poll(async () => (await routeNames(page, "Priya Shah"))[0]).toBe(name("tempe"));
+  await expect(page.getByText("Moved.", { exact: true })).toHaveCount(0);
+  const label = (await route.getByTestId("stop").first().getAttribute("aria-label")) ?? "";
+  expect(label).toMatch(/^\d{1,2}:\d{2}\s?[AP]M, /);
+  // Only the drives the move changed wait for the server: the zoo's (now after Tempe) does;
+  // Scottsdale's (still after the zoo) shows.
+  const chip = (p: Place) =>
+    route.getByRole("article", { name: new RegExp(name(p)) }).getByTestId("drive-chip");
+  await expect(chip("scottsdale")).not.toHaveClass(/invisible/);
+  await expect(chip("zoo")).toHaveClass(/invisible/);
+  await page.waitForTimeout(500);
+  await expect(page.getByText("Moved.", { exact: true })).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("dropped-while-saving.png") });
+
+  // The server's answer: saved, and every chip shows.
+  release();
+  await expect(page.getByText("Moved.", { exact: true })).toBeVisible();
+  await expect(route.locator("[data-testid=drive-chip].invisible")).toHaveCount(0);
+  await page.screenshot({ path: test.info().outputPath("dropped-saved.png") });
+  await context.close();
+});
+
 test("on a phone, Needs a Time is one row that opens its jobs in a sheet", async ({ browser }) => {
   // Owner, 2026-10-25: Needs a Time "feels very big"; picked one row with a count and a sheet.
   test.setTimeout(120_000);

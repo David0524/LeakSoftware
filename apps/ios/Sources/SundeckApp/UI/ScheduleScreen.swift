@@ -59,7 +59,7 @@
         @State private var askingMove: MoveNeedsConfirm?
         /// A day reordered by dragging shows its new order before it's saved and the board read
         /// again (`routeKey`); its drive times stay hidden until then.
-        @State private var settling: String?
+        @State private var settling: Set<String> = []
         /// The day's order before a drag that's waiting on Change Schedule or Just This Visit, put
         /// back on Cancel.
         @State private var planRevert: RouteOrder?
@@ -349,7 +349,7 @@
                     actions: stopActions,
                     onDrop: { id, index in drop(id, on: .route(tech: t.id, date: board.date, index: index)) },
                     onReorder: { id, index in reorder(id, tech: t.id, date: board.date, index: index) },
-                    settling: settling == routeKey(t.id, board.date),
+                    settling: settling.contains(routeKey(t.id, board.date)),
                     lead: board.leadRoute?.techId == t.id
                 )
                 // A lifted stop draws over the techs below it.
@@ -474,7 +474,7 @@
                         tech: t, date: d, board: board, route: route, jobs: jobs, actions: stopActions,
                         onDrop: { id, index in drop(id, on: .route(tech: t.id, date: d, index: index)) },
                         onReorder: { id, index in reorder(id, tech: t.id, date: d, index: index) },
-                        settling: settling == key)
+                        settling: settling.contains(key))
                 }
             }
             .accessibilityElement(children: .contain)
@@ -673,8 +673,43 @@
                 case .day(let date): (job.assignedUserId, date)
                 case .needsATime: (nil, nil)
                 }
-            return move(job, tech: to.tech, date: to.date) {
-                try dropJob(item, on: target, jobs: board.jobs, ctx: board.ctx, team: board.team, drive: drive)
+            var planned: [JobUpdate]?
+            let revision = sync.revision
+            let moved = move(job, tech: to.tech, date: to.date) {
+                let change = try dropJob(
+                    item, on: target, jobs: board.jobs, ctx: board.ctx, team: board.team, drive: drive)
+                planned = change?.updates
+                return change
+            }
+            if moved, sync.revision != revision, let planned { land(job, on: target, planned) }
+            return moved
+        }
+
+        /// A saved drop shown in its new place at once, with its new time (owner, 2026-11-30: "drop
+        /// it in the place smoothly and let that calculate in the background"); the board read back
+        /// from the phone's database follows with the drive times, which fade in on the days it
+        /// changed. A drag within its day already shows there (`reorder`).
+        private func land(_ job: ScheduleJob, on target: ScheduleDrop, _ updates: [JobUpdate]) {
+            guard var next = board else { return }
+            let to: (key: String?, index: Int?)
+            switch target {
+            case .route(let tech, let date, let index): to = (routeKey(tech, date), index)
+            case .day(let date):
+                guard let tech = job.assignedUserId else { return }
+                to = (routeKey(tech, date), nil)
+            case .needsATime: to = (nil, 0)
+            }
+            if let key = to.key, next.loaded.routes[key]?.jobs.contains(where: { $0.id == job.id }) == true { return }
+            guard
+                let changed = ScheduleReorder.land(
+                    job.id, to: to.key, at: to.index, updates: updates, routes: &next.loaded.routes, tray: &next.tray)
+            else { return }
+            next.jobs = next.jobs.map { j in
+                ScheduleReorder.patched(j, updates.first { $0.id == j.id })
+            }
+            withAnimation(ReorderMotion.animation(reduceMotion: reduceMotion)) {
+                board = next
+                settling.formUnion(changed)
             }
         }
 
@@ -692,7 +727,7 @@
             let revision = sync.revision
             withAnimation(ReorderMotion.animation(reduceMotion: reduceMotion)) {
                 self.board?.loaded.routes[key]?.jobs = ScheduleReorder.order(before, from: at, to: index)
-                settling = key
+                settling = [key]
             }
             let moved = drop(id, on: .route(tech: tech, date: date, index: index))
             if !moved {
@@ -701,7 +736,7 @@
                 planRevert = prior
             } else if sync.revision == revision {
                 // Nothing was saved (already in that place): the board stays as it is.
-                settling = nil
+                settling = []
             }
             return moved
         }
@@ -712,7 +747,7 @@
             guard let order else { return }
             withAnimation(ReorderMotion.animation(reduceMotion: reduceMotion)) {
                 board?.loaded.routes[order.key]?.jobs = order.jobs
-                if settling == order.key { settling = nil }
+                settling.remove(order.key)
             }
         }
 
@@ -955,7 +990,7 @@
             animateNext = false
             // The saved order is read back with its drive times: they fade in (not while a
             // dragged stop still waits on Change Schedule or Just This Visit).
-            if planRevert == nil { settling = nil }
+            if planRevert == nil { settling = [] }
             // Pools on the stops shown that were never looked up on the map: ask in the background.
             let stops = next.shownTechs.flatMap { t in
                 next.days.flatMap { next.loaded.routes[routeKey(t.id, $0)]?.jobs ?? [] }
