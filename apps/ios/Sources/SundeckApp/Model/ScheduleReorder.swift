@@ -215,7 +215,8 @@ extension ScheduleReorder {
             tray.insert(placed, at: 0)
         }
         for k in changed where k != key {
-            routes[k]?.jobs = routes[k]!.jobs.map { patched($0, byId[$0.id]) }
+            guard let jobs = routes[k]?.jobs else { continue }
+            routes[k]?.jobs = jobs.map { patched($0, byId[$0.id]) }
         }
         return changed
     }
