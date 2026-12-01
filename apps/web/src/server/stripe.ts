@@ -166,7 +166,7 @@ export async function refreshAccount(
   origin?: string,
   stripe?: Stripe | null,
   db?: SupabaseClient | null,
-): Promise<void> {
+): Promise<{ email: string | null; name: string | null }> {
   const d = deps(stripe, db);
   const account = await d.stripe.accounts.retrieve(accountId);
   if (account.charges_enabled) await registerPaymentDomain(d.stripe, account.id, origin);
@@ -176,7 +176,29 @@ export async function refreshAccount(
     charges: account.charges_enabled ?? false,
     payouts: account.payouts_enabled ?? false,
     submitted: account.details_submitted ?? false,
+    ...accountLabel(account),
   });
+  const label = accountLabel(account);
+  return { email: label.account_email ?? null, name: label.account_name ?? null };
+}
+
+/**
+ * The connected account's email and name, shown in Settings › Payments and Deposits so the shop
+ * knows which Stripe account its payments go to (owner, 2026-12-01). Left out when Stripe doesn't
+ * say, so a save keeps what's stored.
+ */
+export function accountLabel(account: Stripe.Account): {
+  account_email?: string;
+  account_name?: string;
+} {
+  const email = account.email?.trim();
+  const name = (
+    account.settings?.dashboard?.display_name ?? account.business_profile?.name
+  )?.trim();
+  return {
+    ...(email ? { account_email: email } : {}),
+    ...(name ? { account_name: name } : {}),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -829,6 +851,7 @@ export async function applyEvent(
         charges: a.charges_enabled ?? false,
         payouts: a.payouts_enabled ?? false,
         submitted: a.details_submitted ?? false,
+        ...accountLabel(a),
       });
       outcome = "applied";
       break;

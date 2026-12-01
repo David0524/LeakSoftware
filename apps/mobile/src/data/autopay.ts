@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { SavedMethod } from "@leakbook/core";
+import type { SavedMethod, StripeAccountInfo } from "@leakbook/core";
 import { API_URL } from "../lib/config";
 import { getServices } from "../lib/services";
 import { useRows } from "./hooks";
@@ -45,9 +45,11 @@ export async function autopayAction(
  * Settings › Payments and Deposits: whether Affirm and Klarna are on in the shop's Stripe
  * account (the server asks Stripe), and whether it takes payments; null offline.
  */
-export async function paymentsStatus(
-  companyId: string,
-): Promise<{ payOverTime: string | null; ready: boolean } | null> {
+export async function paymentsStatus(companyId: string): Promise<{
+  payOverTime: string | null;
+  ready: boolean;
+  account: StripeAccountInfo | null;
+} | null> {
   if (!API_URL) return null;
   const token = await getServices().sync.accessToken();
   if (!token) return null;
@@ -57,8 +59,16 @@ export async function paymentsStatus(
       { headers: { authorization: `Bearer ${token}` } },
     );
     if (!res.ok) return null;
-    const body = (await res.json()) as { payOverTime?: string; ready?: boolean };
-    return { payOverTime: body.payOverTime ?? null, ready: body.ready === true };
+    const body = (await res.json()) as {
+      payOverTime?: string;
+      ready?: boolean;
+      account?: StripeAccountInfo | null;
+    };
+    return {
+      payOverTime: body.payOverTime ?? null,
+      ready: body.ready === true,
+      account: body.account?.id ? body.account : null,
+    };
   } catch {
     return null;
   }

@@ -16,6 +16,10 @@ import {
   sendsMonthlyInvoices,
   dateFormat,
   shopInvoiceDay,
+  STRIPE_ACCOUNT_TEXT,
+  stripeAccountFooter,
+  stripeAccountRows,
+  type StripeAccountInfo,
 } from "@leakbook/core";
 import type { JsonValue } from "@leakbook/sync";
 import { paymentsStatus } from "../../data/autopay";
@@ -52,9 +56,19 @@ export function PaymentsSettings() {
   );
 }
 
+type PaymentsStatus = Awaited<ReturnType<typeof paymentsStatus>>;
+
 function PaymentsPage() {
   const company = useCompany();
   const url = API_URL ? `${API_URL}/settings/payments` : null;
+  const [status, setStatus] = useState<PaymentsStatus>(null);
+  useEffect(() => {
+    let live = true;
+    void paymentsStatus(company.id).then((r) => live && setStatus(r));
+    return () => {
+      live = false;
+    };
+  }, [company.id]);
   return (
     <Screen title="Payments and Deposits" subtitle="How customers pay, and deposits">
       <T muted>Setting up customer payments happens with Stripe on the website.</T>
@@ -65,10 +79,27 @@ function PaymentsPage() {
           onPress={() => void Linking.openURL(url)}
         />
       ) : null}
+      {status?.account ? <StripeAccount account={status.account} /> : null}
       <AutopaySettings />
-      <ImportSavedCards />
+      <ImportSavedCards ready={status?.ready === true} />
       {offersPool(company.settings) ? <InvoiceDay /> : null}
     </Screen>
+  );
+}
+
+/**
+ * Which Stripe account the shop's payments go to (owner, 2026-12-01), as the website's Stripe
+ * Account group: Set Up Payments makes a new Stripe account, often under another email.
+ */
+function StripeAccount({ account }: { account: StripeAccountInfo }) {
+  return (
+    <Section title={STRIPE_ACCOUNT_TEXT.title} footer={stripeAccountFooter(account)}>
+      <Group>
+        {stripeAccountRows(account).map((r) => (
+          <ListRow key={r.label} title={r.label} detail={r.value} chevron={false} />
+        ))}
+      </Group>
+    </Section>
   );
 }
 
@@ -76,16 +107,7 @@ function PaymentsPage() {
  * Moving from other software › Import Saved Cards (core card-import.ts), once the shop takes
  * payments: the matching happens on the website, as Stripe setup and Import Customers do.
  */
-function ImportSavedCards() {
-  const company = useCompany();
-  const [ready, setReady] = useState(false);
-  useEffect(() => {
-    let live = true;
-    void paymentsStatus(company.id).then((r) => live && setReady(r?.ready === true));
-    return () => {
-      live = false;
-    };
-  }, [company.id]);
+function ImportSavedCards({ ready }: { ready: boolean }) {
   if (!ready || !API_URL) return null;
   const url = `${API_URL}/settings/payments/import-cards`;
   return (

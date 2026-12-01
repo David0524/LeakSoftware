@@ -18,6 +18,10 @@ import {
   ordinalDay,
   sendsMonthlyInvoices,
   shopInvoiceDay,
+  STRIPE_ACCOUNT_TEXT,
+  stripeAccountFooter,
+  stripeAccountRows,
+  type StripeAccountInfo,
 } from "@leakbook/core";
 import {
   saveAutopaySettings,
@@ -57,14 +61,25 @@ export default async function PaymentsSettingsPage({
   const office = await getOffice();
   const { stripe } = await searchParams;
   let account = office.isManager ? await getPaymentAccount(office) : null;
-  // Back from Stripe onboarding: read the account's state now rather than waiting for the
+  // Back from Stripe onboarding, or an account whose email we haven't read yet (accounts made
+  // before 2026-12-01): read the account from Stripe now rather than waiting for the
   // account.updated webhook.
-  if (stripe === "return" && account && paymentsConfigured()) {
-    await refreshAccount(office.company.id, account.stripe_account_id, await siteOrigin()).catch(
-      () => undefined,
-    );
-    account = await getPaymentAccount(office);
+  let label: { email: string | null; name: string | null } | null = null;
+  if (account && paymentsConfigured() && (stripe === "return" || !account.email)) {
+    label = await refreshAccount(
+      office.company.id,
+      account.stripe_account_id,
+      await siteOrigin(),
+    ).catch(() => null);
+    if (stripe === "return") account = await getPaymentAccount(office);
   }
+  const stripeAccount: StripeAccountInfo | null = account
+    ? {
+        id: account.stripe_account_id,
+        email: label?.email ?? account.email,
+        name: label?.name ?? account.display_name,
+      }
+    : null;
   const company = await getCompany(office);
   const s = company.settings as Settings;
   const deposit = s.deposit ?? {};
@@ -129,6 +144,18 @@ export default async function PaymentsSettingsPage({
             )}
           </div>
         </SettingsSection>
+        {stripeAccount ? (
+          <Grouped title={STRIPE_ACCOUNT_TEXT.title} footer={stripeAccountFooter(stripeAccount)}>
+            {stripeAccountRows(stripeAccount).map((r) => (
+              <Row key={r.label}>
+                <span className="shrink-0">{r.label}</span>
+                <span className="min-w-0 flex-1 text-right break-all text-text-muted select-all">
+                  {r.value}
+                </span>
+              </Row>
+            ))}
+          </Grouped>
+        ) : null}
         <SettingsSection title="Card fee">
           {office.isOwner ? (
             <SettingsForm action={saveCardFee} full>

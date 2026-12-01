@@ -1146,19 +1146,30 @@ export interface PaymentAccountState {
   charges_enabled: boolean;
   payouts_enabled: boolean;
   details_submitted: boolean;
+  /** Which Stripe account payments go to (20261022006400); null until read from Stripe. */
+  email: string | null;
+  display_name: string | null;
 }
+
+const PAYMENT_ACCOUNT_BASE =
+  "stripe_account_id, charges_enabled, payouts_enabled, details_submitted";
 
 /** The shop's Stripe account (owners only; techs get null). */
 export const getPaymentAccount = cache(async function getPaymentAccount(
   office: Office,
 ): Promise<PaymentAccountState | null> {
   const supabase = await db();
-  const { data } = await supabase
-    .from("stripe_account")
-    .select("stripe_account_id, charges_enabled, payouts_enabled, details_submitted")
-    .eq("company_id", office.company.id)
-    .maybeSingle();
-  return (data as PaymentAccountState | null) ?? null;
+  const read = (columns: string) =>
+    supabase
+      .from("stripe_account")
+      .select(columns)
+      .eq("company_id", office.company.id)
+      .maybeSingle();
+  let { data, error } = await read(`${PAYMENT_ACCOUNT_BASE}, email, display_name`);
+  // A database without 20261022006400 yet: the page works, without the account's email.
+  if (error) ({ data, error } = await read(PAYMENT_ACCOUNT_BASE));
+  if (!data) return null;
+  return { email: null, display_name: null, ...(data as object) } as PaymentAccountState;
 });
 
 // ---------------------------------------------------------------------------

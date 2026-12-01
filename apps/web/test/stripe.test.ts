@@ -240,6 +240,32 @@ describe("Stripe webhooks", () => {
     });
   });
 
+  it("saves the account's email and name, so Settings shows which Stripe account it is", async () => {
+    const { db, calls } = fakeDb();
+    const event = signed({
+      id: "evt_acct_email",
+      object: "event",
+      type: "account.updated",
+      data: {
+        object: {
+          id: "acct_shop",
+          object: "account",
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+          email: " owner@shop.test ",
+          settings: { dashboard: { display_name: "All In Pool Solutions" } },
+        },
+      },
+    });
+    await applyEvent(event, db);
+    expect(calls.find((c) => c.fn === "stripe_save_account")?.args).toMatchObject({
+      account_id: "acct_shop",
+      account_email: "owner@shop.test",
+      account_name: "All In Pool Solutions",
+    });
+  });
+
   it("passes the paying connected account to the database with each payment", async () => {
     const { db, calls } = fakeDb();
     await applyEvent(session("cs_acct", "paid", "checkout.session.completed", "evt_acct_pay"), db);
