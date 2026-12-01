@@ -7,6 +7,18 @@
     {
       "path": "/api/cron/daily",
       "schedule": "45 15 * * *"
+    },
+    {
+      "path": "/api/cron/weekly",
+      "schedule": "5 * * * *"
+    },
+    {
+      "path": "/api/cron/chemistry",
+      "schedule": "35 * * * *"
+    },
+    {
+      "path": "/api/cron/texting",
+      "schedule": "20,50 * * * *"
     }
   ]
 }
