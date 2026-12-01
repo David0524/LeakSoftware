@@ -6,6 +6,7 @@ import {
   jobMinutes,
   localDate,
   localMinutes,
+  moveJobChange,
   partnerOf,
   planTechDay,
   planWeek,
@@ -293,4 +294,36 @@ export function relayout(
   for (const [key, list] of next)
     out[key] = list.sort((a, b) => a.order - b.order || a.was - b.was).map((x) => x.id);
   return out;
+}
+
+/**
+ * A stop dragged to a place on a tech's day, worked out in the browser as the server's moveJob
+ * would with the drive estimate (owner, 2026-11-30: "drop it in the place smoothly and let that
+ * calculate in the background"): the new start of each stop the move re-times, so the dropped
+ * card shows its time at once. The server's answer confirms or corrects it. Null when it can't
+ * be worked out here (the server says why).
+ */
+export function previewMove(
+  ctx: PreviewContext,
+  input: {
+    job: PreviewJob;
+    tech: string;
+    date: string;
+    index: number;
+    /** The tech's day in route order (the moved job may be among them). */
+    targetDay: PreviewJob[];
+    /** The day it's leaving, in route order. */
+    fromDay: PreviewJob[];
+  },
+): Record<string, string> | null {
+  const change = moveJobChange(
+    { ...ctx, starts: startsOf(ctx) },
+    // Who may move what is the server's to check; this only shows where it lands.
+    { ...input, seesAll: true, userId: input.tech },
+    estimateDriveMinutes,
+  );
+  if (change.error) return null;
+  const starts: Record<string, string> = {};
+  for (const c of change.updates) if (c.scheduled_start) starts[c.id] = c.scheduled_start;
+  return starts;
 }

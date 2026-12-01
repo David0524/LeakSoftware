@@ -1,5 +1,8 @@
 # Handoff: the Play service account, with Claude in Chrome
 
+**Replaced by `CHROME_PUSH_AND_UPLOAD.md`** (2026-11-29), which also adds the Android push key.
+Use that one.
+
 So Android builds upload to Google Play by themselves (`README.md` step 8). Paste everything
 below the line into Claude in Chrome, signed in to Chrome with the Google account that owns the
 Play developer account and the Firebase project. It takes about 10 minutes.

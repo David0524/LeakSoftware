@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { ROUTING_DEFAULTS } from "@leakbook/core";
 import {
   previewDay,
+  previewMove,
   previewWeek,
   relayout,
   type PreviewContext,
@@ -81,6 +82,36 @@ describe("previewDay", () => {
   it("has nothing to do for a past day or a single stop", () => {
     expect(previewDay(ctx, TECH, "2026-10-01", [near1, far])).toBeNull();
     expect(previewDay(ctx, TECH, DAY, [near1])).toBeNull();
+  });
+});
+
+describe("previewMove", () => {
+  // Owner, 2026-11-30: a dropped stop lands at once with its time; the server confirms it.
+  it("times a stop dropped onto another day, and the stops after it that must move", () => {
+    const other = { ...far, scheduled_start: "2026-10-22T10:00:00-07:00" } as PreviewJob;
+    const r = previewMove(ctx, {
+      job: other,
+      tech: TECH,
+      date: DAY,
+      index: 1,
+      targetDay: [near1, near2],
+      fromDay: [other],
+    })!;
+    expect(r.b?.startsWith(DAY)).toBe(true);
+    // It lands after the 8:00 stop and its hour.
+    expect(Date.parse(r.b!)).toBeGreaterThan(Date.parse(near1.scheduled_start!));
+  });
+
+  it("works out nothing for a move the server would refuse", () => {
+    const past = previewMove(ctx, {
+      job: near1,
+      tech: TECH,
+      date: "2026-10-01",
+      index: 0,
+      targetDay: [],
+      fromDay: [near1],
+    });
+    expect(past).toBeNull();
   });
 });
 

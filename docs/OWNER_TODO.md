@@ -9,7 +9,7 @@ Texting was built in October but Twilio was never connected: no keys on Vercel, 
 Profile, no numbers. Until these are done every "sent" text is demo mode, and the Health page
 shows Texting "Not set up". Shops can already send their business details; they wait until then.
 
-1. **Twilio Business Profile (ISV)** for Sundeck Pro, LLC (Trust Hub › Profiles › Business
+1. **Done (owner, 2026-11-29): Twilio approved the Business Profile.** Was: **Twilio Business Profile (ISV)** for Sundeck Pro, LLC (Trust Hub › Profiles › Business
    Profile, "ISV"): EIN, the LLC's street address, a representative (name, title, email, phone),
    a social media URL, notifications to office@sundeckpro.com. Use the legal name exactly as on
    the EIN letter (CP 575). Claude in Chrome can fill it in; Twilio approves in a few days.
@@ -25,32 +25,29 @@ shows Texting "Not set up". Shops can already send their business details; they 
    verification call. The app notices the number and finishes by itself. (Twilio's hosting API
    is preview-only, so this one step is by hand.)
 
-## From 2026-11-24: refunds
+## From 2026-11-29: Stripe live mode, what's left
 
-1. **Add `charge.refunded` to the live "Sundeck Pro Customers" webhook** (Developers ›
-   Webhooks › Sundeck Pro Customers, the Connected accounts one › Add events). Refunds made with
-   the new Refund button show on the invoice without it; this is for refunds a shop makes in its
-   own Stripe dashboard. Claude can't reach Stripe's settings from here.
+Claude in Chrome ran `docs/release/STRIPE_LIVE_CLEANUP_HANDOFF.md` on 2026-11-29. **Done:**
+`charge.refunded` is on the live Sundeck Pro Customers webhook (7 events; both webhooks Active,
+0% errors). Payment methods were trimmed to Cards, Apple Pay, Google Pay, Link and Klarna, on the
+platform and in the connected-accounts setting. Left for you:
 
-## From 2026-11-16: Stripe live mode
-
-**Done (2026-11-16):** sundeckpro.com runs on Stripe live mode (live keys and both live webhooks;
-report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
-
-1. **Add a payout bank account** (Settings › Payouts). Without one, Sundeck Pro's subscription
-   money stays in Stripe.
-2. **Check the legal business name.** Stripe shows "SUNDECK PRO COLE IZHAKY MBR % COLE IZHAKY
-   MBR", which looks like the IRS name plus its "care of" line. It must match the EIN letter
-   (CP 575) exactly; if the letter says "Sundeck Pro LLC", fix it under Settings › Business ›
-   Account details. Customers never see it (their statements say SUNDECK PRO).
-3. **Read and accept the two Connect acknowledgements** (Connect › Settings: negative balance
-   liability, ongoing seller compliance). Stripe marks them optional; they're legal terms, so
-   they're yours to read.
-4. **Wait out Stripe's account review** (2 to 3 days from 2026-11-16).
-5. **First live events:** the signing secrets are confirmed when Stripe shows a 200 under each
-   webhook's Event deliveries. The first will come when a shop taps Set Up Payments (Sundeck
-   Pro Customers, `account.updated`) and when a shop subscribes (Sundeck Pro). Cole's Pool
-   Cleaning can do both; tell Claude and it will check them.
+1. **Turn ACH Direct Debit (and Affirm, if it was on) back on in the connected-accounts setting**
+   (Settings › Connect › Payment methods). Shops' customer pages always offer bank account, and
+   bank autopay and Pay Over Time need them. Amazon Pay and the others can stay off.
+2. **Open a business bank account for Sundeck Pro, LLC and add it** (Settings › Payouts › Add
+   bank account; Stripe first sends a code to office@sundeckpro.com). Until then subscription
+   money waits in Stripe, safely.
+3. **Check the legal business name against the EIN letter (CP 575).** Chrome saw "Sundeck Pro"
+   (on 2026-11-16 it was "SUNDECK PRO COLE IZHAKY MBR % COLE IZHAKY MBR"); the letter likely says
+   "SUNDECK PRO LLC". The legal name is under Settings › Business details.
+4. **Verify the account's phone number by text** (Settings › Account details › Verify now). Only
+   needed to take payments by hand from the Stripe dashboard; the website doesn't need it.
+5. **Ongoing seller compliance: read it and press Acknowledge if you agree** (Settings › Connect
+   › Platform profile; optional). Negative balance liability needs nothing: it's set to Stripe
+   and has no button.
+6. **First live events:** each webhook's Event deliveries shows a 200 once a shop taps Set Up
+   Payments and once a shop subscribes; tell Claude and it will check them.
 
 ## From 2026-11-16: autopay
 
@@ -79,8 +76,10 @@ report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
 
 2. **Move the Apple developer account to Sundeck Pro, LLC.** Until then the App Store shows your
    own name as the seller. Apps, ratings and testers carry over. **Requested from Apple
-   (2026-11-05; D-U-N-S number in hand).** Waiting on Apple: answer their email or call and
-   form (step 3), then tell Claude "Apple account is on the LLC".
+   (2026-11-05; D-U-N-S number in hand).** Waiting on Apple (the owner answered their question
+   on 2026-11-17 and followed up on 2026-11-23; calling them back through the contact page is
+   faster than email). When Apple approves, run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in
+   Chrome and paste its report to Claude.
    1. The LLC's D-U-N-S number (the same one Google Play needs below). Apple's free lookup finds
       it or requests one: https://developer.apple.com/enroll/duns-lookup/. The legal name and
       address must match the LLC's Nevada registration exactly. A new number takes up to about
@@ -102,11 +101,10 @@ report in `docs/DECISIONS.md`). Left for you, in Stripe live mode:
      sent 2026-11-16, full rollout; also on internal testing). Watch office@sundeckpro.com.
    - Play Console's info banner: "You have not yet managed your catalog access preferences"
      (included in catalog access exports by default). Choose when convenient.
-   - The Play service account (`docs/play-store/SERVICE_ACCOUNT_HANDOFF.md`), so builds upload
-     by themselves. Play has no API access page any more; the invite under Users and
-     permissions is what grants it.
-   - Add Firebase's FCM V1 key in Expo (`docs/play-store/README.md` step 4.4 to 4.5) so
-     Android push works.
+   - **Android push and automatic Play uploads, one Claude in Chrome file:**
+     `docs/play-store/CHROME_PUSH_AND_UPLOAD.md` (Firebase's FCM V1 key to Expo, so Android push
+     works; the Play service account, so builds upload by themselves). Play has no API access
+     page any more; the invite under Users and permissions is what grants it.
    - More countries, if wanted: Production › Countries / regions (only the United States now).
    - Play's code obfuscation warning (1%, fix by February 2027) clears with 1.0.1, which is
      built with R8. Play's edge-to-edge warning (APIs deprecated in Android 15, from React

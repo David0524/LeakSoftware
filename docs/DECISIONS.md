@@ -6,6 +6,22 @@ Newest first. Each entry: date, decision, reason.
 - **On a computer, Call and Text say what's missing before the shop's number works:** "Texting from Sundeck Pro isn't set up yet" (or Calling), with Set Up Texting (owners and admins; See Status while a registration is under way) and Use This Computer's Messages/Phone, which opens the link as before. One listener in the office layout covers every call and text link (`components/computer-texting.tsx`).
 - **Phones are unchanged:** the mobile website and both apps keep handing tel: and sms: links to the phone's own Phone and Messages apps, which is what people expect there. "A computer" is a pointer that hovers (`(hover: hover) and (pointer: fine)`).
 
+## 2026-11-29 (Claude in Chrome's Stripe report)
+- **Live mode: `charge.refunded` is on the Sundeck Pro Customers webhook**; no payout bank yet (the LLC has no bank account yet); Ongoing seller compliance not yet acknowledged (the owner's to read).
+- **Payment methods trimmed** to Cards, Apple Pay, Google Pay, Link and Klarna, platform and connected accounts. The connected-accounts change also turned off ACH Direct Debit (and Affirm), which shops' pages ask for by name (`payTerms`, `autopay.ts`); the owner is asked to turn them back on there (`docs/OWNER_TODO.md`). Shops' accounts have the full Stripe dashboard, so their own settings may win, but the defaults shouldn't contradict what the site offers.
+
+## 2026-11-29 (owner: "Give me a claude chrome MD file" for the Android push key and the Play service account)
+- **One Claude in Chrome file for both, `docs/play-store/CHROME_PUSH_AND_UPLOAD.md`**, replacing `SERVICE_ACCOUNT_HANDOFF.md`: Firebase's FCM V1 key goes to Expo (EAS project `sundeckpro/sundeckpro`, already linked in `apps/mobile/app.json`) and the `play-upload` service account gets Release to testing tracks only. The owner handles both key files; Chrome never opens one. Afterwards Claude runs the Android workflow with "Upload to Google Play" on.
+
+## 2026-11-29 (owner: "I was saying that I was approved with Twilio, not Apple")
+- **Twilio approved Sundeck Pro, LLC's Business Profile (ISV).** Left on Twilio: `TWILIO_PRIMARY_PROFILE_SID` (the approved profile's BU… id) on Vercel Production, then a Redeploy; shops' registrations stop at that step without it. Then Geo permissions (United States and Canada only) and the Hosted SMS order for Southern Nevada's number (`docs/OWNER_TODO.md`).
+- **Correction: the Apple membership is still an individual, waiting on Apple.** An earlier entry today read "We've been approved" as Apple's; it's removed. `docs/release/APPLE_ORG_HANDOFF.md` stays, marked for use once Apple approves.
+- **Stripe live mode's leftovers are one Claude in Chrome file, `docs/release/STRIPE_LIVE_CLEANUP_HANDOFF.md`:** the payout bank account, the legal business name against the EIN letter, the two Connect acknowledgements, and `charge.refunded` on the live Sundeck Pro Customers webhook. Chrome reports and adds the webhook event; the owner types bank details, edits the legal name, and accepts legal terms.
+
+## 2026-11-30 (owner: "drop it in the place smoothly and let that calculate in the background")
+- **A dropped stop lands at once on the Schedule.** Website: the new times are worked out in the browser (core `moveJobChange`, drive estimate) and shown as the card lands; only the drive chips the move changed wait for the server. iPhone: a stop dropped on another day, tech or Needs a Time shows in its new place with its new time before the board is read back. Android already saved on the phone and redrew in the same frame.
+- **iPhone 1.0.8:** Apple approved 1.0.7, which closes it to new TestFlight builds, so the version moves to 1.0.8.
+
 ## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
 - **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
 

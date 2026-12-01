@@ -106,6 +106,7 @@ import {
 } from "@/app/actions/routes";
 import {
   previewDay,
+  previewMove,
   previewWeek,
   relayout,
   type Placed,
@@ -263,6 +264,11 @@ export interface BoardStop {
    * (lib/schedule-preview.ts) while the server saves it.
    */
   planJob?: PreviewJob;
+  /**
+   * A move is saving and the stop before this one changed: its drive chip keeps its room but
+   * fades in once the server has the real drive (the other chips stay).
+   */
+  legPending?: boolean;
 }
 
 export interface BoardColumn {
@@ -311,8 +317,9 @@ interface StopActions {
   /** A drag just ended: the click it ends with doesn't open the job. */
   dragged: () => boolean;
   /**
-   * A tile is lifted or a new order is saving: the drive chips keep their room but don't show,
-   * since the drives are worked out again once it's saved (the iPhone app's rule).
+   * A tile is lifted or Optimize is saving: the drive chips keep their room but don't show,
+   * since the drives are worked out again once it's saved (the iPhone app's rule). A dropped
+   * stop hides only the chips it changed (`legPending`).
    */
   drivesHidden: boolean;
 }
@@ -350,6 +357,8 @@ interface Move {
   job: string;
   to: string;
   index: number;
+  /** Times worked out in the browser (previewMove), shown until the server's answer. */
+  times?: Record<string, string>;
 }
 
 /**
@@ -384,18 +393,37 @@ function applyChange(lists: Lists, m: Move | Layout): Lists {
 
 function applyMove(lists: Lists, m: Move): Lists {
   let moving: BoardStop | null = null;
+  let from: string | null = null;
   const next: Lists = {};
   for (const [k, list] of Object.entries(lists)) {
     next[k] = list.filter((s) => {
       if (s.id !== m.job) return true;
       moving = s;
+      from = k;
       return false;
     });
   }
   if (!moving) return lists;
   const target = next[m.to] ?? [];
-  const placed: BoardStop = { ...(moving as BoardStop), time: null, legMin: null, shortMin: 0 };
+  const times = m.times ?? {};
+  const placed: BoardStop = {
+    ...(moving as BoardStop),
+    time: times[m.job] ?? null,
+    shortMin: 0,
+  };
   next[m.to] = [...target.slice(0, m.index), placed, ...target.slice(m.index)];
+  // The day it left and the day it joined: new times show at once; a drive chip whose stop
+  // before changed waits for the server's drive (the board doesn't blank every chip).
+  for (const key of new Set([from!, m.to])) {
+    if (key === TRAY) continue;
+    const before = lists[key] ?? [];
+    next[key] = next[key]!.map((s, i) => {
+      const was = before.findIndex((x) => x.id === s.id);
+      const pending = was < 0 || before[was - 1]?.id !== next[key]![i - 1]?.id;
+      const time = s.id in times ? times[s.id]! : s.time;
+      return pending || time !== s.time ? { ...s, time, legPending: pending || s.legPending } : s;
+    });
+  }
   return next;
 }
 
@@ -467,7 +495,7 @@ export function RouteBoard({
   const [lists, optimistic] = useOptimistic(initial, applyChange);
   // Moves and Optimize run apart, so a move made while a day is optimizing isn't held up, and
   // only the day being optimized shows it.
-  const [saving, start] = useTransition();
+  const [, start] = useTransition();
   const [optimizing, startOptimize] = useTransition();
   const [planning, setPlanning] = useState<string | null>(null);
   const [dragging, setDragging] = useState<BoardStop | null>(null);
@@ -757,9 +785,28 @@ export function RouteBoard({
         return;
       }
     }
-    run({ job, to: none ? TRAY : to, index: none ? 0 : index }, (anyway) =>
-      moveJob({ job, tech: none ? null : tech, date: date!, index, anyway }),
+    run(
+      { job, to: none ? TRAY : to, index: none ? 0 : index, times: none ? undefined : estimate() },
+      (anyway) => moveJob({ job, tech: none ? null : tech, date: date!, index, anyway }),
     );
+
+    /** The new times, worked out here so the card shows its time as it lands. */
+    function estimate(): Record<string, string> | undefined {
+      if (!preview || !from) return undefined;
+      const jobs = (key: string) => {
+        const list = lists[key] ?? [];
+        return list.every((x) => x.planJob) ? list.map((x) => x.planJob!) : null;
+      };
+      const moved = lists[from]!.find((s) => s.id === job)?.planJob;
+      const targetDay = jobs(to);
+      const fromDay = from === TRAY ? [] : jobs(from);
+      if (!moved || !targetDay || !fromDay) return undefined;
+      const starts = previewMove(preview, { job: moved, tech, date, index, targetDay, fromDay });
+      if (!starts) return undefined;
+      const times: Record<string, string> = {};
+      for (const [id, at] of Object.entries(starts)) times[id] = formatTime(at, preview.timeZone);
+      return times;
+    }
   }
 
   /**
@@ -930,7 +977,7 @@ export function RouteBoard({
     lock,
     inTray: (id) => (lists[TRAY] ?? []).some((x) => x.id === id),
     dragged: () => Date.now() - dragEnd.current < 400,
-    drivesHidden: !!dragging || saving || optimizing,
+    drivesHidden: !!dragging || optimizing,
   };
 
   function onDragStart(e: DragStartEvent) {
@@ -1683,7 +1730,9 @@ function StopTile({
   // menu's title.
   const withNote = s.tag !== s.visit ? s.tag : null;
   const missing = s.notOnMap || (!!s.address && !s.location);
-  const drive = driveChipMinutes(s.legMin, missing, fromOffMap);
+  const known = driveChipMinutes(s.legMin, missing, fromOffMap);
+  // A dropped stop's new drive keeps its room while the server works it out.
+  const drive = known ?? (s.legPending && !missing && !fromOffMap ? 0 : null);
   const time = s.time ? (compact ? s.time.replace(/\s?(AM|PM)$/, "") : s.time) : "No time";
   const twoTechs = s.lock?.kind === "two_techs";
   const cleaning = s.cleanings?.[0];
@@ -1786,7 +1835,11 @@ function StopTile({
             {drive != null ? (
               <DriveChip
                 minutes={drive}
-                className={actions?.drivesHidden ? "invisible" : undefined}
+                className={
+                  actions?.drivesHidden || s.legPending
+                    ? "invisible"
+                    : "motion-safe:animate-[fade-in_200ms_ease-out]"
+                }
               />
             ) : null}
             {/* The time is never cut short; "With …" and the street are, after it. Week's

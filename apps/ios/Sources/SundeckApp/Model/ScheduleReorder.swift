@@ -177,3 +177,58 @@ extension ScheduleReorder {
         zone.mids.map { insertion(y: Double(finger.y - zone.frame.minY), mids: $0) }
     }
 }
+
+// A stop dropped on another day, another tech or Needs a Time lands there at once (owner,
+// 2026-11-30: "drop it in the place smoothly and let that calculate in the background"): the move
+// is worked out and saved as before, and the board shows the result straight away instead of
+// waiting for the whole board to be read back from the phone's database. That read then brings
+// the drive times, which fade in on the days that changed.
+extension ScheduleReorder {
+    /// The board's days and Needs a Time with `id` moved to `key` (nil: Needs a Time, first) at
+    /// `index` (nil: last), and every stop the move re-times showing its new time. The days that
+    /// changed, or nil when the new day isn't on the board (the read-back shows it).
+    public static func land(
+        _ id: String, to key: String?, at index: Int?, updates: [JobUpdate],
+        routes: inout [String: DayRoute], tray: inout [ScheduleJob]
+    ) -> Set<String>? {
+        if let key, routes[key] == nil { return nil }
+        let byId = Dictionary(updates.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        var moving: ScheduleJob?
+        var changed: Set<String> = key.map { [$0] } ?? []
+        if let at = tray.firstIndex(where: { $0.id == id }) { moving = tray.remove(at: at) }
+        for (k, route) in routes {
+            guard let at = route.jobs.firstIndex(where: { $0.id == id }) else { continue }
+            let job = route.jobs[at]
+            moving = moving ?? job
+            // A shared job stays on its second tech's day; the read-back moves it there if it must.
+            if route.techId == job.secondTechId { continue }
+            routes[k]?.jobs.remove(at: at)
+            changed.insert(k)
+        }
+        guard let moving else { return nil }
+        let placed = patched(moving, byId[id])
+        if let key {
+            var jobs = routes[key]!.jobs.map { patched($0, byId[$0.id]) }
+            jobs.insert(placed, at: max(0, min(index ?? jobs.count, jobs.count)))
+            routes[key]!.jobs = jobs
+        } else {
+            tray.insert(placed, at: 0)
+        }
+        for k in changed where k != key {
+            guard let jobs = routes[k]?.jobs else { continue }
+            routes[k]?.jobs = jobs.map { patched($0, byId[$0.id]) }
+        }
+        return changed
+    }
+
+    /// A job with a move's saved values on it (its time, its tech, its place in the route).
+    static func patched(_ job: ScheduleJob, _ update: JobUpdate?) -> ScheduleJob {
+        guard let values = update?.values else { return job }
+        var j = job
+        if let v = values["scheduled_start"] { j.scheduledStart = v.string }
+        if let v = values["scheduled_end"] { j.scheduledEnd = v.string }
+        if let v = values["assigned_user_id"] { j.assignedUserId = v.string }
+        if let v = values["route_order"] { j.routeOrder = v.number.map { Int($0) } }
+        return j
+    }
+}
