@@ -14,7 +14,9 @@ import { accessNotice, mustFinishSetup } from "@leakbook/core";
 import { cx } from "@/components/ui";
 import { getOffice } from "@/lib/auth";
 import { getAccess, getCompany, mayMakeJobs } from "@/lib/data";
-import { unreadCount } from "@/lib/messages";
+import { getLine, unreadCount } from "@/lib/messages";
+import { ComputerTexting } from "@/components/computer-texting";
+import { currentRegistration } from "@/server/texting-registration";
 import { activityUnread } from "@/lib/activity";
 import { DesktopSearch } from "@/components/shop-search";
 import { NewMenuPill } from "@/components/new-menu";
@@ -77,6 +79,10 @@ export default function OfficeLayout({ children }: LayoutProps<"/">) {
       <Suspense fallback={null}>
         <AccessBanner />
       </Suspense>
+      {/* Call and Text on a computer before the shop's number works: what's missing. */}
+      <Suspense fallback={null}>
+        <ComputerTextingGate />
+      </Suspense>
       {/* Results (Optimize, moves, Plan Week) as a short banner under the navigation bar. */}
       <Suspense fallback={null}>
         <BannerHost />
@@ -103,6 +109,22 @@ export default function OfficeLayout({ children }: LayoutProps<"/">) {
 async function Usage() {
   const office = await getOffice();
   return office.support ? null : <UsageTracker companyId={office.company.id} />;
+}
+
+async function ComputerTextingGate() {
+  const office = await getOffice();
+  const line = await getLine(office);
+  // A registration under way (owners and admins can read it); a number entered before
+  // registrations, with none, still needs setting up.
+  const registering =
+    line?.status !== "active" &&
+    !!(await currentRegistration(await createClient(), office.company.id));
+  return (
+    <ComputerTexting
+      line={line?.status === "active" ? "active" : registering ? "registering" : "none"}
+      isManager={office.isManager}
+    />
+  );
 }
 
 async function Drafts() {

@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-01 (owner: "yes build it", after a shop owner's video of the browser asking to open a "tel link" and the Mac's Messages opening empty)
+- **On a computer, Call and Text say what's missing before the shop's number works:** "Texting from Sundeck Pro isn't set up yet" (or Calling), with Set Up Texting (owners and admins; See Status while a registration is under way) and Use This Computer's Messages/Phone, which opens the link as before. One listener in the office layout covers every call and text link (`components/computer-texting.tsx`).
+- **Phones are unchanged:** the mobile website and both apps keep handing tel: and sms: links to the phone's own Phone and Messages apps, which is what people expect there. "A computer" is a pointer that hovers (`(hover: hover) and (pointer: fine)`).
+
 ## 2026-11-29 (owner: a Redeploy after adding the Twilio keys was skipped)
 - **Vercel's skip rule (`scripts/vercel-ignore.sh`) now builds a Redeploy of the live commit**, so new environment variables take effect with Redeploy as Vercel's own button suggests; `FORCE_BUILD=1` in Vercel's variables also forces a build. Ordinary pushes still build only when the website's files changed.
 
