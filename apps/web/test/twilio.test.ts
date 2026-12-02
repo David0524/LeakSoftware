@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   sendText,
+  subaccountAuth,
   searchNumbers,
   twilioSignature,
   validTwilioRequest,
@@ -64,4 +65,21 @@ describe("without a Twilio account (demo)", () => {
 
 it("escapes text for TwiML", () => {
   expect(xml(`Pool & Spa <"Joe's">`)).toBe("Pool &#38; Spa &#60;&#34;Joe&#39;s&#34;&#62;");
+});
+
+it("reads a subaccount's credentials as JSON from Twilio", async () => {
+  vi.stubEnv("TWILIO_ACCOUNT_SID", "AC_main");
+  vi.stubEnv("TWILIO_AUTH_TOKEN", "main");
+  // Twilio answers in XML unless the address ends in .json (2026-12-01: the server restarted,
+  // read no token, and Trust Hub refused Southern Nevada's resubmission).
+  const fetch = vi.fn(async (url: string | URL | Request) =>
+    String(url).endsWith("/Accounts/AC_fresh.json")
+      ? Response.json({ auth_token: "tok_fresh" })
+      : new Response("<TwilioResponse/>", { headers: { "content-type": "application/xml" } }),
+  );
+  vi.stubGlobal("fetch", fetch);
+  expect(await subaccountAuth("AC_fresh")).toEqual({ sid: "AC_fresh", token: "tok_fresh" });
+  await expect(subaccountAuth("AC_other")).rejects.toThrow("no credentials");
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
 });

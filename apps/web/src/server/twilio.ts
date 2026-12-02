@@ -97,12 +97,14 @@ export async function subaccountAuth(account: string): Promise<TwilioAuth> {
   if (account === sid()) return mainAuth();
   let t = subaccountTokens.get(account);
   if (!t) {
-    const r = await api<{ auth_token: string; owner_account_sid?: string }>(
-      "",
+    // ".json": without it Twilio answers in XML, which reads as no token at all.
+    const r = await api<{ auth_token?: string; owner_account_sid?: string }>(
+      ".json",
       undefined,
       "GET",
       account,
     );
+    if (!r.auth_token) throw new TwilioError(`Twilio sent no credentials for ${account}.`);
     t = r.auth_token;
     subaccountTokens.set(account, t);
   }
