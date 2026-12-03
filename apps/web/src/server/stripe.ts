@@ -180,6 +180,90 @@ export async function refreshAccount(
 }
 
 // ---------------------------------------------------------------------------
+// Connecting the Stripe account a shop already has (owner, 2026-12-03)
+//
+// Set Up Payments makes a new Stripe account. A shop that already used Stripe then had two
+// accounts with the same name in one login, and couldn't find its payments. Connect My Stripe
+// Account uses Stripe's OAuth for Standard accounts instead: the owner signs in to Stripe,
+// picks the account they already have, and Stripe sends them back to /api/stripe/connect with a
+// one-time code. The account is the shop's own, as before: direct charges, the shop pays
+// Stripe's fees. Needs STRIPE_CONNECT_CLIENT_ID (the platform's ca_... client ID) and the
+// return address registered in Stripe's Connect OAuth settings.
+// ---------------------------------------------------------------------------
+
+/** Where Stripe sends the owner back after they pick their account. */
+export const CONNECT_RETURN_PATH = "/api/stripe/connect";
+
+/** True when the server can connect a shop's existing Stripe account. */
+export function connectConfigured(): boolean {
+  return paymentsConfigured() && Boolean(process.env.STRIPE_CONNECT_CLIENT_ID);
+}
+
+/**
+ * Stripe's sign-in page for connecting an existing account. `state` is checked on the way back
+ * (a random value the browser also keeps in a cookie). Opens on Stripe's sign-in, not sign-up.
+ */
+export function connectAuthorizeUrl(state: string, origin: string): string {
+  const clientId = process.env.STRIPE_CONNECT_CLIENT_ID;
+  if (!clientId || !paymentsConfigured()) throw new PaymentsNotConfigured();
+  const q = new URLSearchParams({
+    response_type: "code",
+    client_id: clientId,
+    scope: "read_write",
+    redirect_uri: `${origin}${CONNECT_RETURN_PATH}`,
+    state,
+    stripe_landing: "login",
+  });
+  return `https://connect.stripe.com/oauth/authorize?${q.toString()}`;
+}
+
+/** The Stripe account is already the payment account of another Sundeck Pro shop. */
+export class AccountTaken extends Error {
+  constructor() {
+    super("That Stripe account is already connected to another Sundeck Pro shop.");
+  }
+}
+
+/**
+ * Back from Stripe: trades the one-time code for the shop's account, and makes it the shop's
+ * payment account (replacing one Set Up Payments made, if any). Returns the account ID.
+ */
+export async function connectExistingAccount(
+  companyId: string,
+  code: string,
+  origin?: string,
+  stripe?: Stripe | null,
+  db?: SupabaseClient | null,
+): Promise<string> {
+  const d = deps(stripe, db);
+  const token = await d.stripe.oauth.token({ grant_type: "authorization_code", code });
+  const accountId = token.stripe_user_id;
+  if (!accountId) throw new Error("Stripe didn’t say which account was connected.");
+  const { data: owner } = await d.db
+    .from("stripe_account")
+    .select("company_id")
+    .eq("stripe_account_id", accountId)
+    .maybeSingle();
+  // Left connected: the other shop still takes its payments through it.
+  if (owner && owner.company_id !== companyId) throw new AccountTaken();
+  await refreshAccount(companyId, accountId, origin, d.stripe, d.db);
+  laterCache.delete(accountId);
+  return accountId;
+}
+
+/** The account's name in Stripe, to show which one is connected. Never throws. */
+export async function accountName(accountId: string): Promise<string | null> {
+  const stripe = stripeClient();
+  if (!stripe) return null;
+  try {
+    const a = await stripe.accounts.retrieve(accountId);
+    return a.settings?.dashboard?.display_name || a.business_profile?.name || null;
+  } catch {
+    return null;
+  }
+}
+
+// ---------------------------------------------------------------------------
 // Checkout (customers, from the quote and invoice pages)
 // ---------------------------------------------------------------------------
 
@@ -208,6 +292,8 @@ export interface PayLaterActive {
 
 interface AccountMethods extends PayLaterActive {
   link: boolean;
+  /** US bank account (ACH). Accounts Set Up Payments makes ask for it; a shop's own may not. */
+  bank: boolean;
 }
 
 const LATER_TTL_MS = 10 * 60 * 1000;
@@ -224,12 +310,13 @@ async function accountMethods(stripe: Stripe, account: string): Promise<AccountM
       affirm: caps.affirm_payments === "active",
       klarna: caps.klarna_payments === "active",
       link: caps.link_payments === "active",
+      bank: caps.us_bank_account_ach_payments === "active",
     };
     laterCache.set(account, { at: Date.now(), active });
     return active;
   } catch {
     // Not kept: the next page or payment asks Stripe again. Card and bank still work.
-    return { affirm: false, klarna: false, link: false };
+    return { affirm: false, klarna: false, link: false, bank: true };
   }
 }
 
@@ -245,6 +332,25 @@ async function cardMethods(
   account: string,
 ): Promise<Stripe.Checkout.SessionCreateParams.PaymentMethodType[]> {
   return (await accountMethods(stripe, account)).link ? ["card", "link"] : ["card"];
+}
+
+/** US bank account when the shop's account has it on, else nothing. */
+async function bankMethods(
+  stripe: Stripe,
+  account: string,
+): Promise<Stripe.Checkout.SessionCreateParams.PaymentMethodType[]> {
+  return (await accountMethods(stripe, account)).bank ? ["us_bank_account"] : [];
+}
+
+/** Bank alone, or a plain answer when the shop's Stripe account doesn't take bank payments. */
+async function bankOnly(
+  stripe: Stripe,
+  account: string,
+): Promise<Stripe.Checkout.SessionCreateParams.PaymentMethodType[]> {
+  const bank = await bankMethods(stripe, account);
+  if (bank.length === 0)
+    throw new CheckoutRefused("This business doesn’t take bank payments online. Pay by card.");
+  return bank;
 }
 
 /** For tests: forget what Stripe said. */
@@ -344,8 +450,15 @@ async function payTerms(
     return { methods: later, feeCents: 0, bps, settings };
   }
   if (save) {
-    if (bps === 0) return { methods: ["card", "us_bank_account"], feeCents: 0, bps, settings };
-    if (method === "bank") return { methods: ["us_bank_account"], feeCents: 0, bps, settings };
+    if (bps === 0)
+      return {
+        methods: ["card", ...(await bankMethods(stripe, account))],
+        feeCents: 0,
+        bps,
+        settings,
+      };
+    if (method === "bank")
+      return { methods: await bankOnly(stripe, account), feeCents: 0, bps, settings };
     if (method === "card")
       return { methods: ["card"], feeCents: cardFeeCents(amountCents, bps), bps, settings };
     throw new CheckoutRefused("Choose card or bank account.");
@@ -353,9 +466,11 @@ async function payTerms(
   if (bps === 0) {
     const later = await payLaterFor(stripe, settings, account, amountCents);
     const card = await cardMethods(stripe, account);
-    return { methods: [...card, "us_bank_account", ...later], feeCents: 0, bps, settings };
+    const bank = await bankMethods(stripe, account);
+    return { methods: [...card, ...bank, ...later], feeCents: 0, bps, settings };
   }
-  if (method === "bank") return { methods: ["us_bank_account"], feeCents: 0, bps, settings };
+  if (method === "bank")
+    return { methods: await bankOnly(stripe, account), feeCents: 0, bps, settings };
   if (method === "card")
     return {
       methods: await cardMethods(stripe, account),
@@ -679,7 +794,7 @@ export async function cardSetupCheckout(
   return startCheckout(d.stripe, r.stripe_account_id, `${origin}/card/${token}`, key, {
     mode: "setup",
     back: "saved=1",
-    methods: ["card", "us_bank_account"],
+    methods: ["card", ...(await bankMethods(d.stripe, r.stripe_account_id))],
     customer,
     metadata,
     setup_intent_data: { metadata },
@@ -831,6 +946,14 @@ export async function applyEvent(
         submitted: a.details_submitted ?? false,
       });
       outcome = "applied";
+      break;
+    }
+    // The shop disconnected Sundeck Pro from its own Stripe account (2026-12-03): forget it,
+    // so Settings › Payments offers to connect again.
+    case "account.application.deauthorized": {
+      if (!event.account) break;
+      if (await rpc<boolean>(d, "stripe_forget_account", { account_id: event.account }))
+        outcome = "applied";
       break;
     }
   }

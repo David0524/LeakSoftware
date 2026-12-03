@@ -1,10 +1,13 @@
 import Stripe from "stripe";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  AccountTaken,
   BadSignature,
   CheckoutRefused,
   applyEvent,
+  connectAuthorizeUrl,
+  connectExistingAccount,
   depositCheckout,
   forgetPayLater,
   invoiceCheckout,
@@ -311,7 +314,12 @@ describe("deposit checkout", () => {
     const stripe = {
       accounts: {
         async retrieve() {
-          return { capabilities: link ? { link_payments: "active" } : {} };
+          return {
+            capabilities: {
+              us_bank_account_ach_payments: "active",
+              ...(link ? { link_payments: "active" } : {}),
+            },
+          };
         },
       },
       checkout: {
@@ -385,6 +393,34 @@ describe("deposit checkout", () => {
         null,
       ),
     ).rejects.toThrow(CheckoutRefused);
+  });
+
+  // A shop's own Stripe account (connected, 2026-12-03) may not have bank payments on.
+  it("leaves bank out when the shop's account doesn't take it, and says so when asked for", async () => {
+    const created: Stripe.Checkout.SessionCreateParams[] = [];
+    const noBank = {
+      accounts: { retrieve: async () => ({ capabilities: { link_payments: "active" } }) },
+      checkout: {
+        sessions: {
+          async create(params: Stripe.Checkout.SessionCreateParams) {
+            created.push(params);
+            return { url: "https://checkout.stripe.test/cs_1" };
+          },
+        },
+      },
+    } as unknown as Stripe;
+    await depositCheckout("tok", "https://app.test", noBank, fakeDb(details).db, null);
+    expect(created[0]!.payment_method_types).toEqual(["card", "link"]);
+    await expect(
+      depositCheckout(
+        "tok",
+        "https://app.test",
+        noBank,
+        fakeDb(details, { card_fee_bps: 300 }).db,
+        null,
+        "bank",
+      ),
+    ).rejects.toThrow("doesn’t take bank payments online");
   });
 
   it("leaves Link out when the shop's account doesn't have it on (Checkout fails with it)", async () => {
@@ -648,5 +684,112 @@ describe("shop onboarding", () => {
       db,
     );
     expect(calls.map((c) => c.what)).toEqual(["link"]);
+  });
+});
+
+// Connecting the Stripe account a shop already has (owner, 2026-12-03).
+describe("connecting an existing Stripe account", () => {
+  beforeEach(() => {
+    vi.stubEnv("STRIPE_SECRET_KEY", "sk_test_x");
+    vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "service");
+    vi.stubEnv("STRIPE_CONNECT_CLIENT_ID", "ca_platform");
+  });
+  afterEach(() => vi.unstubAllEnvs());
+
+  function fakes(owner: string | null) {
+    const tokens: unknown[] = [];
+    const stripe = {
+      oauth: {
+        token: async (p: unknown) => {
+          tokens.push(p);
+          return { stripe_user_id: "acct_own" };
+        },
+      },
+      accounts: {
+        retrieve: async (id: string) => ({
+          id,
+          charges_enabled: true,
+          payouts_enabled: true,
+          details_submitted: true,
+        }),
+      },
+      paymentMethodDomains: { create: async () => ({}) },
+    } as unknown as Stripe;
+    const rpcs: { fn: string; args: Record<string, unknown> }[] = [];
+    const chain = {
+      select: () => chain,
+      eq: () => chain,
+      maybeSingle: async () => ({ data: owner ? { company_id: owner } : null, error: null }),
+    };
+    const db = {
+      from: () => chain,
+      rpc: async (fn: string, args: Record<string, unknown>) => {
+        rpcs.push({ fn, args });
+        return { data: null, error: null };
+      },
+    } as unknown as SupabaseClient;
+    return { stripe, db, tokens, rpcs };
+  }
+
+  it("opens Stripe's sign-in for the platform, coming back to /api/stripe/connect", () => {
+    const url = new URL(connectAuthorizeUrl("st1", "https://sundeckpro.com"));
+    expect(url.origin + url.pathname).toBe("https://connect.stripe.com/oauth/authorize");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      response_type: "code",
+      client_id: "ca_platform",
+      scope: "read_write",
+      redirect_uri: "https://sundeckpro.com/api/stripe/connect",
+      state: "st1",
+      stripe_landing: "login",
+    });
+  });
+
+  it("makes the account the shop picked its payment account", async () => {
+    const f = fakes(null);
+    const id = await connectExistingAccount(
+      "c1",
+      "ac_code",
+      "https://sundeckpro.com",
+      f.stripe,
+      f.db,
+    );
+    expect(id).toBe("acct_own");
+    expect(f.tokens).toEqual([{ grant_type: "authorization_code", code: "ac_code" }]);
+    expect(f.rpcs.find((c) => c.fn === "stripe_save_account")?.args).toEqual({
+      target_company: "c1",
+      account_id: "acct_own",
+      charges: true,
+      payouts: true,
+      submitted: true,
+    });
+  });
+
+  it("reconnecting the shop's own account is fine; another shop's is refused", async () => {
+    const same = fakes("c1");
+    await connectExistingAccount("c1", "ac_code", undefined, same.stripe, same.db);
+    expect(same.rpcs.some((c) => c.fn === "stripe_save_account")).toBe(true);
+
+    const other = fakes("c2");
+    await expect(
+      connectExistingAccount("c1", "ac_code", undefined, other.stripe, other.db),
+    ).rejects.toThrow(AccountTaken);
+    expect(other.rpcs.some((c) => c.fn === "stripe_save_account")).toBe(false);
+  });
+
+  it("forgets the account when the shop disconnects Sundeck Pro in Stripe", async () => {
+    const { db, calls } = fakeDb();
+    await applyEvent(
+      signed({
+        id: "evt_deauth",
+        object: "event",
+        type: "account.application.deauthorized",
+        account: "acct_own",
+        data: { object: { id: "ca_platform", object: "application" } },
+      }),
+      db,
+    );
+    expect(calls.find((c) => c.fn === "stripe_forget_account")?.args).toEqual({
+      account_id: "acct_own",
+    });
   });
 });

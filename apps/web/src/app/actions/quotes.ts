@@ -2,7 +2,7 @@
 
 import { adminClient } from "@/server/admin";
 import { notifyQuoteAccepted } from "@/server/notify-events";
-import { headers } from "next/headers";
+import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { getOffice, requireOwner } from "@/lib/auth";
@@ -16,8 +16,10 @@ import {
   depositCheckout,
   type CheckoutStart,
   onboardingLink,
+  connectAuthorizeUrl,
   type PaymentAccount,
 } from "@/server/stripe";
+import { CONNECT_STATE_COOKIE } from "@/lib/stripe-connect";
 import { getCompany } from "@/lib/data";
 import type { FormState, PayState } from "./auth";
 
@@ -128,5 +130,28 @@ export async function setUpPayments(): Promise<FormState> {
   } catch (e) {
     return { error: friendlyError(e) };
   }
+  redirect(url);
+}
+
+/**
+ * Owners only: connect the Stripe account the shop already has (owner, 2026-12-03). Opens
+ * Stripe's sign-in; /api/stripe/connect finishes it. The cookie ties the trip to this shop.
+ */
+export async function connectStripeAccount(): Promise<FormState> {
+  const office = await requireOwner();
+  const state = crypto.randomUUID();
+  let url: string;
+  try {
+    url = connectAuthorizeUrl(state, await siteOrigin());
+  } catch (e) {
+    return { error: friendlyError(e) };
+  }
+  (await cookies()).set(CONNECT_STATE_COOKIE, `${state}.${office.company.id}`, {
+    httpOnly: true,
+    secure: true,
+    sameSite: "lax",
+    path: "/api/stripe/connect",
+    maxAge: 30 * 60,
+  });
   redirect(url);
 }

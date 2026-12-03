@@ -34,12 +34,19 @@ import {
   SettingsForm,
   SettingsSection,
 } from "@/components/settings-forms";
-import { Grouped, PageHeader, Row } from "@/components/ui";
+import { Grouped, Notice, PageHeader, Row } from "@/components/ui";
 import { OWNER_ONLY, getOffice } from "@/lib/auth";
 import { getCompany, getPaymentAccount } from "@/lib/data";
 import { siteOrigin } from "@/lib/origin";
-import { PaymentsSetupButton } from "@/components/payments-setup";
-import { payLaterStatusFor, paymentsConfigured, refreshAccount } from "@/server/stripe";
+import { ConnectStripeButton, PaymentsSetupButton } from "@/components/payments-setup";
+import { CONNECT_RESULT, connectResult } from "@/lib/stripe-connect";
+import {
+  accountName,
+  connectConfigured,
+  payLaterStatusFor,
+  paymentsConfigured,
+  refreshAccount,
+} from "@/server/stripe";
 
 export const metadata: Metadata = { title: "Payments and Deposits · Sundeck Pro" };
 
@@ -55,7 +62,9 @@ export default async function PaymentsSettingsPage({
   searchParams,
 }: PageProps<"/settings/payments">) {
   const office = await getOffice();
-  const { stripe } = await searchParams;
+  const { stripe, connect } = await searchParams;
+  // Back from connecting an existing Stripe account (/api/stripe/connect).
+  const connected = connectResult(connect);
   let account = office.isManager ? await getPaymentAccount(office) : null;
   // Back from Stripe onboarding: read the account's state now rather than waiting for the
   // account.updated webhook.
@@ -66,6 +75,13 @@ export default async function PaymentsSettingsPage({
     account = await getPaymentAccount(office);
   }
   const company = await getCompany(office);
+  // Which Stripe account, by its name there and the end of its ID (owner, 2026-12-03: a shop
+  // with two accounts of the same name couldn't tell which one took its payments).
+  const name =
+    account?.charges_enabled && paymentsConfigured()
+      ? await accountName(account.stripe_account_id)
+      : null;
+  const canConnect = office.isOwner && connectConfigured();
   const s = company.settings as Settings;
   const deposit = s.deposit ?? {};
   // Autopay and Pay Over Time (docs/design/2026-11-16-autopay.md).
@@ -84,6 +100,11 @@ export default async function PaymentsSettingsPage({
       <div className="max-w-2xl space-y-6">
         <SettingsSection title="Online payments" boxed>
           <div className="space-y-3">
+            {connected ? (
+              <Notice tone={connected === "connected" ? "success" : "error"}>
+                {CONNECT_RESULT[connected]}
+              </Notice>
+            ) : null}
             {!paymentsConfigured() ? (
               <Banner tone="warning">
                 Online payments aren’t set up on this Sundeck Pro server yet. Customers can still
@@ -92,10 +113,16 @@ export default async function PaymentsSettingsPage({
             ) : account?.charges_enabled ? (
               <>
                 <p>
-                  <strong>Ready.</strong> Customers can pay deposits and invoices by card or bank
-                  account. Money goes to your Stripe account
+                  <strong>Ready.</strong> Customers can pay deposits and invoices online. Money goes
+                  to your Stripe account
                   {account.payouts_enabled ? "" : "; finish your Stripe details to receive payouts"}
                   .
+                </p>
+                <p className="text-[0.9375rem] text-text-muted">
+                  In Stripe: {name ? <>{name}, </> : null}account ID ending{" "}
+                  <span className="font-mono">{account.stripe_account_id.slice(-6)}</span>. If your
+                  Stripe login has more than one account, pick this one from the account menu at the
+                  top left.
                 </p>
                 <a
                   href="https://dashboard.stripe.com"
@@ -105,6 +132,13 @@ export default async function PaymentsSettingsPage({
                 >
                   Open Stripe Dashboard
                 </a>
+                {canConnect ? (
+                  <ConnectStripeButton
+                    label="Use a Different Stripe Account"
+                    kind="secondary"
+                    change
+                  />
+                ) : null}
               </>
             ) : (
               <>
@@ -117,8 +151,31 @@ export default async function PaymentsSettingsPage({
                     Stripe is reviewing your details. This page updates when they finish.
                   </p>
                 ) : null}
-                {/* Connecting or changing the shop's Stripe account: owners only. */}
-                {office.isOwner ? (
+                {/* Connecting or changing the shop's Stripe account: owners only. A shop that
+                    already uses Stripe connects that account (owner, 2026-12-03); one that
+                    doesn't makes a new one with Stripe's setup. */}
+                {canConnect ? (
+                  <>
+                    <div className="space-y-1.5">
+                      <ConnectStripeButton label="Connect My Stripe Account" />
+                      <p className="text-[0.9375rem] text-text-muted">
+                        Already use Stripe? Sign in and pick your account, so payments land where
+                        you already look.
+                      </p>
+                    </div>
+                    <div className="space-y-1.5">
+                      <PaymentsSetupButton
+                        label={account ? "Continue Stripe Setup" : "Create a Stripe Account"}
+                        kind="secondary"
+                      />
+                      <p className="text-[0.9375rem] text-text-muted">
+                        {account
+                          ? "Finish the Stripe account you started here."
+                          : "New to Stripe? Stripe walks you through it."}
+                      </p>
+                    </div>
+                  </>
+                ) : office.isOwner ? (
                   <PaymentsSetupButton
                     label={account ? "Continue Stripe Setup" : "Set Up Payments"}
                   />

@@ -143,10 +143,34 @@ reset role;
 -- Switched on in October.
 update company set settings = settings || '{"charge_chemicals": true, "charge_chemicals_from": "2026-10-01"}'
   where id = (select ca from ids);
+-- Maintenance to Bill lists only this month and last (it reads the clock), so this check uses a
+-- visit today, removed again before the October billing below. It used to read October, and
+-- failed once that month left the window (2026-12-01).
+create temp table today as select (now() at time zone (select timezone from company
+  where id = (select ca from ids)))::date as d;
+grant select on today to authenticated;
+insert into v values ('today', pg_temp.visit((select d from today)));
+create function pg_temp.this_month() returns numeric language sql as $$
+  select (m ->> 'total_cents')::numeric from jsonb_array_elements(
+    unbilled_maintenance((select ca from ids))) m
+  where m ->> 'month' = date_trunc('month', (select d from today))::date::text
+$$;
+grant execute on function pg_temp.this_month() to authenticated;
 select tests.authenticate_as((select owner_a from ids));
-select is((select (m ->> 'total_cents')::numeric from jsonb_array_elements(
-             unbilled_maintenance((select ca from ids))) m where m ->> 'month' = '2026-10-01'),
-  2000.0 + 750 + 3000, 'Maintenance to Bill counts the month''s chemicals');
+create temp table before as select pg_temp.this_month() as cents;
+reset role;
+select tests.authenticate_as((select tech_a from ids));
+insert into a values ('today', pg_temp.add('today', 'Liquid chlorine', 1));
+reset role;
+select tests.authenticate_as((select owner_a from ids));
+select is(pg_temp.this_month(), coalesce((select cents from before), 0) + 800,
+  'Maintenance to Bill counts the month''s chemicals');
+reset role;
+delete from chemical_addition where id = (select id from a where name = 'today');
+delete from a where name = 'today';
+update job set deleted_at = now() where id = pg_temp.vid('today');
+delete from v where name = 'today';
+select tests.authenticate_as((select owner_a from ids));
 select is(create_monthly_invoices((select ca from ids), '2026-10-01'), 1,
   'a customer whose only unbilled items are chemicals gets a draft');
 reset role;

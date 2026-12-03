@@ -112,7 +112,10 @@ function fakeStripe(
     accounts: {
       retrieve: async () => {
         if (!opts.capabilities) throw new Error("no account");
-        return { id: "acct_shop", capabilities: opts.capabilities };
+        return {
+          id: "acct_shop",
+          capabilities: { us_bank_account_ach_payments: "active", ...opts.capabilities },
+        };
       },
     },
     customers: {
