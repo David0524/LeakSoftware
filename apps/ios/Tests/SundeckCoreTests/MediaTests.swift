@@ -15,6 +15,7 @@ import Testing
             "signatureSvg", "signatureStatement", "REPORT_BLOCKS", "testOutcomeLabel",
             "PEN_POINTS_MAX", "penShape", "penPath", "clampTextSize", "moveText", "resizeText",
             "UPLOAD_LIMITS", "uploadRefusal", "uploadRefusalMessage", "TEXT_PICTURE_LIMITS",
+            "libraryAddedMessage",
         ]
         #expect(Fixtures.rules(module) == checked)
     }
@@ -36,6 +37,7 @@ import Testing
         checkRule(module, "fitWithin") { c in fitWithin(try c.arg(0), try c.arg(1), try c.arg(2)) }
         checkRule(module, "formatDuration") { c in formatDuration(try c.arg(0, as: Double?.self)) }
         checkRule(module, "formatBytes") { c in formatBytes(try c.arg(0, as: Int?.self)) }
+        checkRule(module, "libraryAddedMessage") { c in libraryAddedMessage(try c.arg(0), try c.arg(1)) }
     }
 
     /// The storage buckets' limits and refused uploads (security review M2).

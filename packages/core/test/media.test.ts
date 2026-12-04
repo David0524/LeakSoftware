@@ -5,6 +5,7 @@ import {
   fitWithin,
   formatBytes,
   formatDuration,
+  libraryAddedMessage,
   mediaStoragePath,
   mimeFromFileName,
   parseMarkup,
@@ -189,5 +190,15 @@ describe("uploadRefusal (security review M2)", () => {
     expect(uploadRefusalMessage("too_large", "logo")).toBe("Use a file under 2 MB.");
     expect(uploadRefusalMessage("wrong_type", "texts")).toBe("Send photos (JPEG, PNG, or HEIC).");
     expect(uploadRefusalMessage("too_large", "media")).toMatch(/50 MB at most/);
+  });
+});
+
+describe("libraryAddedMessage", () => {
+  it("counts photos and videos picked together", () => {
+    expect(libraryAddedMessage(1, 0)).toBe("Photo added.");
+    expect(libraryAddedMessage(0, 1)).toBe("Video added.");
+    expect(libraryAddedMessage(3, 0)).toBe("3 photos added.");
+    expect(libraryAddedMessage(0, 2)).toBe("2 videos added.");
+    expect(libraryAddedMessage(2, 1)).toBe("2 photos and 1 video added.");
   });
 });

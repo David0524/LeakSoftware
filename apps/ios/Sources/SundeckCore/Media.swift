@@ -247,6 +247,17 @@ public func formatDuration(_ ms: Double?) -> String {
     return "\(total / 60):\(s < 10 ? "0" : "")\(s)"
 }
 
+/// The status line after choosing from the library, which shows videos beside the photos
+/// (owner, 2026-12-04): "Photo added.", "3 photos added.", "2 photos and 1 video added." (core's
+/// libraryAddedMessage).
+public func libraryAddedMessage(_ photos: Int, _ videos: Int) -> String {
+    func count(_ n: Int, _ one: String) -> String { "\(n) \(one)\(n == 1 ? "" : "s")" }
+    if photos + videos == 1 { return videos > 0 ? "Video added." : "Photo added." }
+    if videos == 0 { return "\(count(photos, "photo")) added." }
+    if photos == 0 { return "\(count(videos, "video")) added." }
+    return "\(count(photos, "photo")) and \(count(videos, "video")) added."
+}
+
 public func formatBytes(_ bytes: Int?) -> String {
     let b = bytes ?? 0
     if b < 1024 { return "\(b) B" }

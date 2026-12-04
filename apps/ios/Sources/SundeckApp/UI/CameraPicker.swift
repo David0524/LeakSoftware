@@ -75,18 +75,25 @@
     import PhotosUI
 
     /// The photo library: up to `limit` photos (owner, 2026-10-22: "you need to be able to select
-    /// multiple photos at once") or one video. The system picker needs no Photos permission
+    /// multiple photos at once") or one video. With no `kind` it shows photos and videos together,
+    /// up to `limit` of either (owner, 2026-12-04: "in library my videos don't show up"). The
+    /// system picker needs no Photos permission
     /// (Expo's photosPermission is off too). Photos come as their original file, with EXIF, so
     /// the capture time can be read; videos as a copy of the file. Calls `onDone` once, with what
     /// could be read in the order picked: empty when the tech backs out.
     struct LibraryPicker: UIViewControllerRepresentable {
-        var kind: MediaKind
+        /// Photos only, videos only, or nil for both.
+        var kind: MediaKind?
         var limit = 1
         var onDone: @MainActor @Sendable ([CameraPicker.Result]) -> Void
 
         func makeUIViewController(context: Context) -> PHPickerViewController {
             var config = PHPickerConfiguration()
-            config.filter = kind == .video ? .videos : .images
+            switch kind {
+            case .video: config.filter = .videos
+            case nil: config.filter = .any(of: [.images, .videos])
+            default: config.filter = .images
+            }
             config.selectionLimit = kind == .video ? 1 : limit
             config.selection = .ordered
             config.preferredAssetRepresentationMode = .current
@@ -118,10 +125,10 @@
         }
 
         final class Coordinator: NSObject, PHPickerViewControllerDelegate {
-            let kind: MediaKind
+            let kind: MediaKind?
             let onDone: @MainActor @Sendable ([CameraPicker.Result]) -> Void
 
-            init(kind: MediaKind, onDone: @escaping @MainActor @Sendable ([CameraPicker.Result]) -> Void) {
+            init(kind: MediaKind?, onDone: @escaping @MainActor @Sendable ([CameraPicker.Result]) -> Void) {
                 self.kind = kind
                 self.onDone = onDone
             }
@@ -135,9 +142,17 @@
 
             func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
                 guard !results.isEmpty else { return onDone([]) }
-                let type: UTType = kind == .video ? .movie : .image
                 let gathered = Gathered(count: results.count, done: onDone)
                 for (index, result) in results.enumerated() {
+                    // With photos and videos together, each one says which it is.
+                    let type: UTType =
+                        switch kind {
+                        case .video: .movie
+                        case nil:
+                            result.itemProvider.hasItemConformingToTypeIdentifier(UTType.movie.identifier)
+                                ? .movie : .image
+                        default: .image
+                        }
                     // The provider's file is removed when this returns: keep a copy (or the bytes).
                     // @Sendable: the provider calls back on a background queue. Without it the
                     // closure is taken as main-actor code and Swift 6 stops the app there (picking

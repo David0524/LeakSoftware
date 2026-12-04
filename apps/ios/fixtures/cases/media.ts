@@ -16,6 +16,7 @@ import {
   formatBytes,
   formatDuration,
   inkLength,
+  libraryAddedMessage,
   mediaStoragePath,
   mimeFromFileName,
   parseMarkup,
@@ -225,6 +226,18 @@ export const media: ModuleCases = {
       [4096, 2050, 2048],
       [5000.5, 3333.3, 2048],
       [100, 300, 7],
+    ],
+  ),
+  libraryAddedMessage: rule(
+    (photos: number, videos: number) => libraryAddedMessage(photos, videos),
+    [
+      [1, 0],
+      [0, 1],
+      [3, 0],
+      [0, 2],
+      [2, 1],
+      [1, 1],
+      [1, 3],
     ],
   ),
   formatDuration: rule(

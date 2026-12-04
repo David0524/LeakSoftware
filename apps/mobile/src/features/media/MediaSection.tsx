@@ -16,6 +16,7 @@ import {
   MEDIA_KIND_LABELS,
   formatDuration,
   formatSchedule,
+  libraryAddedMessage,
   parseMarkup,
   type Media,
   friendlyError,
@@ -68,6 +69,12 @@ export function useAttachedTo(media: Media | undefined): string {
 }
 
 type Status = { text: string; tone: "muted" | "pass" | "fail" } | null;
+
+/** "Photo added.", "3 photos added.", "2 photos and 1 video added." */
+function libraryAdded(files: CapturedFile[]): string {
+  const videos = files.filter((f) => f.kind === "video").length;
+  return libraryAddedMessage(files.length - videos, videos);
+}
 
 /** What the job page's Next Step bar asks of the Photos section (the same captures). */
 export interface MediaControls {
@@ -178,19 +185,11 @@ export function MediaSection({
     try {
       if (source === "library") {
         // Taken earlier, maybe elsewhere: where the phone is now isn't where it was taken.
-        // Several photos at once, saved in the order picked (owner, 2026-10-22).
-        const files = await chooseManyFromLibrary(kind);
-        for (const file of files)
-          await save(
-            file,
-            Promise.resolve(null),
-            kind === "video"
-              ? "Video added."
-              : files.length === 1
-                ? "Photo added."
-                : `${files.length} photos added.`,
-            to,
-          );
+        // Several at once, saved in the order picked (owner, 2026-10-22). Library shows videos
+        // beside the photos (owner, 2026-12-04); Add Video's Choose from Library only videos.
+        const files = await chooseManyFromLibrary(kind === "video" ? "video" : "any");
+        const added = libraryAdded(files);
+        for (const file of files) await save(file, Promise.resolve(null), added, to);
         return;
       }
       await askLocationOnce();
@@ -268,7 +267,7 @@ export function MediaSection({
               <Tile
                 icon="photos"
                 label="Library"
-                accessibilityLabel="Choose Photo from Library"
+                accessibilityLabel="Choose Photos or Videos from Library"
                 disabled={busy !== null}
                 onPress={() => void capture("photo", "library")}
               />

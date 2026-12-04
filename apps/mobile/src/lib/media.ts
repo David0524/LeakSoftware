@@ -211,27 +211,37 @@ export const LIBRARY_PHOTO_LIMIT = 20;
 /**
  * Several photos from the library at once (owner, 2026-10-22: "you need to be able to select
  * multiple photos at once"), in the order picked, each with its own capture time; one video.
- * Empty when the tech backs out.
+ * `"any"` shows videos beside the photos (owner, 2026-12-04: "in library my videos don't show
+ * up"), up to the same number of either. Empty when the tech backs out.
  */
-export async function chooseManyFromLibrary(kind: "photo" | "video"): Promise<CapturedFile[]> {
+export async function chooseManyFromLibrary(
+  kind: "photo" | "video" | "any",
+): Promise<CapturedFile[]> {
   if (kind === "video") {
     const one = await chooseFromLibrary("video");
     return one ? [one] : [];
   }
   const result = await ImagePicker.launchImageLibraryAsync({
-    mediaTypes: ["images"],
+    mediaTypes: kind === "any" ? ["images", "videos"] : ["images"],
     quality: 1,
     exif: true,
     allowsMultipleSelection: true,
     selectionLimit: LIBRARY_PHOTO_LIMIT,
     orderedSelection: true,
+    videoQuality: ImagePicker.UIImagePickerControllerQualityType.Medium,
   });
   if (result.canceled) return [];
   const files: CapturedFile[] = [];
   for (const asset of result.assets) {
-    files.push(
-      await prepareCapture("photo", asset, exifTime(asset.exif) ?? new Date().toISOString()),
-    );
+    if (asset.type === "video") {
+      if ((asset.duration ?? 0) > (MEDIA_LIMITS.videoMaxSeconds + 1) * 1000)
+        throw new MediaError(`Videos can be up to ${MEDIA_LIMITS.videoMaxSeconds} seconds.`);
+      files.push(await prepareCapture("video", asset, new Date().toISOString()));
+    } else {
+      files.push(
+        await prepareCapture("photo", asset, exifTime(asset.exif) ?? new Date().toISOString()),
+      );
+    }
   }
   return files;
 }
@@ -248,11 +258,14 @@ export async function recoverCapture(
   const result = await ImagePicker.getPendingResultAsync();
   if (!result || "code" in result || result.canceled || !result.assets?.[0]) return null;
   const asset = result.assets[0];
-  if (kind === "video" && (asset.duration ?? 0) > (MEDIA_LIMITS.videoMaxSeconds + 1) * 1000)
+  // The Library button shows videos beside the photos: the asset says which it is.
+  const k = asset.type === "video" ? "video" : asset.type === "image" ? "photo" : kind;
+  if (k === "video" && (asset.duration ?? 0) > (MEDIA_LIMITS.videoMaxSeconds + 1) * 1000)
     return null;
   const capturedAt =
-    (source === "library" ? exifTime(asset.exif) : null) ?? new Date().toISOString();
-  return prepareCapture(kind, asset, capturedAt);
+    (source === "library" && k === "photo" ? exifTime(asset.exif) : null) ??
+    new Date().toISOString();
+  return prepareCapture(k, asset, capturedAt);
 }
 
 async function prepareCapture(

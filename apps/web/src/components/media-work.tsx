@@ -26,6 +26,7 @@ import {
   inkLength,
   shapeAtTap,
   shapeFromDrag,
+  libraryAddedMessage,
   signatureStatement,
   signatureSvg,
   strokePath,
@@ -308,42 +309,46 @@ export function MediaCapture({
     }
   }
 
-  function addPhotos(files: File[]) {
-    void run("Uploading…", async () => {
-      for (const [i, file] of files.entries()) {
-        setBusy(files.length > 1 ? `Uploading ${i + 1} of ${files.length}…` : "Uploading…");
-        const photo = await preparePhoto(file);
-        await uploadMedia(
-          jobId,
-          "photo",
-          photo.blob,
-          baseMime(photo.mime),
-          { width: photo.width, height: photo.height, durationMs: null },
-          attachTo,
-        );
-      }
-      return files.length > 1 ? `${files.length} photos added.` : "Photo added.";
-    });
+  async function uploadPhoto(file: File) {
+    const photo = await preparePhoto(file);
+    await uploadMedia(
+      jobId,
+      "photo",
+      photo.blob,
+      baseMime(photo.mime),
+      { width: photo.width, height: photo.height, durationMs: null },
+      attachTo,
+    );
   }
 
-  function addVideo(file: File) {
-    void run("Uploading video…", async () => {
-      const info = await videoInfo(file).catch(() => null);
-      if (info && info.durationMs > (MEDIA_LIMITS.videoMaxSeconds + 1) * 1000)
-        throw new Error(`Videos can be up to ${MEDIA_LIMITS.videoMaxSeconds} seconds.`);
-      await uploadMedia(
-        jobId,
-        "video",
-        file,
-        baseMime(file.type || "video/mp4"),
-        {
-          width: info?.width ?? null,
-          height: info?.height ?? null,
-          durationMs: info?.durationMs ?? null,
-        },
-        attachTo,
-      );
-      return "Video added.";
+  async function uploadVideo(file: File) {
+    const info = await videoInfo(file).catch(() => null);
+    if (info && info.durationMs > (MEDIA_LIMITS.videoMaxSeconds + 1) * 1000)
+      throw new Error(`Videos can be up to ${MEDIA_LIMITS.videoMaxSeconds} seconds.`);
+    await uploadMedia(
+      jobId,
+      "video",
+      file,
+      baseMime(file.type || "video/mp4"),
+      {
+        width: info?.width ?? null,
+        height: info?.height ?? null,
+        durationMs: info?.durationMs ?? null,
+      },
+      attachTo,
+    );
+  }
+
+  /** Photos and videos, uploaded in the order picked. */
+  function addFiles(files: File[]) {
+    const isVideo = (f: File) => f.type.startsWith("video/");
+    const videos = files.filter(isVideo).length;
+    void run(videos === files.length ? "Uploading video…" : "Uploading…", async () => {
+      for (const [i, file] of files.entries()) {
+        if (files.length > 1) setBusy(`Uploading ${i + 1} of ${files.length}…`);
+        await (isVideo(file) ? uploadVideo(file) : uploadPhoto(file));
+      }
+      return libraryAddedMessage(files.length - videos, videos);
     });
   }
 
@@ -356,12 +361,6 @@ export function MediaCapture({
     disabled: busy !== null,
     className: "sr-only",
   });
-  function addFiles(files: File[]) {
-    const photos = files.filter((f) => !f.type.startsWith("video/"));
-    const videos = files.filter((f) => f.type.startsWith("video/"));
-    if (photos.length) addPhotos(photos);
-    else if (videos[0]) addVideo(videos[0]);
-  }
 
   return (
     <div className="space-y-3 card p-4">
@@ -386,7 +385,7 @@ export function MediaCapture({
             onChange={(e) => {
               const files = [...(e.target.files ?? [])];
               e.target.value = "";
-              if (files.length) addPhotos(files);
+              if (files.length) addFiles(files);
             }}
           />
         </label>
@@ -412,7 +411,7 @@ export function MediaCapture({
             onChange={(e) => {
               const file = e.target.files?.[0];
               e.target.value = "";
-              if (file) addVideo(file);
+              if (file) addFiles([file]);
             }}
           />
         </label>

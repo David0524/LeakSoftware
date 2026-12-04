@@ -19,6 +19,7 @@ import { ContactLine } from "./contact-line";
 import { PdfLink } from "./pdf-link";
 import { PHONE_CARD } from "./doc-ui";
 import { ReportLead } from "./report-lead";
+import { ReportVideo, photosTitle } from "./report-video";
 import { TechCard } from "./tech-photo";
 import { cx } from "./ui";
 
@@ -196,8 +197,10 @@ export function VisitReportView({
   // The report opens with the finished-pool photo, one plain line, and who did the work (owner,
   // 2026-10-26); the photo isn't repeated in Photos below.
   const hero = reportHeroPhoto(s.media, (m) => urls.has(m.storage_path));
+  // Videos sit with the photos, in the order taken (owner, 2026-12-04).
   const photos = s.media.filter(
-    (m) => m.kind === "photo" && urls.has(m.storage_path) && m.id !== hero?.id,
+    (m) =>
+      (m.kind === "photo" || m.kind === "video") && urls.has(m.storage_path) && m.id !== hero?.id,
   );
   const techs = [s.job.tech_name, s.job.second_tech_name].filter(Boolean).join(" and ");
 
@@ -301,16 +304,24 @@ export function VisitReportView({
       ) : null}
 
       {photos.length ? (
-        <Card title="Photos">
+        <Card title={photosTitle(photos)}>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {photos.map((m) => (
               <figure key={m.id}>
-                {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
-                <img
-                  src={urls.get(m.storage_path)}
-                  alt={m.caption ?? "Photo from the visit"}
-                  className="aspect-square w-full rounded-lg object-cover"
-                />
+                {m.kind === "video" ? (
+                  <ReportVideo
+                    url={urls.get(m.storage_path)!}
+                    label={m.caption ?? "Video from the visit"}
+                    className="aspect-square rounded-lg"
+                  />
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element -- signed storage URL
+                  <img
+                    src={urls.get(m.storage_path)}
+                    alt={m.caption ?? "Photo from the visit"}
+                    className="aspect-square w-full rounded-lg object-cover"
+                  />
+                )}
                 {m.caption ? (
                   <figcaption className="mt-1 text-[0.8125rem] text-text-muted">
                     {m.caption}

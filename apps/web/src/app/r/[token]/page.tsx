@@ -96,7 +96,8 @@ async function Report({ params, searchParams }: PageProps<"/r/[token]">) {
 
   const s = r.snapshot;
   const paths = [
-    ...s.media.filter((m) => m.kind === "photo").map((m) => m.storage_path),
+    // Photos and videos (owner, 2026-12-04: videos weren't on the report).
+    ...s.media.filter((m) => m.kind !== "audio").map((m) => m.storage_path),
     ...s.signatures.map((x) => x.image_path).filter((x): x is string => !!x),
   ];
   // "How did we do?" under the report, when the shop asks (owner's competitor notes, 2026-11-16).

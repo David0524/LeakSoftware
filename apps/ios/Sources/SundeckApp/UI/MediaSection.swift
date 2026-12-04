@@ -138,7 +138,8 @@
 
         /// A photo or video already on the phone. Taken earlier, maybe elsewhere: where the phone
         /// is now isn't where it was taken, so it gets no location.
-        func picked(_ result: CameraPicker.Result, _ kind: MediaKind) async -> CapturedFile? {
+        func picked(_ result: CameraPicker.Result) async -> CapturedFile? {
+            let kind: MediaKind = if case .video = result { .video } else { .photo }
             busy = kind
             defer { busy = nil }
             do {
@@ -250,14 +251,26 @@
                 .sheet(
                     isPresented: Binding(get: { capture.library != nil }, set: { if !$0 { capture.library = nil } })
                 ) {
-                    // Several photos at once, saved in the order picked (owner, 2026-10-22).
-                    LibraryPicker(kind: capture.library ?? .photo, limit: CaptureRules.libraryPhotoLimit) { results in
-                        let kind = capture.library ?? .photo
+                    // Several at once, saved in the order picked (owner, 2026-10-22). Library
+                    // shows videos beside the photos (owner, 2026-12-04); Add Video's Choose from
+                    // Library only videos.
+                    LibraryPicker(
+                        kind: capture.library == .video ? .video : nil, limit: CaptureRules.libraryPhotoLimit
+                    ) { results in
                         capture.library = nil
                         guard !results.isEmpty else { return }
                         Task {
+                            var photos = 0
+                            var videos = 0
                             for result in results {
-                                if let file = await capture.picked(result, kind) { await save(file, nil) }
+                                guard let file = await capture.picked(result) else { continue }
+                                await save(file, nil)
+                                if file.kind == .video { videos += 1 } else { photos += 1 }
+                            }
+                            // "2 photos and 1 video added.", unless the last one failed.
+                            if photos + videos > 1, capture.status?.tone == .pass {
+                                capture.status = CaptureController.Status(
+                                    text: libraryAddedMessage(photos, videos), tone: .pass)
                             }
                         }
                     }

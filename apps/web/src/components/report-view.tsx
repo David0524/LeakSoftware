@@ -31,6 +31,7 @@ import { ContactLine } from "./contact-line";
 import { PdfLink } from "./pdf-link";
 import { PHONE_CARD, PHONE_GROUP, PHONE_LABEL, PHONE_ROW, PHONE_VALUE } from "./doc-ui";
 import { ReportLead } from "./report-lead";
+import { ReportVideo, photosTitle } from "./report-video";
 import { TechCard } from "./tech-photo";
 import { cx } from "./ui";
 
@@ -232,7 +233,10 @@ export function ReportView(p: ReportViewProps) {
   const performed = s.job.completed_at ?? s.job.started_at ?? s.job.scheduled_start;
   const inspected = s.components.filter((c) => c.status === "inspected");
   const excluded = s.components.filter((c) => c.status === "excluded");
-  const photos = s.media.filter((m) => m.kind === "photo" && p.urls.has(m.storage_path));
+  // Videos sit with the photos, in the order taken (owner, 2026-12-04).
+  const photos = s.media.filter(
+    (m) => (m.kind === "photo" || m.kind === "video") && p.urls.has(m.storage_path),
+  );
   // A pool inspection has its own report: answers by section, what needs attention first.
   const inspection = s.job.type === "inspection" ? inspectionReport(s) : null;
   // A repair job's report is about the work (owner, 2026-10-22); it has no checklist.
@@ -579,7 +583,7 @@ export function ReportView(p: ReportViewProps) {
       ),
     photos: () =>
       photos.length ? (
-        <Block title="Photos">
+        <Block title={photosTitle(photos)}>
           <ul className="grid gap-4 sm:grid-cols-2">
             {photos.map((m) => {
               const w = m.width ?? 4;
@@ -590,17 +594,25 @@ export function ReportView(p: ReportViewProps) {
                 null;
               return (
                 <li key={m.id} className="break-inside-avoid">
-                  <div className="relative">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
-                    <img
-                      src={p.urls.get(m.storage_path)}
-                      alt={m.caption ?? `Photo${where ? ` of ${where}` : ""}`}
-                      width={w}
-                      height={h}
-                      className="h-auto w-full rounded"
+                  {m.kind === "video" ? (
+                    <ReportVideo
+                      url={p.urls.get(m.storage_path)!}
+                      label={m.caption ?? `Video${where ? ` of ${where}` : ""}`}
+                      className="aspect-video rounded"
                     />
-                    <MarkupOverlay shapes={m.markup?.shapes ?? []} width={w} height={h} />
-                  </div>
+                  ) : (
+                    <div className="relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- signed storage URL */}
+                      <img
+                        src={p.urls.get(m.storage_path)}
+                        alt={m.caption ?? `Photo${where ? ` of ${where}` : ""}`}
+                        width={w}
+                        height={h}
+                        className="h-auto w-full rounded"
+                      />
+                      <MarkupOverlay shapes={m.markup?.shapes ?? []} width={w} height={h} />
+                    </div>
+                  )}
                   <p className="mt-1 text-[0.9375rem]">
                     {[where, m.caption].filter(Boolean).join(" · ")}
                   </p>

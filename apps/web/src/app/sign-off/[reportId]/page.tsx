@@ -58,7 +58,8 @@ async function Review({ params }: { params: Promise<{ reportId: string }> }) {
   const company = await getCompany(office);
   const [media, techPhotos, logo] = await Promise.all([
     signedMediaUrls([
-      ...s.media.filter((m) => m.kind === "photo").map((m) => m.storage_path),
+      // Photos and videos (owner, 2026-12-04: videos weren't on the report).
+      ...s.media.filter((m) => m.kind !== "audio").map((m) => m.storage_path),
       ...s.signatures.map((x) => x.image_path).filter((x): x is string => !!x),
     ]),
     signedAssetUrls(techCardPhotoPaths(s)),

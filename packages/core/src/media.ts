@@ -97,6 +97,19 @@ export function formatDuration(ms: number | null | undefined): string {
   return `${m}:${String(s).padStart(2, "0")}`;
 }
 
+/**
+ * The status line after choosing from the library, which shows videos beside the photos (owner,
+ * 2026-12-04): "Photo added.", "3 photos added.", "2 photos and 1 video added." The same words
+ * on every platform.
+ */
+export function libraryAddedMessage(photos: number, videos: number): string {
+  const count = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
+  if (photos + videos === 1) return videos ? "Video added." : "Photo added.";
+  if (!videos) return `${count(photos, "photo")} added.`;
+  if (!photos) return `${count(videos, "video")} added.`;
+  return `${count(photos, "photo")} and ${count(videos, "video")} added.`;
+}
+
 export function formatBytes(bytes: number | null | undefined): string {
   const b = bytes ?? 0;
   if (b < 1024) return `${b} B`;
