@@ -120,20 +120,15 @@ https://sundeckpro.com/
 
 ### 1.9 What's New in This Version (4,000)
 
-1.0.0 (the first release) had none. This is **1.0.7**'s; the App Store workflow's `submit`
+1.0.0 (the first release) had none. This is **1.0.8**'s; the App Store workflow's `submit`
 sends it, so replace it for each update (raise `CFBundleShortVersionString` in
 `apps/ios/Info.plist` and `apps/ios/LiveActivity-Info.plist` together).
 
 <!-- field:whats-new limit:4000 -->
 ```text
-- Jobs and Schedule: an icon for each kind of job (a water drop for maintenance), shorter rows on Jobs with the street only, and the full name kept with larger text.
-- Two business names: shops that do pool care and leak detection add a second name and logo, and pick which one a job or quote is for. Reports can name the tech who did the work.
-- A deposit on each quote: owners and admins set a percent, an amount, or none on a draft quote.
-- OK to Text: mark which customers said it's OK to text them, with the date and who marked it.
-- Search Settings: find any setting by name from the top of Settings.
-- Card fees: receipts and quote deposits show the card fee the customer paid.
-- Cleaner forms: new jobs, new quotes, and sign-in show each field's name inside it.
-- Live Activity: the Dynamic Island shows the stop's progress more clearly.
+- Videos from your library: Library on a job's Photos shows your videos beside your photos, and you can pick several of either at once.
+- Videos on reports: customers can play a job's videos right in the report, with the photos.
+- Schedule: a stop you move to another day or tech shows in its new place with its new time right away.
 ```
 
 ### 1.10 Build
