@@ -153,7 +153,7 @@ public struct ReportServer {
         onStep?(0)
         await sync.syncNow()
         if sync.hasPendingWrites("report", reportId) {
-            throw WebAPI.Failure(description: "Your edits haven’t reached the server yet. Try again with signal.")
+            throw WebAPI.Failure(description: "Your edits haven’t reached the office yet. Try again with signal.")
         }
         try requireUploaded(reportId)
         onStep?(1)
@@ -184,7 +184,7 @@ public struct ReportServer {
         if sync.hasPendingWrites("report", reportId) || sync.hasPendingWrites("signature") {
             throw WebAPI.Failure(
                 description:
-                    "The signature or your edits haven’t reached the server yet. Finish when you have signal.")
+                    "The signature or your edits haven’t reached the office yet. Finish when you have signal.")
         }
         try requireUploaded(reportId)
         onStep?(1)

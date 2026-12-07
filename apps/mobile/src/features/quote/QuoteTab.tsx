@@ -409,7 +409,7 @@ function QuoteBuilder({ job, quote }: { job: Job; quote: JobQuote }) {
       </View>
       {!reportsOnline ? (
         <T variant="secondary" muted>
-          This app isn’t connected to the Sundeck Pro server, so it can’t send.
+          This version of the app can’t send quotes. Use the office website.
         </T>
       ) : null}
       {/* Apps: the customer can accept on this phone, offline (S6). */}

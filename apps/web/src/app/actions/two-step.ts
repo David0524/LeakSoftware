@@ -67,7 +67,7 @@ export async function confirmTwoStep(prev: SetupState, form: FormData): Promise<
   if (!/^\d{6}$/.test(code(form)))
     return { ...prev, fields: { code: "Enter the 6-digit code from the app." } };
   const admin = adminClient();
-  if (!admin) return { ...prev, error: "Two-step sign-in isn’t available on this server yet." };
+  if (!admin) return { ...prev, error: "Two-step sign-in isn’t available yet." };
   const supabase = await createClient();
   const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: code(form) });
   if (error) return { ...prev, fields: { code: "That code didn’t work. Try the newest one." } };
@@ -82,7 +82,7 @@ export async function turnOffTwoStep(): Promise<FormState> {
   const user = await getUser();
   if (!user) redirect("/sign-in");
   const admin = adminClient();
-  if (!admin) return { error: "Two-step sign-in isn’t available on this server yet." };
+  if (!admin) return { error: "Two-step sign-in isn’t available yet." };
   const supabase = await createClient();
   const { data: factors } = await supabase.auth.mfa.listFactors();
   for (const f of factors?.all ?? []) {

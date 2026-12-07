@@ -24,7 +24,7 @@ export async function requestPasswordReset(
 ): Promise<{ message: string } | { error: string }> {
   const address = resetAddress(email);
   if (!address) return { error: RESET_EMPTY };
-  if (!base) return { error: "This app isn’t connected to the Sundeck Pro server." };
+  if (!base) return { error: "This version of the app can’t do that. Use the website instead." };
   let res: Response;
   try {
     res = await fetchImpl(`${base}/api/auth/password-reset`, {

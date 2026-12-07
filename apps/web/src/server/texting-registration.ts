@@ -180,7 +180,7 @@ export async function lineRoute(db: Db, companyId: string) {
 // Starting, editing, cancelling (owners and admins; the caller checked)
 // ---------------------------------------------------------------------------
 
-const NOT_SET_UP = "Texting isn’t set up on this server.";
+const NOT_SET_UP = "Texting isn’t switched on for Sundeck Pro yet.";
 
 /**
  * Start a registration: the kind, the business details, and the number for local (one picked

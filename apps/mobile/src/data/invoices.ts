@@ -81,7 +81,7 @@ export async function sendJobInvoice(
   await sync.syncNow();
   if (sync.hasPendingWrites("invoice", invoiceId))
     throw new ReportServerError(
-      "Your changes haven’t reached the server yet. Try again with signal.",
+      "Your changes haven’t reached the office yet. Try again with signal.",
     );
   const r = await call<{ link: string; message: string; status: string; emailed: boolean }>(
     `/api/invoices/${invoiceId}/send`,

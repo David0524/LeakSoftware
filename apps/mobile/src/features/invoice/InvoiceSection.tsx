@@ -121,7 +121,9 @@ export function InvoiceSection({ job, customer }: { job: Job; customer: Customer
             disabled={busy || !reportsOnline}
             onPress={() => void create()}
           />
-          {!reportsOnline ? <Notice>Invoices need the Sundeck Pro server.</Notice> : null}
+          {!reportsOnline ? (
+            <Notice>This version of the app can’t send invoices. Use the office website.</Notice>
+          ) : null}
           {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}
         </Card>
       ) : (

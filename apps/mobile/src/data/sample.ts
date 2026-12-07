@@ -21,7 +21,8 @@ export function sendSampleToSelf(jobId: string): Promise<SampleSent> {
 
 /** Delete Sample: gone for good. The deletion syncs down to this phone. */
 export async function deleteSample(jobId: string): Promise<void> {
-  if (!API_URL) throw new ReportServerError("This app isn’t connected to the Sundeck Pro server.");
+  if (!API_URL)
+    throw new ReportServerError("This version of the app can’t do that. Use the website instead.");
   const { sync } = getServices();
   const token = await sync.accessToken();
   if (!token) throw new ReportServerError("Sign in again to continue.");

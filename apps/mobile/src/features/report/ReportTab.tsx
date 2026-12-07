@@ -494,8 +494,7 @@ export function ReportTab({
 
       {!reportsOnline ? (
         <Notice tone="warning">
-          This app isn’t connected to the Sundeck Pro server, so reports can’t be written here. Use
-          the office website.
+          This version of the app can’t write reports. Use the office website.
         </Notice>
       ) : (
         <Button

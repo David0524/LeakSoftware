@@ -147,7 +147,9 @@ export default function ReportPdfScreen() {
         }}
       />
       {!API_URL ? (
-        <Notice tone="warning">This app isn’t connected to the Sundeck Pro server.</Notice>
+        <Notice tone="warning">
+          This version of the app can’t make PDFs. Use the office website.
+        </Notice>
       ) : phase.at === "error" ? (
         <>
           <Notice tone="error">{phase.message}</Notice>
@@ -175,7 +177,7 @@ export default function ReportPdfScreen() {
             </View>
           ) : phase.at === "making" ? (
             <T variant="secondary" muted>
-              The server lays out every page, photo, and signature. This takes a few seconds.
+              Sundeck Pro lays out every page, photo, and signature. This takes a few seconds.
             </T>
           ) : null}
           {phase.at === "ready" ? (

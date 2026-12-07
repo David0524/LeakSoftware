@@ -53,7 +53,7 @@ public func syncErrorText(_ message: String?) -> String {
     }
     if isConnectionError(message) { return "No connection. Changes are saved on this phone and sync when it’s back." }
     if looksSignedOut(message) {
-        return "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+        return "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     }
-    return "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+    return "Couldn’t sync. Sundeck Pro will try again in a minute."
 }

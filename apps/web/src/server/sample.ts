@@ -63,7 +63,12 @@ export async function sendSampleToSelf(
   const { reportId, token } = await sampleReport(db, jobId);
   const link = `${origin}/r/${token}`;
   if (!emailConfigured()) {
-    return { emailed: false, to: me.email, link, message: "Email isn’t set up on this server." };
+    return {
+      emailed: false,
+      to: me.email,
+      link,
+      message: "Email isn’t switched on for Sundeck Pro yet.",
+    };
   }
   const { data: profile } = await db
     .from("profile")

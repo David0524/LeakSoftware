@@ -21,7 +21,7 @@ export async function signUpOnServer(
   base: string | null = API_URL,
   fetchImpl: typeof fetch = fetch,
 ): Promise<{ confirmEmail: boolean } | { error: string }> {
-  if (!base) return { error: "This app isn’t connected to the Sundeck Pro server." };
+  if (!base) return { error: "This version of the app can’t do that. Use the website instead." };
   let res: Response;
   try {
     res = await fetchImpl(`${base}/api/auth/sign-up`, {

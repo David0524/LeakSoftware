@@ -50,7 +50,7 @@ public struct VersionRow: Equatable, Sendable, Identifiable {
 /// What the Report tab shows for one job and template.
 public struct ReportTabModel: Equatable, Sendable {
     public static let offlineNotice =
-        "This app isn’t connected to the Sundeck Pro server, so reports can’t be written here. Use the office website."
+        "This version of the app can’t write reports. Use the office website."
     public static let noSignatures =
         "None yet. The customer signs at the end of the report: write the draft, then Review with Customer."
     public static let signWorkAuthorization = "Sign Work Authorization"

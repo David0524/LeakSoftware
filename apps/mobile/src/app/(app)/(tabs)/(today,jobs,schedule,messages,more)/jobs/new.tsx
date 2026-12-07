@@ -999,10 +999,7 @@ function NewJobForm() {
       ) : null}
       {plan && planError ? <Notice tone="error">{planError}</Notice> : null}
       {plan && offline && !planError ? (
-        <Notice tone="warning">
-          You’re offline. Starting a plan needs a connection, since the visits are made on the
-          server.
-        </Notice>
+        <Notice tone="warning">You’re offline. Starting a plan needs a connection.</Notice>
       ) : null}
       {plan ? (
         <Button

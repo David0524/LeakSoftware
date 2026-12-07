@@ -40,7 +40,8 @@ export function massEmailError(e: unknown): string {
 }
 
 async function get<T>(path: string): Promise<T> {
-  if (!API_URL) throw new ReportServerError("This app isn’t connected to the Sundeck Pro server.");
+  if (!API_URL)
+    throw new ReportServerError("This version of the app can’t do that. Use the website instead.");
   const token = await getServices().sync.accessToken();
   if (!token) throw new ReportServerError("Sign in again to continue.");
   let res: Response;

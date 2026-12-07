@@ -131,7 +131,7 @@ function MessagesScreen() {
                   banner.show({
                     tone: "info",
                     message: r.demo
-                      ? "Texting isn’t connected on the server, so no call was placed."
+                      ? "Texting isn’t switched on for Sundeck Pro yet, so no call was placed."
                       : `Your phone (${r.calling}) rings first. Answer to connect.`,
                   }),
                 )

@@ -225,7 +225,7 @@ private func signature(_ id: String, _ name: String, purpose: String = "inspecti
         #expect(!m.online)
         #expect(
             ReportTabModel.offlineNotice
-                == "This app isn’t connected to the Sundeck Pro server, so reports can’t be written here. Use the office website."
+                == "This version of the app can’t write reports. Use the office website."
         )
     }
 
@@ -506,7 +506,7 @@ private func signature(_ id: String, _ name: String, purpose: String = "inspecti
         #expect(
             f.error
                 == ReportFlow.Failure(
-                    at: .send, text: "Your edits haven’t reached the server yet. Try again with signal."))
+                    at: .send, text: "Your edits haven’t reached the office yet. Try again with signal."))
         #expect(StubServer.calls(s.host).isEmpty)
         #expect(try s.pendingFields("report", "r1") == ["final_sections"])
     }
@@ -560,7 +560,7 @@ private func signature(_ id: String, _ name: String, purpose: String = "inspecti
         await f.run(.finish, server: s.server)
         #expect(
             f.error?.text
-                == "The signature or your edits haven’t reached the server yet. Finish when you have signal.")
+                == "The signature or your edits haven’t reached the office yet. Finish when you have signal.")
         #expect(f.error?.at == .finish)
 
         let ok = try ReportJob(rows: [report("r1", version: 1, status: "draft", sections: twoSections)])

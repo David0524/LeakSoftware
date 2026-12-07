@@ -66,7 +66,7 @@ export default async function DashboardPage() {
         <Suspense fallback={null}>
           <GettingStarted />
         </Suspense>
-        <Empty>The dashboard isn’t available until the database is updated.</Empty>
+        <Empty>The dashboard isn’t available right now. Try again in a few minutes.</Empty>
       </>
     );
   }

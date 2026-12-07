@@ -227,7 +227,7 @@ async function staffPasswordResetAction(form: FormData): Promise<AdminState> {
   const email = user.user?.email;
   if (!email) return { error: "No such person." };
   const outcome = await sendPasswordReset(email);
-  if (outcome === "unavailable") return { error: "Email isn’t set up on this server." };
+  if (outcome === "unavailable") return { error: "Email isn’t switched on for Sundeck Pro yet." };
   if (outcome === "too_many")
     return { error: "This address already got 3 reset emails this hour. Try again later." };
   await logStaffAction(staff, "password_reset", { targetUser: userId, targetEmail: email });

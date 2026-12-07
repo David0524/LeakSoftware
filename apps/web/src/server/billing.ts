@@ -36,7 +36,7 @@ import { stripeClient, stripePublishableKey } from "./stripe";
 
 export class BillingNotConfigured extends Error {
   constructor() {
-    super("Subscriptions aren’t set up on this Sundeck Pro server yet.");
+    super("Subscriptions aren’t switched on for Sundeck Pro yet.");
   }
 }
 

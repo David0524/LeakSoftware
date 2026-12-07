@@ -31,10 +31,7 @@ const STRUCTURED = {
 export default function FaqPage() {
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-14 sm:py-20">
-      <p className="font-display text-[0.9375rem] font-bold tracking-widest text-link uppercase">
-        Questions
-      </p>
-      <h1 className="mt-2 font-display text-4xl leading-[1.02] font-extrabold tracking-tight text-balance sm:text-[3.25rem]">
+      <h1 className="font-display text-4xl leading-[1.02] font-extrabold tracking-tight text-balance sm:text-[3.25rem]">
         Frequently asked questions
       </h1>
       <p className="mt-4 mb-8 text-[1.1875rem] text-text-muted">

@@ -152,13 +152,11 @@ describe("a sign-in the server ended", () => {
     expect(ended).not.toHaveBeenCalled();
     expect(sync.status.phase).toBe("error");
     expect(sync.status.error).toBe(
-      "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening.",
+      "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening.",
     );
     server.rpcError = { message: 'relation "job" does not exist' };
     await sync.syncNow();
-    expect(sync.status.error).toBe(
-      "Couldn’t sync with the server. Sundeck Pro will try again in a minute.",
-    );
+    expect(sync.status.error).toBe("Couldn’t sync. Sundeck Pro will try again in a minute.");
     sync.stop();
   });
 

@@ -87,7 +87,7 @@ public final class NewJobForm {
         "You’re offline. Starting a plan needs a connection; try again once you’re back online."
     /// Shown while offline, before Start Plan is tapped.
     public nonisolated static let offlinePlanNotice =
-        "You’re offline. Starting a plan needs a connection, since the visits are made on the server."
+        "You’re offline. Starting a plan needs a connection."
 
     // MARK: - Context
 

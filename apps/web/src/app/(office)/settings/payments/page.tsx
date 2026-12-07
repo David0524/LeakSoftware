@@ -107,8 +107,8 @@ export default async function PaymentsSettingsPage({
             ) : null}
             {!paymentsConfigured() ? (
               <Banner tone="warning">
-                Online payments aren’t set up on this Sundeck Pro server yet. Customers can still
-                accept quotes.
+                Online payments aren’t switched on for Sundeck Pro yet. Customers can still accept
+                quotes.
               </Banner>
             ) : account?.charges_enabled ? (
               <>

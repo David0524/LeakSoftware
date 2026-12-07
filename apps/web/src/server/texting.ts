@@ -47,7 +47,7 @@ export interface Picture {
 
 function admin(): Db {
   const a = adminClient();
-  if (!a) throw new TextingError("Texting isn’t set up on this server.");
+  if (!a) throw new TextingError("Texting isn’t switched on for Sundeck Pro yet.");
   return a;
 }
 

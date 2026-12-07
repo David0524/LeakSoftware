@@ -172,12 +172,13 @@ export function quoteLink(token: string | null): string | null {
 /** Sends the quote through the Sundeck Pro server; returns the link and a text message. */
 export async function sendQuoteFromPhone(quote: JobQuote, shopName: string) {
   const quoteId = quote.id;
-  if (!API_URL) throw new ReportServerError("This app isn’t connected to the Sundeck Pro server.");
+  if (!API_URL)
+    throw new ReportServerError("This version of the app can’t do that. Use the website instead.");
   const { sync } = getServices();
   await sync.syncNow();
   // Removed lines are no longer in quote.lines, so check every unsent line change.
   if (sync.hasPendingWrites("quote", quoteId) || sync.hasPendingWrites("quote_line_item"))
-    throw new ReportServerError("The quote hasn’t reached the server yet. Try again with signal.");
+    throw new ReportServerError("The quote hasn’t reached the office yet. Try again with signal.");
   const token = await sync.accessToken();
   if (!token) throw new ReportServerError("Sign in again to continue.");
   let res: Response;

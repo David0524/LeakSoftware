@@ -498,7 +498,7 @@ private final class FinishCalls {
 
         // With the draft but no signal: still goes back, signed.
         try b.seedDraft()
-        calls.failure = "The signature or your edits haven’t reached the server yet. Finish when you have signal."
+        calls.failure = "The signature or your edits haven’t reached the office yet. Finish when you have signal."
         #expect(try await run(b, &form, away: false, calls: calls) == .back)
         #expect(try calls.calls.map(\.1) == [false] && b.signatures().count == 2 && form.error == nil)
 

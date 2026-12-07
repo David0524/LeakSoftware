@@ -123,8 +123,7 @@ export function VisitReport({
         ) : null}
         {!reportsOnline ? (
           <Notice tone="warning">
-            This app isn’t connected to the Sundeck Pro server, so visit reports can’t be sent here.
-            Use the office website.
+            This version of the app can’t send visit reports. Use the office website.
           </Notice>
         ) : photoBlock ? (
           <ReportPhotoNotice jobId={job.id} />

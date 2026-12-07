@@ -246,10 +246,10 @@ public struct MoneyServer {
         await sync.syncNow()
         // Removed lines are no longer in the quote, so check every unsent line change.
         if sync.hasPendingWrites("quote", quoteId) || sync.hasPendingWrites("quote_line_item") {
-            throw WebAPI.Failure(description: "The quote hasn’t reached the server yet. Try again with signal.")
+            throw WebAPI.Failure(description: "The quote hasn’t reached the office yet. Try again with signal.")
         }
         let reply = try await api.post("api/quotes/\(quoteId)/send")
-        guard let link = reply["link"]?.string else { throw WebAPI.Failure(description: "The server said no link.") }
+        guard let link = reply["link"]?.string else { throw WebAPI.Failure(description: FriendlyText.serverTrouble) }
         await sync.syncNow()
         return Shared(link: link, message: reply["message"]?.string ?? quoteShareText(shopName, link))
     }
@@ -290,7 +290,7 @@ public struct MoneyServer {
     {
         await sync.syncNow()
         if sync.hasPendingWrites("invoice", invoiceId) {
-            throw WebAPI.Failure(description: "Your changes haven’t reached the server yet. Try again with signal.")
+            throw WebAPI.Failure(description: "Your changes haven’t reached the office yet. Try again with signal.")
         }
         let reply = try await api.post(
             "api/invoices/\(invoiceId)/send",

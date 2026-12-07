@@ -85,7 +85,8 @@ export async function sendVisitReport(
 
   if (channel === "email") {
     if (!/^\S+@\S+\.\S+$/.test(email)) throw new Refusal("Enter the customer’s email.");
-    if (!emailConfigured()) throw new Refusal("Email isn’t set up on this server. Text the link.");
+    if (!emailConfigured())
+      throw new Refusal("Email isn’t switched on for Sundeck Pro yet. Text the link.");
     const cc = ccList(snapshot.customer?.cc_emails, email);
     const sentTo = [email, ...cc].join(", ");
     // Twice in a row (a double tap, a slow answer asked again) is one email.

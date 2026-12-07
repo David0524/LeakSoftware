@@ -1393,7 +1393,11 @@ async function Invoices({ detail, only }: { detail: JobDetail; only?: string }) 
     getLine(office),
   ]);
   if (!invoices) {
-    return <Notice tone="warning">Invoicing isn’t available until the database is updated.</Notice>;
+    return (
+      <Notice tone="warning">
+        Invoicing isn’t available right now. Try again in a few minutes.
+      </Notice>
+    );
   }
   // Wrap-Up opens one invoice per sheet.
   const current = invoices.find((i) => (only ? i.id === only : i.status !== "void"));

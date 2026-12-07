@@ -316,7 +316,7 @@ struct Shell {
         await s.sync.syncNow()
         #expect(s.sync.status.phase == .error)
         // Plain words, never the server's (owner, 2026-10-22).
-        #expect(s.sync.status.error == "Couldn’t sync with the server. Sundeck Pro will try again in a minute.")
+        #expect(s.sync.status.error == "Couldn’t sync. Sundeck Pro will try again in a minute.")
     }
 
     @Test func anExpiredSignInIsRefreshedOnceThenReportedAsSignedOut() async throws {
@@ -357,7 +357,8 @@ struct Shell {
         #expect(s.sync.status.phase == .error)
         #expect(
             s.sync.status.error
-                == "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening.")
+                == "Sundeck Pro didn’t accept this phone’s sign-in. "
+                + "Sign out and sign in again if this keeps happening.")
         #expect(s.auth.refreshes == 1)
     }
 

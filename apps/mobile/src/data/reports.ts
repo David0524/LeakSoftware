@@ -101,7 +101,8 @@ export function tryAgainLater(e: unknown): boolean {
 
 /** POST to the Sundeck Pro server as the signed-in user. */
 export async function call<T>(path: string, body: unknown): Promise<T> {
-  if (!API_URL) throw new ReportServerError("This app isn’t connected to the Sundeck Pro server.");
+  if (!API_URL)
+    throw new ReportServerError("This version of the app can’t do that. Use the website instead.");
   const token = await getServices().sync.accessToken();
   if (!token) throw new ReportServerError("Sign in again to continue.");
   let res: Response;
@@ -156,7 +157,7 @@ export async function sendReportFromPhone(
   await sync.syncNow();
   if (sync.hasPendingWrites("report", reportId))
     throw new ReportServerError(
-      "Your edits haven’t reached the server yet. Try again with signal.",
+      "Your edits haven’t reached the office yet. Try again with signal.",
     );
   requireUploaded(reportId);
   onStep(1);
@@ -183,7 +184,7 @@ export async function finishReportFromPhone(
   await sync.syncNow();
   if (sync.hasPendingWrites("report", reportId) || sync.hasPendingWrites("signature"))
     throw new ReportServerError(
-      "The signature or your edits haven’t reached the server yet. Finish when you have signal.",
+      "The signature or your edits haven’t reached the office yet. Finish when you have signal.",
     );
   requireUploaded(reportId);
   onStep(1);

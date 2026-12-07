@@ -25,7 +25,7 @@ import { recordChargeRefund } from "./refunds";
 
 export class PaymentsNotConfigured extends Error {
   constructor() {
-    super("Online payments aren’t set up on this Sundeck Pro server yet.");
+    super("Online payments aren’t switched on for Sundeck Pro yet.");
   }
 }
 

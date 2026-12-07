@@ -382,7 +382,7 @@ private func sentQuote(_ status: String, accepted: Bool = false) -> [(String, JS
             #expect(flow.sent?.message == quoteShareText("Demo Leak Co.", "https://sundeck.test/q/new"))
         } else {
             // The started draft above is still waiting to sync, so the server isn't asked.
-            #expect(flow.error == "The quote hasn’t reached the server yet. Try again with signal.")
+            #expect(flow.error == "The quote hasn’t reached the office yet. Try again with signal.")
         }
     }
 }

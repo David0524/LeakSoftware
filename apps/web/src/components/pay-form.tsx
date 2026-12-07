@@ -82,7 +82,7 @@ export function PayForm({
     return (
       <div className="space-y-3">
         <Banner tone="warning" print={print}>
-          Demo only: online payments aren’t set up on this server yet, so nothing can be charged.
+          Demo only: online payments aren’t switched on yet, so nothing can be charged.
         </Banner>
         {preview ? (
           <DemoCheckout label={label} />

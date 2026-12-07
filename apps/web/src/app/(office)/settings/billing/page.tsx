@@ -61,7 +61,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/settings
                 <Banner tone="info">{OWNER_ONLY}</Banner>
               </>
             ) : !access ? (
-              <p>Billing isn’t available until the database is updated.</p>
+              <p>Billing isn’t available right now. Try again in a few minutes.</p>
             ) : (
               <>
                 <p className="text-xl font-semibold">{billingSummary(access)}</p>
@@ -74,7 +74,7 @@ export default async function BillingPage({ searchParams }: PageProps<"/settings
                 ) : null}
                 {access.plan === "demo" ? null : !billingConfigured() ? (
                   <Banner tone="warning">
-                    Subscriptions aren’t set up on this Sundeck Pro server yet.
+                    Subscriptions aren’t switched on for Sundeck Pro yet.
                   </Banner>
                 ) : price ? (
                   <BillingPlan
