@@ -231,43 +231,43 @@
       "args": [
         "permission denied for function sync_pull"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "permission denied for function sync_pull_count"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "Sign in to sync"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "Invalid Refresh Token: Refresh Token Not Found"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "Auth session missing!"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "JWT expired"
       ],
-      "result": "The server didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
+      "result": "Sundeck Pro didn’t accept this phone’s sign-in. Sign out and sign in again if this keeps happening."
     },
     {
       "args": [
         "new row violates row-level security policy, code 42501"
       ],
-      "result": "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+      "result": "Couldn’t sync. Sundeck Pro will try again in a minute."
     },
     {
       "args": [
@@ -297,25 +297,25 @@
       "args": [
         "500 upstream broke"
       ],
-      "result": "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+      "result": "Couldn’t sync. Sundeck Pro will try again in a minute."
     },
     {
       "args": [
         "relation \"job\" does not exist"
       ],
-      "result": "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+      "result": "Couldn’t sync. Sundeck Pro will try again in a minute."
     },
     {
       "args": [
         ""
       ],
-      "result": "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+      "result": "Couldn’t sync. Sundeck Pro will try again in a minute."
     },
     {
       "args": [
         null
       ],
-      "result": "Couldn’t sync with the server. Sundeck Pro will try again in a minute."
+      "result": "Couldn’t sync. Sundeck Pro will try again in a minute."
     }
   ]
 }
