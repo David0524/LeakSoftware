@@ -495,7 +495,7 @@ import Testing
         #expect(link.message == VisitReportText.ready && link.share == "Shop: link")
         #expect(StubServer.calls(host).last?.body == ["channel": "sms_device"])
         let noEmail = "Email isn’t switched on for Sundeck Pro yet. Text the link."
-        StubServer.set(host, "/api/jobs/j1/visit-report", 400, ["error": noEmail])
+        StubServer.set(host, "/api/jobs/j1/visit-report", 400, ["error": .string(noEmail)])
         await #expect(throws: WebAPI.Failure(description: noEmail)) {
             _ = try await VisitReportServer.send(
                 sync: s.sync, api: self.api(host), jobId: "j1", channel: .email, to: "pat@home.test")
