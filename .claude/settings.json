@@ -1,4 +1,7 @@
 {
+  "permissions": {
+    "allow": ["Bash(scripts/twilio-status.sh)", "Bash(scripts/twilio-status.sh *)"]
+  },
   "hooks": {
     "SessionStart": [
       {
