@@ -24,6 +24,9 @@ shows Texting "Not set up". Shops can already send their business details; they 
    Host › Host numbers). The shop owner signs the authorization email and answers Twilio's
    verification call. The app notices the number and finishes by itself. (Twilio's hosting API
    is preview-only, so this one step is by hand.)
+5. **Waiting on Twilio support, ticket #30685414** (opened 2026-12-12): Southern Nevada's A2P
+   messaging profile has been "In review" since 2026-12-02. Replies go to office@sundeckpro.com
+   (usually within 1 business day). Check the status any time with `scripts/twilio-status.sh`.
 
 ## From 2026-11-29: Stripe live mode, what's left
 

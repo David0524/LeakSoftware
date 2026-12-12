@@ -10,6 +10,16 @@ Why: Southern Nevada Leak Detection's A2P messaging profile (Trust Product
 usually takes a few days. Checked with `scripts/twilio-status.sh` on 2026-12-12. The brand,
 campaign, and number hosting can't start until it's approved.
 
+How it went on 2026-12-12 (ticket #30685414), for next time:
+
+- help.twilio.com has no ticket link. It opens on an AI chat; sending one line ("I need to open a
+  support ticket about …") makes it offer **Submit a ticket** (free on the Developer plan; live
+  chat and phone need a paid plan).
+- The ticket form has no product, category, Account SID, or email fields, and **it dropped the
+  subject and description we typed**: the ticket went in with Twilio's placeholder text. The
+  details went in as the ticket's first comment instead, which kept them. Next time, submit, then
+  add the details as a comment and reload to confirm it shows.
+
 ---
 
 You're helping me open a support ticket in my company's Twilio account, **Sundeck Pro**. You fill
