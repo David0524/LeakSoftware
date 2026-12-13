@@ -92,7 +92,7 @@
             }
             .browserSheet($browser)
             .resultBanner($banner)
-            .task(id: "\(sync.revision)|\(company?.id ?? "")") { reload() }
+            .task(id: "\(sync.revision)|\(company?.id ?? "")") { await reload() }
             // Refreshes on open and every 20 seconds while showing (until push notifications exist).
             .task {
                 while !Task.isCancelled {
@@ -103,10 +103,16 @@
             .sensoryFeedback(.selection, trigger: list.map(\.unread))
         }
 
-        private func reload() {
+        /// The inbox read from the phone's database off the main thread, as Today's day is.
+        private func reload() async {
             guard let company = session.company else { return }
-            list = conversations(sync.store, companyId: company.id)
-            line = companyLine(sync.store, companyId: company.id)
+            let store = sync.store
+            let (list, line) = await Task.detached(priority: .userInitiated) {
+                (conversations(store, companyId: company.id), companyLine(store, companyId: company.id))
+            }.value
+            guard !Task.isCancelled else { return }
+            if self.list != list { self.list = list }
+            if self.line != line { self.line = line }
             loaded = true
         }
 

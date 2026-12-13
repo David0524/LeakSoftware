@@ -53,6 +53,8 @@
         @State private var cardTop: CGFloat = 0
         /// The page is at its top: the bar is clear over the band (white status bar and buttons).
         @State private var atTop = true
+        /// The page's scroll, for the band only (TodayBand.swift).
+        @State private var bandScroll = TodayBandScroll()
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -75,6 +77,7 @@
                 moveNote = nil
                 // The page comes back at its top.
                 atTop = true
+                bandScroll.offset = 0
             }
             .onAppear { if startsReordering { reordering = true } }
             .onChange(of: app.stopRequest, initial: true) { _, request in
@@ -156,6 +159,7 @@
         /// (its top on the band) and the stops.
         private var page: some View {
             let band = hasBand
+            let bottom = bandBottom
             return ScrollView {
                 // Rows are built as they scroll on (gestures spec section 6: long lists virtualized).
                 LazyVStack(alignment: .leading, spacing: 0) {
@@ -179,13 +183,37 @@
                 .padding(.bottom, 24)
                 .coordinateSpace(.named(TodayBand.space))
             }
-            .background { if band { TodayBand(bottom: cardTop + TodayBand.overlap) } }
+            .background { if band { TodayBand(bottom: bottom, scroll: bandScroll) } }
             .background(Color.bg)
             .rootTitleScroll()
-            .onScrollGeometryChange(for: Bool.self) {
-                $0.contentOffset.y + $0.contentInsets.top <= 0.5
-            } action: { _, top in
-                atTop = top
+            .onScrollGeometryChange(for: CGFloat.self) {
+                TodayBand.offset($0, bottom: bottom)
+            } action: { _, now in
+                bandScroll.offset = now
+            }
+            // At the top within half a point, away from it past 12 points, and as it was in
+            // between, so a small bounce at the top doesn't flip the bar back and forth (each flip
+            // redraws the page and its bar).
+            .onScrollGeometryChange(for: TopZone.self) {
+                TopZone(offset: $0.contentOffset.y + $0.contentInsets.top)
+            } action: { _, zone in
+                switch zone {
+                case .top: if !atTop { atTop = true }
+                case .away: if atTop { atTop = false }
+                case .between: break
+                }
+            }
+        }
+
+        /// The band's bottom in the page: 44 pt into the white card.
+        private var bandBottom: CGFloat { cardTop + TodayBand.overlap }
+
+        /// Where the page is against its top, for `atTop`.
+        private enum TopZone: Equatable {
+            case top, between, away
+
+            init(offset: CGFloat) {
+                self = offset <= 0.5 ? .top : offset > 12 ? .away : .between
             }
         }
 
@@ -256,7 +284,7 @@
         @ViewBuilder private func notices(_ company: CompanyContext, _ day: TodayDay, gap: CGFloat) -> some View {
             // In the page, as on the other tabs: pinned under the bar (a top safe-area inset) it
             // kept iOS from drawing the large title (2026-10-21).
-            if syncBarMessage(sync.barStatus) != nil { SyncBarRow().padding(.bottom, gap) }
+            SyncBarSlot(edges: .bottom, length: gap)
             // Getting Started is off on the phone for now: inside the tab view it stops Today
             // drawing in the simulator screenshots, cause not found yet (docs/plans/swift-app.md).
             if day.ctx.isManager && GettingStartedCard.enabled {
@@ -264,7 +292,7 @@
             }
         }
 
-        /// Whose day: a teammate's, a cross-fade of the list, and the card back to their now.
+        /// Whose day: a teammate's, and the card back to their now.
         private func pickTech(_ id: String) {
             viewing = nil
             techId = id
@@ -501,7 +529,8 @@
         }
 
         /// Today's day, read from the phone's database off the main thread; the last one stays on
-        /// screen until it's ready. A stop marked done slides away; a new person's day cross-fades.
+        /// screen until it's ready. A stop marked done slides away; a new person's day (Whose Day)
+        /// shows at once, without animating the whole page while the menu closes.
         private func reload() async {
             guard let company = session.company, let user = session.user else { return }
             let before = day
@@ -526,7 +555,8 @@
                         || b.heroStops.map { "\($0.id)|\($0.status)|\($0.stopDoneOn ?? "")" }
                             != next.heroStops.map { "\($0.id)|\($0.status)|\($0.stopDoneOn ?? "")" }
                 } ?? false
-            withAnimation(before == nil ? nil : Motion.snappy) {
+            let animates = before.map { $0.techId == next.techId } ?? false
+            withAnimation(animates ? Motion.snappy : nil) {
                 day = next
                 // The day read again has the saved order: Reorder's own order isn't needed.
                 pendingOrder = nil

@@ -9,8 +9,10 @@
     /// (the refresh spinner, which sits behind the page's content, stays visible).
     ///
     ///     ScrollView { … }
-    ///         .background { TodayBand(bottom: cardTop + TodayBand.overlap) }
+    ///         .background { TodayBand(bottom: cardTop + TodayBand.overlap, scroll: bandScroll) }
     ///         .background(Color.bg)
+    ///         .onScrollGeometryChange(for: CGFloat.self) { TodayBand.offset($0, bottom: …) }
+    ///             action: { bandScroll.offset = $1 }
     struct TodayBand: View {
         /// The page's coordinate space, which `bottom` is measured in.
         nonisolated static let space = "todayPage"
@@ -18,7 +20,9 @@
         static let overlap: CGFloat = 44
         /// The band's bottom in the page's content (`space`), unscrolled.
         var bottom: CGFloat
-        @Environment(RootTitleState.self) private var title: RootTitleState?
+        /// The page's scroll, read only here: the band redraws as the page scrolls, the page and
+        /// its bar don't.
+        var scroll: TodayBandScroll
 
         var body: some View {
             GeometryReader { geo in
@@ -27,11 +31,23 @@
                 let frame = geo.frame(in: .global)
                 let contentTop = frame.minY + geo.safeAreaInsets.top
                 Color.water
-                    .frame(width: frame.width, height: max(0, contentTop + bottom - (title?.offset ?? 0)))
+                    .frame(width: frame.width, height: max(0, contentTop + bottom - scroll.offset))
                     .offset(y: -frame.minY)
             }
             .accessibilityHidden(true)
         }
+
+        /// The page's scroll offset as the band uses it: past the band's bottom (with room for the
+        /// bars above the content) the band is gone, so scrolling further down writes nothing.
+        nonisolated static func offset(_ geometry: ScrollGeometry, bottom: CGFloat) -> CGFloat {
+            min(geometry.contentOffset.y + geometry.contentInsets.top, bottom + geometry.contentInsets.top + 200)
+        }
+    }
+
+    /// How far Today's page has scrolled, for its band alone.
+    @MainActor @Observable
+    final class TodayBandScroll {
+        var offset: CGFloat = 0
     }
 
     /// Whose Day without its own row (docs/design/2026-12-13-today-header.md, section 3): one pill

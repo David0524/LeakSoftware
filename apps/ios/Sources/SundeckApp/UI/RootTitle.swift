@@ -22,14 +22,45 @@
     // logo shows only on a tab's own page (`brandInBar`, set by AppTabs); a screen pushed onto
     // the stack has the system Back button there instead.
 
-    /// How far the tab page has scrolled from its top, shared by its bar's logo.
+    /// What the tab page's scroll means for its bar, shared by the bar's logo and small title.
+    /// Only these two coarse values, each written when it changes, not the offset itself: the
+    /// bar (and the menus in it) redraws a few times as the page leaves its top, not every frame.
     @MainActor @Observable
     final class RootTitleState {
-        var offset: CGFloat = 0
+        /// How far the bar's wordmark has faded out: 0 at the top, 1 gone (`RootTitleStep`).
+        private(set) var wordmarkFade: CGFloat = 0
+        /// A title drawn in the page has scrolled under the bar.
+        private(set) var pastTitle = false
 
         /// A title drawn in the page (`rootTitle(_:inPage:)`): how far the page scrolls before the
         /// bar's small title shows, about the 34 pt title's row.
+        static let pageTitleHeight = RootTitleStep.pageTitleHeight
+
+        /// The page scrolled to a new step.
+        func update(_ step: RootTitleStep) {
+            if wordmarkFade != step.wordmarkFade { wordmarkFade = step.wordmarkFade }
+            if pastTitle != step.pastTitle { pastTitle = step.pastTitle }
+        }
+    }
+
+    /// The page's scroll offset as the bar uses it: the wordmark's fade in steps of 0.05 over
+    /// `SundeckLogo.collapseDistance` (30 pt, so 1.5 pt a step), and whether a title drawn in the
+    /// page has gone under the bar. Equal for every offset past both, so scrolling further down the
+    /// page changes nothing.
+    struct RootTitleStep: Equatable, Sendable {
+        var wordmarkFade: CGFloat
+        var pastTitle: Bool
+
         static let pageTitleHeight: CGFloat = 44
+        /// The same as `SundeckLogo.collapseDistance`.
+        static let collapseDistance: CGFloat = 30
+        static let fadeSteps: CGFloat = 20
+
+        init(offset: CGFloat) {
+            let progress = min(1, max(0, offset / Self.collapseDistance))
+            wordmarkFade = (progress * Self.fadeSteps).rounded() / Self.fadeSteps
+            pastTitle = offset >= Self.pageTitleHeight
+        }
     }
 
     extension EnvironmentValues {
@@ -135,9 +166,9 @@
                 .font(Font((Chrome.smallTitle[.font] as? UIFont) ?? .preferredFont(forTextStyle: .headline)))
                 .foregroundStyle(Color(uiColor: (Chrome.smallTitle[.foregroundColor] as? UIColor) ?? .label))
                 .lineLimit(1)
-                .opacity(state.offset < RootTitleState.pageTitleHeight ? 0 : 1)
-                .animation(.easeOut(duration: 0.15), value: state.offset < RootTitleState.pageTitleHeight)
-                .accessibilityHidden(state.offset < RootTitleState.pageTitleHeight)
+                .opacity(state.pastTitle ? 1 : 0)
+                .animation(.easeOut(duration: 0.15), value: state.pastTitle)
+                .accessibilityHidden(!state.pastTitle)
         }
     }
 
@@ -146,15 +177,15 @@
         @Entry var keepsTitleFont = true
     }
 
-    /// The keeper, told whether the page's own title still shows (only this redraws as the page
-    /// scrolls).
+    /// The keeper, told whether the page's own title still shows (only this redraws, and only when
+    /// the title goes under the bar or comes back).
     private struct TitleKeeperHost: View {
         var state: RootTitleState
         var inPage: Bool
         var onBand: Bool
 
         var body: some View {
-            TitleFontKeeper(hidesSmallTitle: inPage && state.offset < RootTitleState.pageTitleHeight, onBand: onBand)
+            TitleFontKeeper(hidesSmallTitle: inPage && !state.pastTitle, onBand: onBand)
         }
     }
 
@@ -266,10 +297,11 @@
 
         func body(content: Content) -> some View {
             if let state {
-                content.onScrollGeometryChange(for: CGFloat.self) {
-                    $0.contentOffset.y + $0.contentInsets.top
+                // The action runs only when the step changes, not on every frame of the scroll.
+                content.onScrollGeometryChange(for: RootTitleStep.self) {
+                    RootTitleStep(offset: $0.contentOffset.y + $0.contentInsets.top)
                 } action: { _, now in
-                    state.offset = now
+                    state.update(now)
                 }
             } else {
                 content
@@ -282,8 +314,7 @@
         var state: RootTitleState
 
         var body: some View {
-            let progress = min(1, max(0, state.offset / SundeckLogo.collapseDistance))
-            SundeckLogo(height: SundeckLogo.barHeight, wordmark: 1 - progress)
+            SundeckLogo(height: SundeckLogo.barHeight, wordmark: 1 - state.wordmarkFade)
         }
     }
 

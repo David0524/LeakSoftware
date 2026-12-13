@@ -29,15 +29,65 @@
         }
     }
 
+    /// Where the signed-in app is: the tab, each tab's stack, the editor sheet. Its actions for the
+    /// environment (`openRoute`, `replaceRoute`, `openTab`, `openEditor`, `reauth`) are made
+    /// once, so every body run of MainView passes the same ones: new closures each time read as a
+    /// changed environment and redrew every screen and bar (with their menus) on each tab switch,
+    /// push and sync.
+    @MainActor @Observable
+    final class MainNavigation {
+        var tab: AppTab = .today
+        var paths: [AppTab: NavigationPath] = [:]
+        var editor: EditorSheet?
+        var showReauth = false
+
+        /// Pushes a screen on the current tab's stack.
+        @ObservationIgnored private(set) var openRoute: (Route) -> Void = { _ in }
+        /// Replaces the top screen of the current tab's stack.
+        @ObservationIgnored private(set) var replaceRoute: (Route) -> Void = { _ in }
+        /// Switches to a tab at its root.
+        @ObservationIgnored private(set) var openTab: (AppTab) -> Void = { _ in }
+        /// Opens a test or finding editor as a sheet.
+        @ObservationIgnored private(set) var openEditor: (EditorSheet) -> Void = { _ in }
+        /// Asks to sign in again (More, Settings).
+        @ObservationIgnored private(set) var reauth: () -> Void = {}
+
+        init() {
+            openRoute = { [weak self] route in self?.push(route) }
+            replaceRoute = { [weak self] route in self?.replaceTop(route) }
+            openTab = { [weak self] next in self?.open(next) }
+            openEditor = { [weak self] sheet in self?.editor = sheet }
+            reauth = { [weak self] in self?.showReauth = true }
+        }
+
+        /// The tab's stack (empty when it has none yet).
+        func path(_ tab: AppTab) -> NavigationPath { paths[tab] ?? NavigationPath() }
+
+        func push(_ route: some Hashable, on tab: AppTab? = nil) {
+            paths[tab ?? self.tab, default: NavigationPath()].append(route)
+        }
+
+        private func replaceTop(_ route: Route) {
+            var path = paths[tab, default: NavigationPath()]
+            if !path.isEmpty { path.removeLast() }
+            path.append(route)
+            paths[tab] = path
+        }
+
+        /// A tab at its root.
+        func open(_ next: AppTab) {
+            paths[next] = NavigationPath()
+            tab = next
+        }
+    }
+
     /// The signed-in app: a tab bar, each tab with its own navigation stack, and the sheets
     /// presented over everything. The website's phone layout (owner, 2026-10-19).
     struct MainView: View {
         @Environment(Session.self) private var session
         @Environment(AppEnvironment.self) private var app
-        @State private var tab: AppTab = .today
-        @State private var paths: [AppTab: NavigationPath] = [:]
-        @State private var showReauth = false
-        @State private var editor: EditorSheet?
+        /// The tab, the stacks and the editor, with the environment's actions made once.
+        @State private var nav = MainNavigation()
         /// The short explanation before iOS asks to allow notifications (once, after sign-in).
         @State private var askNotifications = false
         /// Unread conversations, the Messages tab's badge.
@@ -49,7 +99,7 @@
         @Environment(SyncService.self) private var sync
 
         var body: some View {
-            TabView(selection: $tab) {
+            TabView(selection: $nav.tab) {
                 Tab(value: AppTab.today) {
                     stack(.today) { TodayScreen() }
                 } label: {
@@ -76,7 +126,7 @@
                     .badge(badgeText(unread).map { Text($0) })
                 }
                 Tab(value: AppTab.more) {
-                    stack(.more) { MoreScreen(showReauth: { showReauth = true }) }
+                    stack(.more) { MoreScreen(showReauth: nav.reauth) }
                 } label: {
                     tabLabel(.more)
                 }
@@ -90,30 +140,17 @@
             .environment(activity)
             // Turned off while on Messages: back to Today.
             .onChange(of: session.company?.canContact ?? true) { _, can in
-                if !can && tab == .messages { tab = .today }
+                if !can && nav.tab == .messages { nav.tab = .today }
             }
-            .task(id: "\(sync.revision)|\(session.company?.id ?? "")") {
-                guard let company = session.company else { return }
-                unread = conversations(sync.store, companyId: company.id).filter(\.unread).count
-            }
-            // Asked of the server after each sync (online only; offline the dot stays as it was).
-            .task(id: "\(sync.revision)|\(session.company?.id ?? "")|activity") {
-                guard let company = session.company else { return }
-                if let now = await ActivityServer.unread(app.client, company: company.id) { activity.unread = now }
-            }
-            .environment(\.openRoute) { paths[tab, default: NavigationPath()].append($0) }
-            .environment(\.replaceRoute) { route in
-                var path = paths[tab, default: NavigationPath()]
-                if !path.isEmpty { path.removeLast() }
-                path.append(route)
-                paths[tab] = path
-            }
-            .environment(\.openTab) { next in
-                paths[next] = NavigationPath()
-                tab = next
-            }
-            .environment(\.openEditor) { editor = $0 }
-            .sheet(item: $editor) { sheet in
+            // The badges, re-read after each sync in a view of their own, so MainView's body
+            // doesn't read the sync's revision.
+            .background { MainBadges(unread: $unread, activity: activity) }
+            // The same actions on every body run (MainNavigation).
+            .environment(\.openRoute, nav.openRoute)
+            .environment(\.replaceRoute, nav.replaceRoute)
+            .environment(\.openTab, nav.openTab)
+            .environment(\.openEditor, nav.openEditor)
+            .sheet(item: $nav.editor) { sheet in
                 switch sheet {
                 case .test(let jobId, let testId, let typeId, let componentId):
                     TestEditor(jobId: jobId, testId: testId, typeId: typeId, componentId: componentId)
@@ -121,7 +158,7 @@
                     FindingEditor(jobId: jobId, findingId: findingId, componentId: componentId)
                 }
             }
-            .sheet(isPresented: $showReauth) { ReauthView() }
+            .sheet(isPresented: $nav.showReauth) { ReauthView() }
             .onChange(of: app.link, initial: true) { _, link in
                 guard let link else { return }
                 app.link = nil
@@ -164,27 +201,25 @@
         /// A tapped notification or Open Job: the job page on the current tab, or the conversation
         /// in Messages.
         private func open(_ link: AppLink) {
-            editor = nil
+            nav.editor = nil
             switch link {
             case .job(let id):
-                paths[tab, default: NavigationPath()].append(Route.job(id))
+                nav.push(Route.job(id))
             case .conversation(let id):
                 guard session.company?.canContact ?? true else { return }
                 var path = NavigationPath()
                 path.append(MessagesRoute.conversation(id))
-                paths[.messages] = path
-                tab = .messages
+                nav.paths[.messages] = path
+                nav.tab = .messages
             case .dayStart(let id):
                 // The start of the day: Today, then its first stop when it's still on the phone.
-                paths[.today] = NavigationPath()
-                tab = .today
+                nav.open(.today)
                 if let row = (try? sync.store.get("job", id)) ?? nil, row["deleted_at"]?.string == nil {
-                    paths[.today, default: NavigationPath()].append(Route.job(id))
+                    nav.push(Route.job(id), on: .today)
                 }
             case .stop(let id, let action):
                 // A Live Activity button: Today, on that stop, which does it there (owner, 2026-10-20).
-                paths[.today] = NavigationPath()
-                tab = .today
+                nav.open(.today)
                 app.stopRequest = StopRequest(jobId: id, action: action)
             }
         }
@@ -206,14 +241,14 @@
 
         /// The tab's drawing; More with a dot while there is new activity.
         private func tabIcon(_ item: AppTab) -> UIImage {
-            let image = item.symbol.image(filled: tab == item)
-            return item == .more && activity.unread ? DottedTabIcon.image(image, filled: tab == item) : image
+            let image = item.symbol.image(filled: nav.tab == item)
+            return item == .more && activity.unread ? DottedTabIcon.image(image, filled: nav.tab == item) : image
         }
 
         /// A tab's navigation stack, with every screen a tab can push: the app's routes, and the
         /// Messages and More screens' own (pushed by their links from any tab).
         private func stack<Root: View>(_ tab: AppTab, @ViewBuilder root: () -> Root) -> some View {
-            NavigationStack(path: Binding(get: { paths[tab] ?? NavigationPath() }, set: { paths[tab] = $0 })) {
+            NavigationStack(path: Binding(get: { nav.path(tab) }, set: { nav.paths[tab] = $0 })) {
                 root()
                     .usageScreen("/\(tab.rawValue)")
                     // Only the tab's own page has the logo on its bar's leading edge
@@ -226,7 +261,7 @@
                         MessagesDestination(route: $0).usageScreen($0.usagePath)
                     }
                     .navigationDestination(for: MoreRoute.self) {
-                        MoreDestination(route: $0, showReauth: { showReauth = true }).usageScreen($0.usagePath)
+                        MoreDestination(route: $0, showReauth: nav.reauth).usageScreen($0.usagePath)
                     }
             }
             .environment(\.zoomScope, tab.rawValue)
@@ -240,9 +275,9 @@
             case .jobSection(let id, let section):
                 JobOrQuoteScreen(jobId: id, section: section).zoomDestination(id)
             case .sync:
-                SettingsView(showReauth: { showReauth = true })
+                SettingsView(showReauth: nav.reauth)
             case .messages(let route): MessagesDestination(route: route)
-            case .more(let route): MoreDestination(route: route, showReauth: { showReauth = true })
+            case .more(let route): MoreDestination(route: route, showReauth: nav.reauth)
             case .component(let jobId, let componentId):
                 ComponentScreen(jobId: jobId, componentId: componentId)
             case .signature(let jobId, let quoteId): SignatureScreen(jobId: jobId, quoteId: quoteId)
@@ -252,6 +287,39 @@
             case .newQuote(let back, let customerId): NewQuoteRoute(back: back, customerId: customerId)
             case .quote(let id): QuoteScreen(quoteId: id)
             }
+        }
+    }
+
+    /// The Messages tab's unread count and More's activity dot, read again after each sync. Its own
+    /// view, so only it (not MainView and every tab under it) redraws when the sync's revision
+    /// changes; MainView redraws only when a badge does.
+    private struct MainBadges: View {
+        @Binding var unread: Int
+        var activity: ActivityBadge
+        @Environment(Session.self) private var session
+        @Environment(SyncService.self) private var sync
+        @Environment(AppEnvironment.self) private var app
+
+        var body: some View {
+            Color.clear
+                .accessibilityHidden(true)
+                .task(id: "\(sync.revision)|\(session.company?.id ?? "")") {
+                    guard let company = session.company else { return }
+                    // Read off the main thread, as Today's day is.
+                    let store = sync.store
+                    let count = await Task.detached(priority: .utility) {
+                        conversations(store, companyId: company.id).filter(\.unread).count
+                    }.value
+                    guard !Task.isCancelled else { return }
+                    if unread != count { unread = count }
+                }
+                // Asked of the server after each sync (online only; offline the dot stays as it was).
+                .task(id: "\(sync.revision)|\(session.company?.id ?? "")|activity") {
+                    guard let company = session.company else { return }
+                    if let now = await ActivityServer.unread(app.client, company: company.id), activity.unread != now {
+                        activity.unread = now
+                    }
+                }
         }
     }
 

@@ -418,9 +418,12 @@ public final class SyncService {
         }
     }
 
+    /// Built aside and written once, only when something changed: each write of `status` redraws
+    /// every view that reads it (the sync bar, haptics), and this runs after every sync.
     private func refreshCounts() {
-        status.pending = (try? store.pendingCount()) ?? 0
-        status.problems = (try? store.problems().count) ?? 0
+        var next = status
+        next.pending = (try? store.pendingCount()) ?? 0
+        next.problems = (try? store.problems().count) ?? 0
         // Waiting files, whether all are photos (the bar then says "photos"), and the last error.
         let rows =
             (try? store.database.query(
@@ -429,9 +432,10 @@ public final class SyncService {
                 from upload_queue q left join sync_records r on r.table_name = 'media' and r.id = q.media_id
                 order by q.rowid
                 """)) ?? []
-        status.uploadsWaiting = rows.count
-        status.uploadsAllPhotos = rows.allSatisfy { sqlText($0["kind"]) == "photo" }
-        status.lastUploadError = rows.lazy.compactMap { sqlText($0["last_error"]) }.first
+        next.uploadsWaiting = rows.count
+        next.uploadsAllPhotos = rows.allSatisfy { sqlText($0["kind"]) == "photo" }
+        next.lastUploadError = rows.lazy.compactMap { sqlText($0["last_error"]) }.first
+        if next != status { status = next }
         updateWaiting()
     }
 }

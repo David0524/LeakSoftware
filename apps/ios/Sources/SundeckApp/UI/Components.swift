@@ -621,6 +621,31 @@
         }
     }
 
+    /// The sync bar in a page's stack only while it has something to say, with `length` of
+    /// padding on `edges`; nothing at all otherwise (no row, no stack spacing). It reads the sync
+    /// status itself, so the page around it (and its bar's menus) doesn't redraw on every sync.
+    struct SyncBarSlot: View {
+        var edges: Edge.Set
+        var length: CGFloat
+        @Environment(SyncService.self) private var sync
+
+        var body: some View {
+            if syncBarMessage(sync.barStatus) != nil { SyncBarRow().padding(edges, length) }
+        }
+    }
+
+    /// A light tap as a sync starts (pull to refresh, or the timer's), from a view with nothing
+    /// to draw: only it redraws when the sync's phase changes, not the page it sits in.
+    struct SyncStartHaptic: View {
+        @Environment(SyncService.self) private var sync
+
+        var body: some View {
+            Color.clear
+                .sensoryFeedback(.impact(weight: .light), trigger: sync.status.phase == .syncing)
+                .accessibilityHidden(true)
+        }
+    }
+
     /// More › On This Device › Appearance: Light | Dark, each segment at least 80 wide. Stored on
     /// this phone; the app applies it at the root.
     struct AppearanceRow: View {

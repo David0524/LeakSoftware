@@ -123,6 +123,8 @@
         @State private var reportQuery = ""
         @State private var rows: [JobListRow] = []
         @State private var reports: [ReportListRow] = []
+        /// Open issues for Issues' segment, read with the list (not in the body).
+        @State private var openIssues = 0
         // Search (ShopSearchViews.swift).
         @State private var query = ""
         @State private var searchActive = false
@@ -180,7 +182,7 @@
             .background(Color.bg)
             .scrollDismissesKeyboard(.immediately)
             .refreshable { await sync.syncNow() }
-            .sensoryFeedback(.impact(weight: .light), trigger: sync.status.phase == .syncing)
+            .background { SyncStartHaptic() }
             .rootTitleScroll()
             .haptic(.jobCompleted, trigger: completes)
             .resultBanner($banner, onUndo: reopen.map { id in { reopenVisit(id) } })
@@ -245,7 +247,7 @@
                 id: "\(sync.revision)|\(company?.id ?? "")|\(filter)|\(reportFilter)|\(mode)|\(sort)|\(type.key)"
                     + "|\(reportSortChoice)|\(reportType.key)|\(reportQuery)"
             ) {
-                reload()
+                await reload()
             }
             .task(id: "\(query)|\(searchGroup?.rawValue ?? "")|\(sync.revision)|\(company?.id ?? "")") {
                 await runSearch()
@@ -262,19 +264,16 @@
 
         /// The list's part of the page: Jobs | Reports, the sync bar, filters, the list.
         @ViewBuilder private func jobsAndReports(_ company: CompanyContext?) -> some View {
-            let userId = session.user?.id ?? ""
-            let openIssues = company.map {
-                openIssueCount(shopIssues(sync.store, companyId: $0.id), userId: userId, role: $0.role)
-            }
+            let issueCount = company == nil ? 0 : openIssues
             Segmented(
                 selection: $mode, options: JobsMode.allCases,
-                label: { $0 == .issues ? issuesSegmentLabel(openIssues ?? 0) : $0.title },
+                label: { $0 == .issues ? issuesSegmentLabel(issueCount) : $0.title },
                 title: "Jobs, Reports and Issues", minSegmentWidth: 88
             )
             .padding(.horizontal, 16)
             // Only while something waits to send, as on Today: an empty row doubled the space
             // between Jobs | Reports and the filters (owner, 2026-10-25: "too much white space").
-            if syncBarMessage(sync.barStatus) != nil { SyncBarRow().padding(.horizontal, 16) }
+            SyncBarSlot(edges: .horizontal, length: 16)
             if mode == .jobs {
                 FilterPills(selection: $filter, options: JobFilter.allCases, label: \.title)
                 jobsList.padding(.horizontal, 16)
@@ -545,26 +544,47 @@
             }
         }
 
-        private func reload() {
+        /// The list (and Issues' count) read from the phone's database off the main thread, as
+        /// Today's day is; the last list stays on screen until it's ready, and a Sort or Type
+        /// picked in the bar's menus doesn't hold the menu up while it closes.
+        private func reload() async {
             guard let company = session.company, let user = session.user else { return }
-            if mode == .jobs {
-                let views = (try? jobViews(sync.store, companyId: company.id)) ?? []
-                let names = Dictionary(
-                    teamMembers(sync.store, kv: sync.kv, companyId: company.id, userId: user.id).map {
-                        ($0.id, $0.name)
-                    },
-                    uniquingKeysWith: { a, _ in a })
-                rows = jobList(
-                    views, filter: filter, search: "", now: Date(), timeZone: company.timeZone, userId: user.id,
-                    seesAll: seesAllJobs(company.role, company.settings), names: names, sort: sort,
-                    type: jobTypeFilter(type.key, companyServices(company.settings)))
-            } else {
-                reports = reportList(
-                    sync.store, companyId: company.id, filter: reportFilter, timeZone: company.timeZone,
-                    search: reportQuery, sort: reportSortChoice,
-                    type: jobTypeFilter(reportType.key, companyServices(company.settings)))
-            }
+            let (store, kv, userId, mode, filter, sort) = (sync.store, sync.kv, user.id, mode, filter, sort)
+            let (type, reportFilter, reportQuery, reportSort, reportType) = (
+                type, reportFilter, reportQuery, reportSortChoice, reportType
+            )
+            let next = await Task.detached(priority: .userInitiated) { () -> JobsLoad in
+                let issues = openIssueCount(
+                    shopIssues(store, companyId: company.id), userId: userId, role: company.role)
+                let services = companyServices(company.settings)
+                if mode == .jobs {
+                    let views = (try? jobViews(store, companyId: company.id)) ?? []
+                    let names = Dictionary(
+                        teamMembers(store, kv: kv, companyId: company.id, userId: userId).map { ($0.id, $0.name) },
+                        uniquingKeysWith: { a, _ in a })
+                    let rows = jobList(
+                        views, filter: filter, search: "", now: Date(), timeZone: company.timeZone, userId: userId,
+                        seesAll: seesAllJobs(company.role, company.settings), names: names, sort: sort,
+                        type: jobTypeFilter(type.key, services))
+                    return JobsLoad(openIssues: issues, rows: rows)
+                }
+                let reports = reportList(
+                    store, companyId: company.id, filter: reportFilter, timeZone: company.timeZone,
+                    search: reportQuery, sort: reportSort, type: jobTypeFilter(reportType.key, services))
+                return JobsLoad(openIssues: issues, reports: reports)
+            }.value
+            guard !Task.isCancelled else { return }
+            if openIssues != next.openIssues { openIssues = next.openIssues }
+            if let next = next.rows { rows = next }
+            if let next = next.reports { reports = next }
         }
+    }
+
+    /// What JobsView reads off the main thread: the list shown (jobs or reports) and Issues' count.
+    private struct JobsLoad: Sendable {
+        var openIssues: Int
+        var rows: [JobListRow]?
+        var reports: [ReportListRow]?
     }
 
     /// The Type menu in the navigation bar (owner, 2026-10-22: "Add a filter on the jobs and

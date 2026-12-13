@@ -196,10 +196,13 @@
             }
             .task(id: session.company?.id) {
                 guard let company = session.company, let user = session.user else { return }
-                let ctx = scheduleContext(sync.store, company: company, userId: user.id)
-                drive = await cachedDriveTimes(
-                    app, companyId: company.id,
-                    keys: routePoints(scheduleJobs(sync.store, companyId: company.id), starts: ctx.startPoints))
+                // Read off the main thread, as Today does: every job's row, for the drive times' points.
+                let store = sync.store
+                let keys = await Task.detached(priority: .utility) {
+                    let ctx = scheduleContext(store, company: company, userId: user.id)
+                    return routePoints(scheduleJobs(store, companyId: company.id), starts: ctx.startPoints)
+                }.value
+                drive = await cachedDriveTimes(app, companyId: company.id, keys: keys)
             }
             .sheet(item: $moving) { target in
                 if let board {
