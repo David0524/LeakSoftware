@@ -219,7 +219,16 @@ export function WhoseDayPill({
 }
 
 const styles = StyleSheet.create({
-  pillTap: { minHeight: minTap, justifyContent: "center", flexShrink: 0, maxWidth: 176 },
+  // 44 to tap, laid out 24 tall (under the date's 25.5 line) so the pill adds no height to the
+  // date's row and the date sits as close to the title as without it (owner, 2026-12-13: the
+  // spacing at the top "is a bit messy"); the 36 pt capsule overflows the row evenly.
+  pillTap: {
+    minHeight: minTap,
+    marginVertical: -(minTap - 24) / 2,
+    justifyContent: "center",
+    flexShrink: 0,
+    maxWidth: 176,
+  },
   pill: {
     minHeight: 36,
     borderRadius: shape.pill,

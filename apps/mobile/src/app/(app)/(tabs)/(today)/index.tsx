@@ -869,8 +869,9 @@ const Stop = memo(function Stop({
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
-  // The date, and Whose Day flush with the right margin, level with it.
-  subtitle: { flexDirection: "row", alignItems: "center", gap: space["3"] },
+  // The date 2 under the title (the title block's 4 less 2), as the website, and Whose Day flush
+  // with the right margin, level with it (the pill adds no height to the row).
+  subtitle: { marginTop: -2, flexDirection: "row", alignItems: "center", gap: space["3"] },
   date: { flex: 1, minWidth: 0 },
   route: { gap: 0 },
   // Reorder and Done at the top of the day, on the right: 44 pt tall.

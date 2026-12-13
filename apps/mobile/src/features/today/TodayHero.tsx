@@ -353,6 +353,76 @@ export const TodayHeroCard = memo(function TodayHeroCard({
   // The hairline over the Next line, when there are details above it.
   const lined = Boolean(details && (address || c.access || c.cleanings.length || notes));
 
+  // The band's lines, in white: the top line, the name (the whole name, one line of title case,
+  // two at most, 30 pt Barlow Semi Condensed Bold: just under the 34 pt page title), the type
+  // line, the figure and its label, and Back to Now.
+  const topLine = (
+    <Text
+      style={[type.secondary, face.semiBold, { color: soft }]}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
+      {top}
+    </Text>
+  );
+  const name = (style?: StyleProp<TextStyle>) =>
+    job ? (
+      <Text
+        numberOfLines={2}
+        style={[styles.name, { color: white }, style]}
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+      >
+        {job.customer?.name ?? "Customer"}
+      </Text>
+    ) : null;
+  const kindLine = (style?: StyleProp<TextStyle>) =>
+    kind ? (
+      <Text style={[type.secondary, { color: soft }, style]} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+        {kind}
+      </Text>
+    ) : null;
+  const figure = () => (
+    <Text
+      style={[styles.figure, tabular, { color: white }, !stacked && styles.trailing]}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
+      {c.figure}
+    </Text>
+  );
+  const figureLabel = () =>
+    c.figureLabel ? (
+      <Text
+        style={[type.footnote, { color: soft }, !stacked && styles.trailing]}
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+      >
+        {c.figureLabel}
+      </Text>
+    ) : null;
+  // The stop the tech picked: Back to Now in the figure's place.
+  const backToNow = (
+    <Pressable
+      testID="hero-back-to-now"
+      accessibilityRole="button"
+      accessibilityLabel="Back to Now"
+      accessibilityHint="Shows the stop you're on"
+      onPress={() => {
+        haptics.selection();
+        onBrowse(null);
+      }}
+      style={({ pressed }) => [
+        styles.backToNow,
+        { backgroundColor: tint(white, pressed ? 0.28 : 0.18) },
+      ]}
+    >
+      <Text
+        style={[styles.backToNowText, { color: white }]}
+        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+        numberOfLines={1}
+      >
+        Back to Now
+      </Text>
+    </Pressable>
+  );
+
   return (
     <GestureDetector gesture={pan}>
       <Reanimated.View
@@ -390,82 +460,49 @@ export const TodayHeroCard = memo(function TodayHeroCard({
           onPress={() => job && router.push(`/jobs/${job.id}`)}
           style={({ pressed }) => pressed && { opacity: 0.8 }}
         >
-          <Animated.View style={[styles.top, stacked && styles.topStacked, { opacity: fade }]}>
-            <View style={stacked ? styles.topTextStacked : styles.topText}>
-              <Text
-                style={[type.secondary, face.semiBold, { color: soft }]}
-                maxFontSizeMultiplier={MAX_TEXT_SCALE}
-              >
-                {top}
-              </Text>
-              {job ? (
-                // The whole name, one line of title case (two at most), 30 pt Barlow Semi
-                // Condensed Bold: just under the 34 pt page title.
-                <Text
-                  numberOfLines={2}
-                  style={[styles.name, { color: white }]}
-                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                >
-                  {job.customer?.name ?? "Customer"}
-                </Text>
-              ) : null}
-              {kind ? (
-                <Text
-                  style={[type.secondary, { color: soft }]}
-                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                >
-                  {kind}
-                </Text>
-              ) : null}
-            </View>
-            {hero.browsing ? (
-              // The stop the tech picked: Back to Now in the figure's place.
-              <View style={stacked ? styles.figureStacked : styles.figureBox}>
-                <Pressable
-                  testID="hero-back-to-now"
-                  accessibilityRole="button"
-                  accessibilityLabel="Back to Now"
-                  accessibilityHint="Shows the stop you're on"
-                  onPress={() => {
-                    haptics.selection();
-                    onBrowse(null);
-                  }}
-                  style={({ pressed }) => [
-                    styles.backToNow,
-                    { backgroundColor: tint(white, pressed ? 0.28 : 0.18) },
-                  ]}
-                >
-                  <Text
-                    style={[styles.backToNowText, { color: white }]}
-                    maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                    numberOfLines={1}
-                  >
-                    Back to Now
-                  </Text>
-                </Pressable>
+          {/* Rows, so the figure sits on the name's (first line's) baseline and its label on the
+            type line's (owner, 2026-12-13: "clean up some of the text spacing at the top"), as
+            the website's grid: the top line alone; the name and the figure; the type and the
+            label. Back to Now, while browsing, takes the figure's place at the trailing edge,
+            centered across the name and type. One column at the largest text sizes. */}
+          <Animated.View style={[styles.top, { opacity: fade }]}>
+            {topLine}
+            {stacked ? (
+              <>
+                {name()}
+                {kindLine()}
+                <View style={styles.figureStacked}>
+                  {hero.browsing ? (
+                    backToNow
+                  ) : (
+                    <>
+                      {figure()}
+                      {figureLabel()}
+                    </>
+                  )}
+                </View>
+              </>
+            ) : hero.browsing ? (
+              <View style={styles.browseRow}>
+                <View style={styles.browseText}>
+                  {name()}
+                  {kindLine()}
+                </View>
+                {backToNow}
               </View>
             ) : (
-              <View style={stacked ? styles.figureStacked : styles.figureBox}>
-                <Text
-                  style={[
-                    styles.figure,
-                    tabular,
-                    { color: white },
-                    !stacked && { textAlign: "right" },
-                  ]}
-                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                >
-                  {c.figure}
-                </Text>
-                {c.figureLabel ? (
-                  <Text
-                    style={[type.footnote, { color: soft }, !stacked && { textAlign: "right" }]}
-                    maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                  >
-                    {c.figureLabel}
-                  </Text>
+              <>
+                <View style={styles.baselineRow}>
+                  {name(styles.lead) ?? <View style={styles.lead} />}
+                  {figure()}
+                </View>
+                {kind || c.figureLabel ? (
+                  <View style={styles.baselineRow}>
+                    {kindLine(styles.lead) ?? <View style={styles.lead} />}
+                    {figureLabel()}
+                  </View>
                 ) : null}
-              </View>
+              </>
             )}
           </Animated.View>
         </Pressable>
@@ -779,15 +816,18 @@ export function heroPlace(job: JobView) {
 }
 
 const styles = StyleSheet.create({
-  // 12 above the stops' cards; 12 under the date (the Screen's 16 less 4).
-  hero: { marginTop: -space["1"], marginBottom: space["3"] },
-  top: { flexDirection: "row", alignItems: "flex-start", gap: space["4"] },
-  topStacked: { flexDirection: "column", gap: space["2"] },
-  topText: { flex: 1, minWidth: 0, gap: 2 },
-  topTextStacked: { gap: 2 },
+  // 12 above the stops' cards; 16 under the date (the Screen's gap), as the website.
+  hero: { marginBottom: space["3"] },
+  top: { gap: 2 },
+  // The name and the figure, the type and the label: each pair on one baseline.
+  baselineRow: { flexDirection: "row", alignItems: "baseline", gap: space["4"] },
+  lead: { flex: 1, minWidth: 0 },
+  trailing: { flexShrink: 0, textAlign: "right" },
+  // While browsing: the name and type, and Back to Now centered across them.
+  browseRow: { flexDirection: "row", alignItems: "center", gap: space["4"] },
+  browseText: { flex: 1, minWidth: 0, gap: 2 },
   name: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 36 },
-  figureBox: { flexShrink: 0, alignItems: "flex-end" },
-  figureStacked: { alignItems: "flex-start" },
+  figureStacked: { marginTop: space["2"] - 2, alignItems: "flex-start" },
   figure: { fontFamily: font.displayBold, fontSize: 28, lineHeight: 32 },
   card: {
     marginTop: 20,
