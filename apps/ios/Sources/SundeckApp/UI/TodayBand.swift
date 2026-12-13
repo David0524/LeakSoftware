@@ -32,6 +32,8 @@
                 let contentTop = frame.minY + geo.safeAreaInsets.top
                 Color.water
                     .frame(width: frame.width, height: max(0, contentTop + bottom - scroll.offset))
+                    .overlay { TodayBandStripes().fill(Color.white.opacity(0.045)) }
+                    .clipped()
                     .offset(y: -frame.minY)
             }
             .accessibilityHidden(true)
@@ -41,6 +43,32 @@
         /// bars above the content) the band is gone, so scrolling further down writes nothing.
         nonisolated static func offset(_ geometry: ScrollGeometry, bottom: CGFloat) -> CGFloat {
             min(geometry.contentOffset.y + geometry.contentInsets.top, bottom + geometry.contentInsets.top + 200)
+        }
+    }
+
+    /// The band's two faint diagonal stripes (owner, 2026-12-13): white at 4.5% on the blue, in
+    /// both appearances, slanted like CSS `skewX(-28deg)` so each edge leans right going up.
+    /// Measured at the band's bottom edge, where the stripes start at 30% and 62% of the width
+    /// and are 20% and 36% wide; they run the band's full height and the band clips them.
+    struct TodayBandStripes: Shape {
+        /// (start, width) as fractions of the band's width, at its bottom edge.
+        static let stripes: [(start: CGFloat, width: CGFloat)] = [(0.30, 0.20), (0.62, 0.36)]
+        /// tan 28°: how far an edge shifts right per point of height.
+        static let slant = CGFloat(tan(28 * Double.pi / 180))
+
+        func path(in rect: CGRect) -> Path {
+            let shift = rect.height * Self.slant
+            var path = Path()
+            for stripe in Self.stripes {
+                let left = rect.minX + rect.width * stripe.start
+                let right = left + rect.width * stripe.width
+                path.move(to: CGPoint(x: left, y: rect.maxY))
+                path.addLine(to: CGPoint(x: right, y: rect.maxY))
+                path.addLine(to: CGPoint(x: right + shift, y: rect.minY))
+                path.addLine(to: CGPoint(x: left + shift, y: rect.minY))
+                path.closeSubpath()
+            }
+            return path
         }
     }
 

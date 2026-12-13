@@ -290,7 +290,12 @@ export function TodayHeroCard({
           moment, the name, the type and the figure in white. On phones it runs the screen's
           width under the page's header, which sits on the same blue; wider, it's a rounded
           panel. Its lower 44 pt is under the white card. */}
-      <div className="overflow-hidden rounded-[22px] bg-water px-5 pt-5 pb-16 text-white max-sm:-mx-4 max-sm:rounded-none max-sm:px-4 max-sm:pt-0 sm:px-6 sm:pt-6">
+      <div
+        // data-today-stripes: two faint angled stripes (globals.css; owner, 2026-12-13: "bring
+        // back the striped background", subtle). On phones they reach up behind the header too.
+        data-today-stripes
+        className="relative overflow-hidden rounded-[22px] bg-water px-5 pt-5 pb-16 text-white max-sm:-mx-4 max-sm:rounded-none max-sm:overflow-x-clip max-sm:overflow-y-visible max-sm:px-4 max-sm:pt-0 sm:px-6 sm:pt-6"
+      >
         <div ref={content}>
           {/* The top: the moment and the stop count, the name (the card is about them), the
               type, and the figure, or Back to Now while the card shows another stop; one column

@@ -39,7 +39,7 @@ import {
   type ViewStyle,
   useWindowDimensions,
 } from "react-native";
-import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
+import Svg, { Defs, LinearGradient, Polygon, Rect, Stop } from "react-native-svg";
 import { Stack } from "expo-router";
 import type { NativeStackNavigationOptions } from "expo-router/native-stack";
 import { useNavigationState, useRoute, useScrollToTop } from "expo-router/react-navigation";
@@ -300,8 +300,12 @@ export function useScreenChrome({
         // past the top, so pulling to refresh shows blue too.
         <View
           pointerEvents="none"
+          accessibilityElementsHidden
+          importantForAccessibility="no-hide-descendants"
           style={[styles.band, { height: band! + BAND_OVERSCROLL, backgroundColor: color.water }]}
-        />
+        >
+          <BandStripes height={band! + BAND_OVERSCROLL} />
+        </View>
       ) : null}
       {ownTitle || subtitle || headerActions ? (
         <View style={styles.titleBlock}>
@@ -354,6 +358,45 @@ export function useScreenChrome({
 
 /** How far the band reaches above the page's top (pull to refresh, iPhone's bounce). */
 const BAND_OVERSCROLL = 600;
+
+/** How far a band stripe's edges lean right per point up: CSS skewX(-28deg). */
+const STRIPE_LEAN = Math.tan((28 * Math.PI) / 180);
+
+/** Today's band stripes, at the band's bottom edge: where each starts and how wide, of its width. */
+const BAND_STRIPES = [
+  { start: 0.3, width: 0.2 },
+  { start: 0.62, width: 0.36 },
+] as const;
+
+/**
+ * Two faint white stripes across the band (owner, 2026-12-13), slanted like skewX(-28deg) and
+ * clipped to the band. They run its full height, overscroll included, so pulling to refresh
+ * shows them continue; they scroll with the band and stay put while Today's card swipes.
+ */
+function BandStripes({ height }: { height: number }) {
+  const [width, setWidth] = useState(0);
+  const shift = height * STRIPE_LEAN;
+  return (
+    <View style={StyleSheet.absoluteFill} onLayout={(e) => setWidth(e.nativeEvent.layout.width)}>
+      {width > 0 ? (
+        <Svg width={width} height={height}>
+          {BAND_STRIPES.map(({ start, width: w }) => {
+            const left = start * width;
+            const right = (start + w) * width;
+            return (
+              <Polygon
+                key={start}
+                points={`${left},${height} ${right},${height} ${right + shift},0 ${left + shift},0`}
+                fill={color.paper}
+                fillOpacity={0.045}
+              />
+            );
+          })}
+        </Svg>
+      ) : null}
+    </View>
+  );
+}
 
 /** The large title drawn in the page (spec 3.1), on its own full-width row under the bar. */
 function LargeTitle({ title, onBand = false }: { title: string; onBand?: boolean }) {
@@ -2210,7 +2253,7 @@ const styles = StyleSheet.create({
   titleBlock: { gap: space["1"], marginBottom: -space["2"] },
   titleRow: { flexDirection: "row", alignItems: "center", gap: space["3"] },
   titleText: { flex: 1, minWidth: 0 },
-  band: { position: "absolute", left: 0, right: 0, top: -BAND_OVERSCROLL },
+  band: { position: "absolute", left: 0, right: 0, top: -BAND_OVERSCROLL, overflow: "hidden" },
   barRight: { flexDirection: "row", alignItems: "center" },
   headerActions: {
     flexDirection: "row",

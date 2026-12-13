@@ -613,3 +613,34 @@ input[type="time"]::-webkit-date-and-time-value {
     display: block;
   }
 }
+
+/* Today's band: two faint angled stripes, white at 4.5%, leaning right as they rise (owner,
+   2026-12-13; docs/design/2026-12-13-today-header.md). Placed by the band's bottom edge: one
+   from 30% of the width, 20% wide; one from 62%, 36% wide. They don't move with the card. */
+[data-today-stripes]::before,
+[data-today-stripes]::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgb(255 255 255 / 0.045);
+  transform: skewX(-28deg);
+  transform-origin: bottom left;
+  pointer-events: none;
+}
+[data-today-stripes]::before {
+  left: 30%;
+  width: 20%;
+}
+[data-today-stripes]::after {
+  left: 62%;
+  width: 36%;
+}
+@media (width < 40rem) {
+  /* Phones: up behind the page's header, which is on the same blue (the band clips only
+     sideways there). */
+  [data-today-stripes]::before,
+  [data-today-stripes]::after {
+    top: -40rem;
+  }
+}

@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-13 (owner, on a sketch of flat, subtle and stronger stripes: "Subtle")
+- **Today's water-blue band has two faint diagonal stripes** on all four platforms: white at 4.5%, leaning right as they rise (skewX -28°). At the band's bottom edge one starts at 30% of the width and is 20% wide, the other at 62% and 36% wide. They're clipped to the band, scroll with it, stay still when the card swipes, look the same in dark mode, and are hidden from screen readers. On phones they reach up behind the header, which is on the same blue.
+- **No blur behind menus** (owner: "I don't want the blur actually"): menus stay as they were.
+
 ## 2026-12-13 (owner, on mockups of Today after a sports app's player page: "Looks good. Yes.")
 - **Today puts the stop you're on in a water-blue header** on phones (all four platforms): the page title, date and weather sit on the blue band with the customer's name, the job type and the figure; the address, buttons and stop bar sit on a white card over the band's lower edge. Wider screens get the same as a rounded blue panel. No new values or charts (owner: "Don't add new graphs … Use the current values"; "Keep the color to the light blue"). Spec: `docs/design/2026-12-13-today-header.md`.
 - **The customer's name is the whole name in title case** (30 pt Barlow Semi Condensed Bold), not split with the last name in capitals (owner: "The name feels a little superhero like").
