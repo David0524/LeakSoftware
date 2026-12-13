@@ -120,15 +120,18 @@ https://sundeckpro.com/
 
 ### 1.9 What's New in This Version (4,000)
 
-1.0.0 (the first release) had none. This is **1.0.8**'s; the App Store workflow's `submit`
+1.0.0 (the first release) had none. This is **1.0.9**'s; the App Store workflow's `submit`
 sends it, so replace it for each update (raise `CFBundleShortVersionString` in
 `apps/ios/Info.plist` and `apps/ios/LiveActivity-Info.plist` together).
 
 <!-- field:whats-new limit:4000 -->
 ```text
-- Videos from your library: Library on a job's Photos shows your videos beside your photos, and you can pick several of either at once.
-- Videos on reports: customers can play a job's videos right in the report, with the photos.
-- Schedule: a stop you move to another day or tech shows in its new place with its new time right away.
+- Today, redesigned: the stop you're on sits in a blue header with the customer's name, the job type and how far along you are, with a card for each stop below it.
+- Owners pick whose day to see from one menu next to the date.
+- The weather sits beside the title, and on your last stop Today shows where you head next: back to the shop or home.
+- Jobs: Scheduled Date sorts newest first.
+- Clearer messages that say what to do when something can't sync.
+- Smoother menus, scrolling and tab switches.
 ```
 
 ### 1.10 Build
