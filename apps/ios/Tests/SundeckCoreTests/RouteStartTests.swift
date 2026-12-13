@@ -36,6 +36,12 @@ import Testing
         checkRule(module, "backLegLabel") { c in backLegLabel(try c.arg(0)) }
     }
 
+    /// The card's last-stop line (owner, 2026-12-13), as core's thenBackLine says it.
+    @Test func thenBack() {
+        #expect(thenBackLine(.shop) == "Then: Back to the shop")
+        #expect(thenBackLine(.home) == "Then: Back home")
+    }
+
     struct Job: Decodable {
         let id: String?
         let location: LatLng?

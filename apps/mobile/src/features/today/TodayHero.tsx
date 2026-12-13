@@ -33,6 +33,8 @@ import {
   heroTopLine,
   heroSegmentsSpoken,
   propertyLocation,
+  thenBackLine,
+  type RouteStartLabel,
   type TodayHero,
 } from "@leakbook/core";
 import type { JobView } from "../../data/jobs";
@@ -99,6 +101,7 @@ export const TodayHeroCard = memo(function TodayHeroCard({
   onDirections,
   doLater,
   onCardTop,
+  endLabel = "shop",
 }: {
   hero: TodayHero;
   /** The stop on the card (the one just done, in the done moment). */
@@ -139,6 +142,8 @@ export const TodayHeroCard = memo(function TodayHeroCard({
    * ends 44 under it.
    */
   onCardTop?: (y: number) => void;
+  /** Where the day ends, for "Then: Back to the shop" on the last stop. */
+  endLabel?: RouteStartLabel;
 }) {
   const c = hero.content;
   // The card is about one stop and its buttons are for that stop (gestures spec section 9): a
@@ -182,6 +187,9 @@ export const TodayHeroCard = memo(function TodayHeroCard({
     fade.setValue(0);
     Animated.timing(fade, { toValue: 1, duration: 300, useNativeDriver: true }).start();
   }, [shown, reduceMotion, fade]);
+  // Beside the round buttons: the stop after this one, or on the last stop where the day ends
+  // (owner, 2026-12-13: it filled the empty space beside the buttons).
+  const then = c.next ?? (job && hero.moment !== "done" ? thenBackLine(endLabel) : null);
   // Message, Call and Directions for the card's stop, while it's still to come or under way.
   const contact = Boolean(target && hero.moment !== "done" && (phone || target.property));
   const later =
@@ -567,8 +575,9 @@ export const TodayHeroCard = memo(function TodayHeroCard({
           {/* Before leaving and while driving, "Then: …" sits alone, then one row: Start, taking
             the rest of the width, and the round buttons after it (owner, 2026-10-20: "Place
             'Start' to the left of the three icons. Just to condense space."). On site the round
-            buttons sit on the Then line and Open Checklist and Mark Complete share the row
-            below. A hairline over it when there are details above. */}
+            buttons sit on the Then line ("Then: Back to the shop" on the last stop) and Open
+            Checklist and Mark Complete share the row below. A hairline over it when there are
+            details above. */}
           {startRow ? (
             <View style={lined && [styles.lined, { borderTopColor: color.separator }]}>
               {c.next ? <NextLine text={c.next} style={styles.nextAlone} /> : null}
@@ -586,14 +595,14 @@ export const TodayHeroCard = memo(function TodayHeroCard({
             </View>
           ) : (
             <>
-              {c.next || rounds ? (
+              {then || rounds ? (
                 <View
                   style={[
                     styles.nextLine,
                     lined && [styles.lined, { borderTopColor: color.separator }],
                   ]}
                 >
-                  {c.next ? <NextLine text={c.next} style={styles.nextText} /> : null}
+                  {then ? <NextLine text={then} style={styles.nextText} /> : null}
                   {rounds ? <View style={styles.round}>{rounds}</View> : null}
                 </View>
               ) : null}
@@ -738,7 +747,7 @@ export const TodayHeroCard = memo(function TodayHeroCard({
   );
 });
 
-/** "Then: Rachel Cline": the label muted, the name in body color. */
+/** "Then: Rachel Cline" or "Then: Back home": the label muted, the rest in body color. */
 function NextLine({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
   const label = /^(Then|Next): /.exec(text)?.[0] ?? "";
   return (

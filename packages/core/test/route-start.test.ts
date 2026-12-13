@@ -3,6 +3,7 @@ import {
   ROUTING_DEFAULTS,
   START_FROM_COPY,
   backLegLabel,
+  thenBackLine,
   dayMapPins,
   daySummary,
   decodePins,
@@ -101,6 +102,8 @@ describe("routeStart and startFor", () => {
     expect(startLegLabel("home")).toBe("from home");
     expect(backLegLabel("shop")).toBe("back to the shop");
     expect(backLegLabel("home")).toBe("back home");
+    expect(thenBackLine("shop")).toBe("Then: Back to the shop");
+    expect(thenBackLine("home")).toBe("Then: Back home");
     expect(START_FROM_COPY.pending).toBe("Using the shop until the address is found on the map.");
     expect(START_FROM_COPY.endField).toBe("End My Day At");
   });

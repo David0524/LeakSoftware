@@ -43,13 +43,17 @@ export function TodayDays({
   initial,
   navAction,
   subtitle,
+  weather,
   intro,
   aside,
 }: {
   days: TodayDay[];
   initial: string;
   navAction?: ReactNode;
+  /** The date, under the title; Whose Day sits at the end of its row. */
   subtitle: ReactNode;
+  /** At the end of the title's row (owner, 2026-12-13). */
+  weather?: ReactNode;
   /** Between the title and Whose Day (Getting Started). */
   intro?: ReactNode;
   /** Computers: under the map in the right column (Activity). */
@@ -90,7 +94,10 @@ export function TodayDays({
           <PageHeader
             // Whose Day names the tech, so the title stays "Today" (owner, 2026-12-13).
             title={days.length > 1 ? "Today" : day.title}
-            titleEnd={
+            // The weather at the end of the title's row, and Whose Day at the end of the date's,
+            // so the date and the pill sit level (owner, 2026-12-13). Techs have no pill.
+            titleEnd={weather}
+            subtitleEnd={
               days.length > 1 ? (
                 <WhoseDay
                   days={days}
@@ -194,7 +201,8 @@ function WhoseDay({
           const r = e.currentTarget.getBoundingClientRect();
           setAt({ x: r.right, y: r.bottom + 4 });
         }}
-        className={cx("inline-flex min-h-11 max-w-[11rem] items-center", className)}
+        // 44 pt to tap, laid out at the pill's 36 so the date's row stays snug.
+        className={cx("-my-1 inline-flex min-h-11 max-w-[11rem] items-center", className)}
       >
         <span className="inline-flex h-9 max-w-full min-w-0 items-center gap-2 rounded-full bg-fill px-3.5 text-[0.9375rem] font-semibold text-text">
           <TechDot color={shown.color} />

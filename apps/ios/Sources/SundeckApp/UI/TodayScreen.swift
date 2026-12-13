@@ -152,8 +152,8 @@
         /// The bar is over the band: the page has a band and sits at its top.
         private var barOnBand: Bool { hasBand && atTop }
 
-        /// Today as it usually is: the title with Whose Day, the date, the card (its top on the
-        /// band) and the stops.
+        /// Today as it usually is: the title with the weather, the date with Whose Day, the card
+        /// (its top on the band) and the stops.
         private var page: some View {
             let band = hasBand
             return ScrollView {
@@ -169,7 +169,10 @@
                     } else if let company = session.company, let day {
                         // 12 pt from the date to the card's top line (owner, 2026-12-13: "there may
                         // be a gap below the date").
-                        dateLine(day, band: band).padding(.bottom, band ? 12 : 24)
+                        // With Whose Day the row is the pill's 44 pt tap area, 4 pt below its
+                        // capsule: 4 pt less, so the capsule keeps the date's gap.
+                        let pill: CGFloat = showsWhoseDay(day) ? 4 : 0
+                        dateLine(day, band: band).padding(.bottom, (band ? 12 : 24) - pill)
                         if !band { notices(company, day, gap: 24) }
                         route(day, company: company, band: band)
                     }
@@ -189,34 +192,58 @@
         }
 
         /// "Today" (34 pt Barlow Semi Condensed ExtraBold; white on the band) and, at the row's
-        /// trailing edge, Whose Day for owners and admins with more than one tech.
+        /// trailing edge and centered on the title, the weather (owner, 2026-12-13: website "option
+        /// 2"). No weather: the title alone. When both don't fit on one line (the largest text
+        /// sizes), the weather goes under the title.
         private func titleRow(band: Bool) -> some View {
-            HStack(alignment: .center, spacing: 12) {
-                Text("Today")
-                    .textRole(.largeTitle)
-                    .foregroundStyle(band ? Color.white : Color.text)
-                    .lineLimit(1)
-                    // The bar's own title (clear while this one shows) is VoiceOver's.
-                    .accessibilityHidden(true)
-                Spacer(minLength: 0)
-                // No sideways swipe between teammates' days (owner, 2026-10-21): the pill is the
-                // way to switch. The Team list is on the desktop website only (owner, 2026-10-22:
-                // "definitely not on mobile"); day.showTeam still keeps the owner's Today syncing.
-                if let day, day.ctx.isManager && day.techs.count > 1 {
-                    WhoseDayMenu(day: day, onBand: band) { pickTech($0) }
+            let title = Text("Today")
+                .textRole(.largeTitle)
+                .foregroundStyle(band ? Color.white : Color.text)
+                .lineLimit(1)
+                // The bar's own title (clear while this one shows) is VoiceOver's.
+                .accessibilityHidden(true)
+            return Group {
+                if let weather {
+                    let badge = WeatherBadge(weather: weather, onBand: band)
+                        .textRole(band ? TypeRole.secondary : TypeRole.body)
+                    ViewThatFits(in: .horizontal) {
+                        HStack(alignment: .center, spacing: 12) {
+                            title
+                            Spacer(minLength: 0)
+                            badge
+                        }
+                        VStack(alignment: .leading, spacing: 4) {
+                            title
+                            badge
+                        }
+                    }
+                } else {
+                    title
                 }
             }
             .frame(maxWidth: .infinity, minHeight: minTarget, alignment: .leading)
         }
 
-        /// The date and the weather: 15 pt white at 92% on the band; on the gray page as before.
+        /// Whether Whose Day shows: owners and admins with more than one tech.
+        private func showsWhoseDay(_ day: TodayDay) -> Bool { day.ctx.isManager && day.techs.count > 1 }
+
+        /// The date (15 pt white at 92% on the band; on the gray page as before) and, at the row's
+        /// trailing edge, Whose Day, so the date and the pill sit level (owner, 2026-12-13). Techs
+        /// see the date alone.
         private func dateLine(_ day: TodayDay, band: Bool) -> some View {
-            FlowRow(spacing: 12) {
+            HStack(alignment: .center, spacing: 12) {
                 Text(formatDay(day.ctx.today, long: true))
                     .foregroundStyle(band ? TodayHeroCard.soft : Color.textMuted)
-                if let weather { WeatherBadge(weather: weather, onBand: band) }
+                    .textRole(band ? TypeRole.secondary : TypeRole.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // No sideways swipe between teammates' days (owner, 2026-10-21): the pill is the
+                // way to switch. The Team list is on the desktop website only (owner, 2026-10-22:
+                // "definitely not on mobile"); day.showTeam still keeps the owner's Today syncing.
+                if showsWhoseDay(day) {
+                    WhoseDayMenu(day: day, onBand: band) { pickTech($0) }
+                }
             }
-            .textRole(band ? TypeRole.secondary : TypeRole.body)
             .frame(maxWidth: .infinity, alignment: .leading)
             // No "Next Stop in Maps" here: the card's Directions does it (owner, 2026-10-20).
         }

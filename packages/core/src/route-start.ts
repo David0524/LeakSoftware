@@ -131,3 +131,11 @@ export function startLegLabel(label: RouteStartLabel): string {
 export function backLegLabel(label: RouteStartLabel): string {
   return label === "home" ? "back home" : "back to the shop";
 }
+
+/**
+ * Today's card on the last stop, where "Then: <next stop>" would be: "Then: Back to the shop",
+ * "Then: Back home" (owner, 2026-12-13).
+ */
+export function thenBackLine(label: RouteStartLabel): string {
+  return label === "home" ? "Then: Back home" : "Then: Back to the shop";
+}

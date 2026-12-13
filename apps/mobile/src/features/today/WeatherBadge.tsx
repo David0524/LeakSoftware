@@ -3,8 +3,9 @@ import Svg, { Circle, Path } from "react-native-svg";
 import type { Weather, WeatherKind } from "@leakbook/core";
 import { color, face, MAX_TEXT_SCALE, tint, type } from "../../ui/theme";
 
-// The weather beside Today's date (spec 5.1): the website's icons (components/weather-badge.tsx),
-// the temperature now, the conditions, and today's high.
+// The weather at the trailing edge of Today's title row (spec 5.1; owner, 2026-12-13): the
+// website's icons (components/weather-badge.tsx), the temperature now, the conditions, and
+// today's high.
 
 const CLOUD_HIGH = "M7 15h10a4 4 0 0 0 .6-8A6 6 0 0 0 6 6.5 4.3 4.3 0 0 0 7 15z";
 const SMALL_CLOUD = "M9 20h8a3.2 3.2 0 0 0 .5-6.4A4.8 4.8 0 0 0 8.3 13 3.5 3.5 0 0 0 9 20z";

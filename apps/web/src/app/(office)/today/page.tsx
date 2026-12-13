@@ -496,6 +496,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                 <HideWhileReordering>
                   <TodayHeroCard
                     stops={stops}
+                    endLabel={endLabel}
                     jobs={Object.fromEntries(jobs.map((j) => [j.id, heroJob(j)]))}
                     today={ctx.today}
                     timeZone={ctx.timeZone}
@@ -572,13 +573,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
         days={dayIds.map(dayFor)}
         initial={techId}
         navAction={canAdd ? <NewMenuPlus /> : undefined}
-        subtitle={
-          <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-            {formatDay(ctx.today, "long")}
-            <Suspense fallback={null}>
-              <WeatherBadge zip={ctx.shopZip} />
-            </Suspense>
-          </span>
+        subtitle={formatDay(ctx.today, "long")}
+        weather={
+          <Suspense fallback={null}>
+            <WeatherBadge zip={ctx.shopZip} />
+          </Suspense>
         }
         intro={
           <Suspense fallback={null}>

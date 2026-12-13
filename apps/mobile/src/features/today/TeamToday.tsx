@@ -144,7 +144,8 @@ export function useTeamSync(enabled: boolean) {
 
 /**
  * Whose Day without its own row (docs/design/2026-12-13-today-header.md section 3): one pill at
- * the trailing edge of Today's title row, the shown tech's dot, "Me" or their name, and a down
+ * the trailing edge of Today's date row, level with the date and flush with the right margin
+ * (owner, 2026-12-13; the weather has the title's row), the shown tech's dot, "Me" or their name, and a down
  * chevron. A 36 pt capsule in a 44 pt tap area, at most 176 wide (the name truncates): white at
  * 18% with white text on the water-blue band, the tinted fill with body text on the gray page.
  * It opens the techs in the Schedule's order, the names only, the shown one checked.

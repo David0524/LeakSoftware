@@ -200,7 +200,7 @@ export interface ScreenChrome {
   headerRight?: () => ReactNode;
   /** Extra room at the top for something pinned under the bar (the sync bar). */
   topInset?: number;
-  /** At the large title's trailing edge, on its row (Today's Whose Day). */
+  /** At the large title's trailing edge, on its row, vertically centered (Today's weather). */
   titleTrailing?: ReactNode;
   /**
    * A water-blue band from the top of the screen, behind the bar and the title, this many

@@ -24,8 +24,10 @@ Android app (Expo). Nothing new is shown: every value is what Today's card and s
   1. The navigation bar as today (the logo at the leading edge, in its reverse art: white pin,
      orange dot; the "+" on the right, white).
   2. The large title **Today** (34 pt, Barlow Semi Condensed ExtraBold, white), and on its row, at
-     the trailing edge, **Whose Day** (section 3) for owners and admins with more than one tech.
-  3. The date and the weather (15 pt, white at 92%).
+     the trailing edge, the weather (15 pt), centered on the title's letters.
+  3. The date (15 pt, white at 92%), and on its row, at the trailing edge and level with it,
+     **Whose Day** (section 3) for owners and admins with more than one tech. Techs: the date
+     alone (owner, 2026-12-13: "the date, weather, and dropdown don't sit level").
   4. 12 pt below the date (the gap the owner saw is closed): the card's top line, "At the pool ·
      Stop 2 of 4" (15 pt semibold, white at 92%, sentence case, not letter-spaced capitals).
   5. The customer's name: **one line of title case, the whole name** ("Rebecca Soto"), 30 pt
@@ -47,7 +49,9 @@ its top 44 pt over the band. Inside, 16 pt padding (18 pt sides), in today's ord
 - Address (17 pt, plain text, pin symbol), with the not-on-map warning when it applies.
 - Access note (15 pt, muted, key symbol). Cleanings due (15 pt; overdue in `status.fail`,
   semibold, instead of the white pill on blue). Customer notes (15 pt, muted, two lines).
-- A hairline, then the Next line ("Then: Rachel Cline", 15 pt, muted with the name in body color)
+- A hairline, then the Next line ("Then: Rachel Cline", 15 pt, muted with the name in body color;
+  on the last stop "Then: Back to the shop", or "Then: Back home" when the day ends there, so the
+  space beside the buttons isn't empty, owner 2026-12-13)
   with the round Message, Call and Directions buttons (44 pt, tinted: primary at 12% with the
   primary-blue symbol). Before leaving: Start Job (filled blue) left of the round buttons, as now.
 - Do Later, the "Everything is checked" line and the buttons row as now: the moment's main button
@@ -82,7 +86,8 @@ on phones. The right column (Team, Today's Map, Activity) is unchanged.
 
 ## 3. Whose Day without its own row
 
-- The row of tech pills is gone. In its place, at the trailing edge of the title's row, one pill
+- The row of tech pills is gone. In its place, at the trailing edge of the date's row (flush with
+  the content's right margin, whatever the name's length), one pill
   button: the tech's dot, "Me" or the tech's name, and a down chevron (white at 18% with white text
   on the band; the tinted fill on the gray page). It opens a menu (iOS pull-down menu; the website's
   menu; Android the same list as a menu) of the techs in the Schedule's order, by name, the shown

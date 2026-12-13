@@ -22,8 +22,10 @@ import {
   heroDrive,
   heroTopLine,
   heroSegmentsSpoken,
+  thenBackLine,
   todayHero,
   type HeroStop,
+  type RouteStartLabel,
   type LatLng,
   type OnMyWayVia,
 } from "@leakbook/core";
@@ -125,7 +127,10 @@ export function TodayHeroCard({
   mine,
   onMyWay,
   laterIds,
+  endLabel = "shop",
 }: {
+  /** Where the day ends, for "Then: Back to the shop" on the last stop. */
+  endLabel?: RouteStartLabel;
   /** The day's stops in route order, as core's rule reads them. */
   stops: HeroStop[];
   /** What the card links to and its buttons need, by stop. */
@@ -229,6 +234,9 @@ export function TodayHeroCard({
   // (gestures.md section 10). Under the name, "Leak detection · 14 min drive".
   const top = heroTopLine(hero);
   const kind = job ? [job.typeLabel, drive].filter(Boolean).join(" · ") : "";
+  // Beside the round buttons: the stop after this one, or on the last stop where the day ends
+  // (owner, 2026-12-13: it filled the empty space beside the buttons).
+  const then = c.next ?? (job && hero.moment !== "done" ? thenBackLine(endLabel) : null);
   // Message, Call and Directions for the stop. Before the tech leaves, Message is On My Way,
   // filled in and editable (gestures.md section 2); an owner always gets a blank text.
   const contact =
@@ -455,7 +463,7 @@ export function TodayHeroCard({
             </>
           ) : (
             <>
-              {c.next || contact ? (
+              {then || contact ? (
                 // The round buttons go under the Next line when the text is too large for one
                 // row. A hairline above, under the details.
                 <div
@@ -466,9 +474,7 @@ export function TodayHeroCard({
                       : null,
                   )}
                 >
-                  <p className="min-w-0 flex-[1_1_5rem] text-[0.9375rem] text-text-muted">
-                    {c.next}
-                  </p>
+                  <p className="min-w-0 flex-[1_1_5rem] text-[0.9375rem] text-text-muted">{then}</p>
                   {contact}
                 </div>
               ) : null}

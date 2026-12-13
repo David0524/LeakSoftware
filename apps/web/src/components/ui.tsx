@@ -122,11 +122,14 @@ export function PageHeader({
   back,
   navAction,
   titleEnd,
+  subtitleEnd,
 }: {
   title: string;
   subtitle?: ReactNode;
-  /** At the end of the large title's row, on every width (Today's Whose Day menu). */
+  /** At the end of the large title's row, on every width (Today's weather). */
   titleEnd?: ReactNode;
+  /** At the end of the subtitle's row, on every width (Today's Whose Day menu). */
+  subtitleEnd?: ReactNode;
   actions?: ReactNode;
   /** For example "hidden sm:flex" when phones show the action elsewhere. */
   actionsClassName?: string;
@@ -159,7 +162,15 @@ export function PageHeader({
           !back && "max-sm:[&:not([data-stacked])]:-mt-11",
         )}
       >
-        <div className={cx("min-w-0", !back && "max-sm:basis-full")}>
+        <div
+          className={cx(
+            "min-w-0",
+            // Something at the end of the title's row: the rows span the column, so it sits
+            // at the right edge on every width.
+            titleEnd || subtitleEnd ? "flex-1" : null,
+            !back && "max-sm:basis-full",
+          )}
+        >
           {/* Phones: the iOS large title (34 pt); it hands off to the bar as it scrolls. Beside
               the bar's action, it keeps clear of it (NavBar measures it into --nav-action) and
               wraps instead (one line is 42.5 tall, centered on the bar's 44 pt row). */}
@@ -185,7 +196,14 @@ export function PageHeader({
                   ))}
             </h1>
           </TitleRow>
-          {subtitle ? <div className="mt-1 text-text-muted">{subtitle}</div> : null}
+          {subtitle && subtitleEnd ? (
+            <div className="mt-1 flex items-center justify-between gap-3 text-text-muted">
+              <div className="min-w-0">{subtitle}</div>
+              <div className="shrink-0">{subtitleEnd}</div>
+            </div>
+          ) : subtitle ? (
+            <div className="mt-1 text-text-muted">{subtitle}</div>
+          ) : null}
         </div>
         {/* empty:hidden: an action component that renders nothing adds no blank row on phones. */}
         {actions ? (
@@ -202,7 +220,8 @@ function TitleRow({ end, children }: { end?: ReactNode; children: ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 [&>h1]:min-w-0">
       {children}
-      <div className="shrink-0">{end}</div>
+      {/* pt-1: centered on the title's letters, not its line box (which holds the descenders). */}
+      <div className="shrink-0 pt-1">{end}</div>
     </div>
   );
 }

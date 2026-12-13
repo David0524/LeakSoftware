@@ -462,14 +462,16 @@ export default function Today() {
     <Screen
       // Always "Today": Whose Day's pill names whose day it is (header spec section 3).
       title="Today"
-      titleTrailing={whoseDay}
+      // The weather at the end of the title's row, and Whose Day at the end of the date's, so
+      // the date and the pill sit level (owner, 2026-12-13, as the website). Techs have no pill.
+      titleTrailing={weather ? <WeatherBadge weather={weather} onBand={onBand} /> : undefined}
       band={band}
       subtitle={
         <View style={styles.subtitle}>
-          <T muted style={onBand ? { color: tint(color.paper, 0.92) } : undefined}>
+          <T muted style={[styles.date, onBand ? { color: tint(color.paper, 0.92) } : undefined]}>
             {formatDay(today, "long")}
           </T>
-          {weather ? <WeatherBadge weather={weather} onBand={onBand} /> : null}
+          {whoseDay}
         </View>
       }
       // Reorder (Done while reordering) in the bar beside New Job, as iOS puts Edit (owner,
@@ -538,6 +540,7 @@ export default function Today() {
                 onMessage={onMessage}
                 onDirections={onDirections}
                 onCardTop={setCardTop}
+                endLabel={start.end.label}
                 doLater={{
                   canMove: (j) => !!reorder.row(j.id)?.canLater,
                   onPress: (j) => reorder.doLater(j.id, "card"),
@@ -866,13 +869,9 @@ const Stop = memo(function Stop({
 
 const styles = StyleSheet.create({
   center: { textAlign: "center" },
-  subtitle: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    alignItems: "center",
-    columnGap: space["3"],
-    rowGap: space["1"],
-  },
+  // The date, and Whose Day flush with the right margin, level with it.
+  subtitle: { flexDirection: "row", alignItems: "center", gap: space["3"] },
+  date: { flex: 1, minWidth: 0 },
   route: { gap: 0 },
   // Reorder and Done at the top of the day, on the right: 44 pt tall.
   headerButtons: { flexDirection: "row", alignItems: "center", gap: space["1"] },

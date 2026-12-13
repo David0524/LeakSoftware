@@ -74,11 +74,11 @@ export async function WeatherBadge({ zip }: { zip: string | null }) {
       role="img"
       aria-label={`Weather: ${label}`}
       data-testid="weather"
-      className="inline-flex items-center gap-1.5 text-text"
+      className="inline-flex items-center gap-1.5 text-[0.9375rem] text-text"
     >
       <svg
         viewBox="0 0 24 24"
-        className="size-6 shrink-0"
+        className="size-5 shrink-0"
         fill="none"
         stroke="currentColor"
         strokeWidth="1.8"

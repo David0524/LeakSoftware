@@ -441,11 +441,13 @@
             }
         }
 
-        /// "Then: Wayne Gretzky", then Message, Call and Directions, 44 pt circles right-aligned
-        /// (alone at the right when there's no next stop).
+        /// "Then: Wayne Gretzky", then Message, Call and Directions, 44 pt circles right-aligned.
+        /// On the last stop, not done yet, "Then: Back to the shop" (or "Then: Back home" when the
+        /// day ends at home) takes the next stop's place (owner, 2026-12-13; website
+        /// components/today-hero.tsx); a finished stop's buttons sit alone at the right.
         private func nextLine(_ c: LiveStopContent) -> some View {
             HStack(alignment: .center, spacing: 12) {
-                if let next = c.next {
+                if let next = c.next ?? backLine {
                     nextText(next)
                 } else {
                     Spacer(minLength: 0)
@@ -455,6 +457,13 @@
                         .accessibilitySortPriority(1)
                 }
             }
+        }
+
+        /// "Then: Back to the shop" or "Then: Back home" (core `thenBackLine`), for a stop not done
+        /// yet; nil when the stop is done or there's none.
+        private var backLine: String? {
+            guard job != nil, hero.moment != .done else { return nil }
+            return thenBackLine(day.endLabel)
         }
 
         private func nextText(_ next: String) -> some View {

@@ -35,11 +35,13 @@
     }
 
     /// Whose Day without its own row (docs/design/2026-12-13-today-header.md, section 3): one pill
-    /// at the trailing edge of the title's row, the tech's dot, "Me" or their name, and a down
-    /// chevron. It opens an iOS pull-down menu of the techs in the Schedule's order, names only,
-    /// the shown one checked. A 36 pt capsule in a 44 pt tap area, 176 pt wide at most (a long
-    /// name is cut short): white at 18% with white text on the band, the tinted fill with body text
-    /// on the gray page. Owners and admins with more than one tech only; techs see their own day.
+    /// at the trailing edge of the date's row, level with the date (owner, 2026-12-13: website
+    /// "option 2"), the tech's dot, "Me" or their name, and a down chevron. It opens an iOS
+    /// pull-down menu of the techs in the Schedule's order, names only, the shown one checked. A
+    /// 36 pt capsule in a 44 pt tap area, 176 pt wide at most (a long name is cut short) and flush
+    /// with the trailing margin, in line with the card's edge, however short the name: white at
+    /// 18% with white text on the band, the tinted fill with body text on the gray page. Owners
+    /// and admins with more than one tech only; techs see their own day.
     struct WhoseDayMenu: View {
         var day: TodayDay
         /// On the water-blue band.
@@ -77,9 +79,11 @@
                 .padding(.horizontal, 14)
                 .frame(minHeight: 36)
                 .background(Capsule().fill(onBand ? Color.white.opacity(0.18) : Color.tinted))
-                .frame(maxWidth: 176)
                 .frame(minHeight: minTarget)
                 .contentShape(Rectangle())
+                // Trailing, so a short name ("Me") doesn't float in the middle of the slot; the
+                // tap area is the capsule's 44 pt band, not the empty slot beside it.
+                .frame(maxWidth: 176, alignment: .trailing)
             }
             .menuStyle(.button)
             .buttonStyle(.plain)

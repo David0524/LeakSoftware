@@ -238,3 +238,9 @@ public func startLegLabel(_ label: RouteStartLabel) -> String {
 public func backLegLabel(_ label: RouteStartLabel) -> String {
     label == .home ? "back home" : "back to the shop"
 }
+
+/// Today's card on the last stop, where "Then: <next stop>" would be: "Then: Back to the shop",
+/// "Then: Back home" (owner, 2026-12-13).
+public func thenBackLine(_ label: RouteStartLabel) -> String {
+    label == .home ? "Then: Back home" : "Then: Back to the shop"
+}
