@@ -1,0 +1,89 @@
+#if os(iOS)
+    import SundeckCore
+    import SwiftUI
+
+    /// Today's water-blue band (docs/design/2026-12-13-today-header.md, section 1): one flat band
+    /// across the full width, from the top of the screen (behind the status bar and the navigation
+    /// bar) down to 44 pt into the white card. Drawn behind the page's scroll view and moved with
+    /// the scroll, so it scrolls away with the page and stretches when the page is pulled down
+    /// (the refresh spinner, which sits behind the page's content, stays visible).
+    ///
+    ///     ScrollView { … }
+    ///         .background { TodayBand(bottom: cardTop + TodayBand.overlap) }
+    ///         .background(Color.bg)
+    struct TodayBand: View {
+        /// The page's coordinate space, which `bottom` is measured in.
+        nonisolated static let space = "todayPage"
+        /// How far the band reaches into the white card.
+        static let overlap: CGFloat = 44
+        /// The band's bottom in the page's content (`space`), unscrolled.
+        var bottom: CGFloat
+        @Environment(RootTitleState.self) private var title: RootTitleState?
+
+        var body: some View {
+            GeometryReader { geo in
+                // Where the page's content starts on screen, whether or not the scroll view
+                // reaches under the bars.
+                let frame = geo.frame(in: .global)
+                let contentTop = frame.minY + geo.safeAreaInsets.top
+                Color.water
+                    .frame(width: frame.width, height: max(0, contentTop + bottom - (title?.offset ?? 0)))
+                    .offset(y: -frame.minY)
+            }
+            .accessibilityHidden(true)
+        }
+    }
+
+    /// Whose Day without its own row (docs/design/2026-12-13-today-header.md, section 3): one pill
+    /// at the trailing edge of the title's row, the tech's dot, "Me" or their name, and a down
+    /// chevron. It opens an iOS pull-down menu of the techs in the Schedule's order, names only,
+    /// the shown one checked. A 36 pt capsule in a 44 pt tap area, 176 pt wide at most (a long
+    /// name is cut short): white at 18% with white text on the band, the tinted fill with body text
+    /// on the gray page. Owners and admins with more than one tech only; techs see their own day.
+    struct WhoseDayMenu: View {
+        var day: TodayDay
+        /// On the water-blue band.
+        var onBand: Bool
+        var pick: (String) -> Void
+
+        private func label(_ id: String) -> String { id == day.ctx.userId ? "Me" : day.name(id) }
+
+        var body: some View {
+            let shown = label(day.techId)
+            Menu {
+                Picker(selection: Binding(get: { day.techId }, set: { pick($0) })) {
+                    ForEach(day.techs, id: \.id) { tech in
+                        Text(label(tech.id)).tag(tech.id)
+                    }
+                } label: {
+                    EmptyView()
+                }
+                .pickerStyle(.inline)
+            } label: {
+                HStack(spacing: 6) {
+                    if let color = day.techs.first(where: { $0.id == day.techId })?.color {
+                        TechDot(color: color)
+                    }
+                    Text(shown)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 13, weight: .semibold))
+                        .accessibilityHidden(true)
+                }
+                .textRole(.secondary)
+                .fontWeight(.medium)
+                .foregroundStyle(onBand ? Color.white : Color.text)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 36)
+                .background(Capsule().fill(onBand ? Color.white.opacity(0.18) : Color.tinted))
+                .frame(maxWidth: 176)
+                .frame(minHeight: minTarget)
+                .contentShape(Rectangle())
+            }
+            .menuStyle(.button)
+            .buttonStyle(.plain)
+            .accessibilityLabel("Whose day: \(shown)")
+        }
+    }
+#endif

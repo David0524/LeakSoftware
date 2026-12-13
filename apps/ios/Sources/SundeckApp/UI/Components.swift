@@ -316,11 +316,12 @@
 
     private struct CardBackground: ViewModifier {
         var insets: EdgeInsets
+        var radius = CGFloat(Radius.card)
         @Environment(\.colorScheme) private var scheme
         @Environment(\.colorSchemeContrast) private var contrast
 
         func body(content: Content) -> some View {
-            let shape = RoundedRectangle(cornerRadius: CGFloat(Radius.card), style: .continuous)
+            let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             let shadows = scheme == .light && contrast != .increased
             content
                 .padding(insets)
@@ -345,6 +346,11 @@
         }
 
         func card(_ insets: EdgeInsets) -> some View { modifier(CardBackground(insets: insets)) }
+
+        /// A soft card with its own corner radius (Today's card over the band, 22).
+        func card(_ insets: EdgeInsets, radius: CGFloat) -> some View {
+            modifier(CardBackground(insets: insets, radius: radius))
+        }
 
         /// A group inside a card (a schedule stop, a quote line): `well` fill, radius 16, flat.
         func well(padding: CGFloat = 16) -> some View {

@@ -59,6 +59,8 @@
         var back: String
         @Environment(Session.self) private var session
         @Environment(\.openRoute) private var openRoute
+        /// Over Today's water-blue band: a white "+".
+        @Environment(\.barOnBand) private var onBand
 
         var body: some ToolbarContent {
             ToolbarItem(placement: .topBarTrailing) {
@@ -71,7 +73,7 @@
                     } label: {
                         Image(systemName: "plus")
                             .font(.system(size: 20, weight: .medium))
-                            .foregroundStyle(Color.link)
+                            .foregroundStyle(onBand ? Color.white : Color.link)
                             .frame(width: minTarget, height: minTarget)
                             .contentShape(Circle())
                     }

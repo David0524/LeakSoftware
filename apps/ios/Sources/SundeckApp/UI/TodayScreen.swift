@@ -49,12 +49,16 @@
         /// with a spring, before the day is read again (owner, 2026-10-21: "make reordering jobs
         /// just as smooth" as Reorder Techs).
         @State private var pendingOrder: [String]?
+        /// The white card's top in the page, where the water-blue band ends 44 pt lower.
+        @State private var cardTop: CGFloat = 0
+        /// The page is at its top: the bar is clear over the band (white status bar and buttons).
+        @State private var atTop = true
         @Environment(\.scenePhase) private var scenePhase
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
         var body: some View {
             Group {
-                if reordering, let day, let route = day.route, !route.jobs.isEmpty {
+                if showsReorderList, let day, let route = day.route {
                     reorderList(day, route)
                 } else {
                     page
@@ -67,7 +71,11 @@
                 moved = nil
                 moveNote = nil
             }
-            .onChange(of: reordering) { _, _ in moveNote = nil }
+            .onChange(of: reordering) { _, _ in
+                moveNote = nil
+                // The page comes back at its top.
+                atTop = true
+            }
             .onAppear { if startsReordering { reordering = true } }
             .onChange(of: app.stopRequest, initial: true) { _, request in
                 // A Live Activity button: show my day, where the stop's card does it (a done stop's
@@ -82,11 +90,14 @@
                     showDone = true
                 }
             }
-            .rootTitle(title)
+            // The title is always "Today" (Whose Day's pill names whose day it is), drawn in the
+            // page so the pill can sit on its row; Reorder's list keeps the bar's large title.
+            .rootTitle("Today", inPage: !showsReorderList)
             .toolbar {
                 reorderToolbar
                 NewJobToolbar(back: "Today")
             }
+            .environment(\.barOnBand, barOnBand)
             .task(id: "\(sync.revision)|\(session.company?.id ?? "")|\(techId ?? "")|\(drive.known.count)") {
                 await reload()
             }
@@ -126,41 +137,101 @@
             }
         }
 
-        /// Today as it usually is: the header, whose day, the card and the stops.
+        /// Reorder's list is up (there are stops to reorder).
+        private var showsReorderList: Bool { reordering && day?.route?.jobs.isEmpty == false }
+
+        /// The water-blue band shows: there's a card (stops today) and it isn't put away for
+        /// Reorder (docs/design/2026-12-13-today-header.md: no band otherwise).
+        private var hasBand: Bool {
+            guard !reordering, session.company != nil, let day, let route = day.route, !route.jobs.isEmpty else {
+                return false
+            }
+            return day.hero() != nil
+        }
+
+        /// The bar is over the band: the page has a band and sits at its top.
+        private var barOnBand: Bool { hasBand && atTop }
+
+        /// Today as it usually is: the title with Whose Day, the date, the card (its top on the
+        /// band) and the stops.
         private var page: some View {
-            ScreenScroll {
-                // Only this flag, not the whole sync status: Today doesn't redraw on every sync.
-                let firstSync = sync.firstSyncRunning
-                if session.company != nil && (day == nil || (firstSync && day?.route == nil)) {
-                    // The first read, or the first sync still bringing the day down: the shapes
-                    // of the day, not "Nothing on your route today" (loading.md).
-                    TodaySkeleton()
-                } else if let company = session.company, let day {
-                    header(day)
-                    // In the page, under the date, as on the other tabs: pinned under the bar (a
-                    // top safe-area inset) it kept iOS from drawing the large title (2026-10-21).
-                    if syncBarMessage(sync.barStatus) != nil { SyncBarRow() }
-                    // Getting Started is off on the phone for now: inside the tab view it stops Today
-                    // drawing in the simulator screenshots, cause not found yet (docs/plans/swift-app.md).
-                    if day.ctx.isManager && GettingStartedCard.enabled { GettingStartedCard(company: company) }
-                    // The Team list is on the desktop website only (owner, 2026-10-22: "definitely
-                    // not on mobile"); day.showTeam still keeps the owner's Today syncing.
-                    if day.ctx.isManager && day.techs.count > 1 {
-                        FilterPills(
-                            selection: Binding(get: { day.techId }, set: { pickTech($0) }),
-                            options: day.techs.map(\.id), label: { id in id == day.ctx.userId ? "Me" : day.name(id) },
-                            dot: { id in day.techs.first { $0.id == id }?.color }
-                        )
-                        .padding(.horizontal, -16)
-                        .keepsHorizontalDrags()
-                        .accessibilityLabel("Whose day")
+            let band = hasBand
+            return ScrollView {
+                // Rows are built as they scroll on (gestures spec section 6: long lists virtualized).
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    // Only this flag, not the whole sync status: Today doesn't redraw on every sync.
+                    let firstSync = sync.firstSyncRunning
+                    titleRow(band: band)
+                    if session.company != nil && (day == nil || (firstSync && day?.route == nil)) {
+                        // The first read, or the first sync still bringing the day down: the shapes
+                        // of the day, not "Nothing on your route today" (loading.md).
+                        TodaySkeleton().padding(.top, 8)
+                    } else if let company = session.company, let day {
+                        // 12 pt from the date to the card's top line (owner, 2026-12-13: "there may
+                        // be a gap below the date").
+                        dateLine(day, band: band).padding(.bottom, band ? 12 : 24)
+                        if !band { notices(company, day, gap: 24) }
+                        route(day, company: company, band: band)
                     }
-                    // No sideways swipe between teammates' days (owner, 2026-10-21): the Whose Day
-                    // pills above are the way to switch.
-                    route(day)
+                }
+                .padding(.horizontal, CGFloat(Spacing.pageMargin))
+                .padding(.bottom, 24)
+                .coordinateSpace(.named(TodayBand.space))
+            }
+            .background { if band { TodayBand(bottom: cardTop + TodayBand.overlap) } }
+            .background(Color.bg)
+            .rootTitleScroll()
+            .onScrollGeometryChange(for: Bool.self) {
+                $0.contentOffset.y + $0.contentInsets.top <= 0.5
+            } action: { _, top in
+                atTop = top
+            }
+        }
+
+        /// "Today" (34 pt Barlow Semi Condensed ExtraBold; white on the band) and, at the row's
+        /// trailing edge, Whose Day for owners and admins with more than one tech.
+        private func titleRow(band: Bool) -> some View {
+            HStack(alignment: .center, spacing: 12) {
+                Text("Today")
+                    .textRole(.largeTitle)
+                    .foregroundStyle(band ? Color.white : Color.text)
+                    .lineLimit(1)
+                    // The bar's own title (clear while this one shows) is VoiceOver's.
+                    .accessibilityHidden(true)
+                Spacer(minLength: 0)
+                // No sideways swipe between teammates' days (owner, 2026-10-21): the pill is the
+                // way to switch. The Team list is on the desktop website only (owner, 2026-10-22:
+                // "definitely not on mobile"); day.showTeam still keeps the owner's Today syncing.
+                if let day, day.ctx.isManager && day.techs.count > 1 {
+                    WhoseDayMenu(day: day, onBand: band) { pickTech($0) }
                 }
             }
-            .rootTitleScroll()
+            .frame(maxWidth: .infinity, minHeight: minTarget, alignment: .leading)
+        }
+
+        /// The date and the weather: 15 pt white at 92% on the band; on the gray page as before.
+        private func dateLine(_ day: TodayDay, band: Bool) -> some View {
+            FlowRow(spacing: 12) {
+                Text(formatDay(day.ctx.today, long: true))
+                    .foregroundStyle(band ? TodayHeroCard.soft : Color.textMuted)
+                if let weather { WeatherBadge(weather: weather, onBand: band) }
+            }
+            .textRole(band ? TypeRole.secondary : TypeRole.body)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            // No "Next Stop in Maps" here: the card's Directions does it (owner, 2026-10-20).
+        }
+
+        /// The sync bar and Getting Started: under the date on the gray page, under the card when
+        /// the band shows. `gap` is the space after each.
+        @ViewBuilder private func notices(_ company: CompanyContext, _ day: TodayDay, gap: CGFloat) -> some View {
+            // In the page, as on the other tabs: pinned under the bar (a top safe-area inset) it
+            // kept iOS from drawing the large title (2026-10-21).
+            if syncBarMessage(sync.barStatus) != nil { SyncBarRow().padding(.bottom, gap) }
+            // Getting Started is off on the phone for now: inside the tab view it stops Today
+            // drawing in the simulator screenshots, cause not found yet (docs/plans/swift-app.md).
+            if day.ctx.isManager && GettingStartedCard.enabled {
+                GettingStartedCard(company: company).padding(.bottom, gap)
+            }
         }
 
         /// Whose day: a teammate's, a cross-fade of the list, and the card back to their now.
@@ -178,24 +249,11 @@
                 day: day.ctx.today, visitReports: app.visitReports)
         }
 
-        private var title: String {
-            guard let day, day.techId != day.ctx.userId else { return "Today" }
-            return "Today · \(day.name(day.techId))"
-        }
-
-        private func header(_ day: TodayDay) -> some View {
-            PageHeader {
-                FlowRow(spacing: 12) {
-                    Text(formatDay(day.ctx.today, long: true)).foregroundStyle(Color.textMuted)
-                    if let weather { WeatherBadge(weather: weather) }
-                }
-            }
-            // No "Next Stop in Maps" here: the card's Directions does it (owner, 2026-10-20).
-        }
-
-        /// The summary, the card for the stop you're on (owner, 2026-10-20), then the stops: the
-        /// done ones folded into one "N done" row, the card's stop one row marked Now.
-        @ViewBuilder private func route(_ day: TodayDay) -> some View {
+        /// The card for the stop you're on (owner, 2026-10-20), its top on the band, then the
+        /// stops, each its own card 12 apart (owner, 2026-12-13): the done ones folded into one "N
+        /// done" card, the card's stop marked Now, and the drive home as a muted line under the
+        /// last card.
+        @ViewBuilder private func route(_ day: TodayDay, company: CompanyContext, band: Bool) -> some View {
             if let route = day.route, !route.jobs.isEmpty {
                 let stops = Array(route.jobs.enumerated())
                 let done = stops.filter { $0.element.doneOn(day.ctx.today) }
@@ -203,45 +261,37 @@
                 let now = day.next?.id
                 let chips = day.driveChips
                 let chip = { (i: Int) in chips.indices.contains(i) ? chips[i] : nil }
-                // Rows are built as they scroll on (gestures spec section 6: long lists virtualized).
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    if moveNote != nil { moveNoteLine.padding(.bottom, 8) }
-                    TodayHeroPager(day: day, viewing: $viewing, flash: flash, moves: stopMoves).padding(.bottom, 20)
-                    // The stops touch in one block (owner, 2026-10-21; docs/design/
-                    // 2026-10-21-schedule-tile.md, Today): hairlines between tiles from after the
-                    // number, the drive as a chip on each tile, the drive home as the last line.
-                    VStack(alignment: .leading, spacing: 0) {
-                        if !done.isEmpty {
-                            TodayDoneRow(count: done.count, open: $showDone)
-                            if showDone {
-                                ForEach(done, id: \.element.id) { i, job in
-                                    TodayHairline()
-                                    TodayStopCard(
-                                        number: i + 1, job: job, day: day, leg: route.summary.legs[routeIndex: i] ?? 0,
-                                        drive: chip(i), isNext: false, moves: stopMoves,
-                                        undoShown: moved?.jobId == job.id ? moved : nil
-                                    )
-                                    .equatable()
-                                }
+                LazyVStack(alignment: .leading, spacing: 12) {
+                    TodayHeroPager(
+                        day: day, viewing: $viewing, flash: flash, moves: stopMoves, onCardTop: { cardTop = $0 }
+                    )
+                    .padding(.bottom, 4)
+                    if moveNote != nil { moveNoteLine }
+                    if band { notices(company, day, gap: 0) }
+                    if !done.isEmpty {
+                        TodayDoneRow(count: done.count, open: $showDone).card(padding: 0)
+                        if showDone {
+                            ForEach(done, id: \.element.id) { i, job in
+                                TodayStopCard(
+                                    number: i + 1, job: job, day: day, leg: route.summary.legs[routeIndex: i] ?? 0,
+                                    drive: chip(i), isNext: false, moves: stopMoves,
+                                    undoShown: moved?.jobId == job.id ? moved : nil
+                                )
+                                .equatable()
                             }
                         }
-                        ForEach(Array(left.enumerated()), id: \.element.element.id) { k, stop in
-                            let (i, job) = stop
-                            if k > 0 || !done.isEmpty { TodayHairline() }
-                            TodayStopCard(
-                                number: i + 1, job: job, day: day, leg: route.summary.legs[routeIndex: i] ?? 0,
-                                drive: chip(i), isNext: job.id == now, moves: stopMoves,
-                                undoShown: moved?.jobId == job.id ? moved : nil
-                            )
-                            .equatable()
-                        }
-                        if let home = day.driveHomeText {
-                            TodayHairline()
-                            TodayDriveHome(text: home)
-                        }
                     }
-                    .clipShape(RoundedRectangle(cornerRadius: CGFloat(Radius.card), style: .continuous))
-                    .card(padding: 0)
+                    ForEach(left, id: \.element.id) { i, job in
+                        TodayStopCard(
+                            number: i + 1, job: job, day: day, leg: route.summary.legs[routeIndex: i] ?? 0,
+                            drive: chip(i), isNext: job.id == now, moves: stopMoves,
+                            undoShown: moved?.jobId == job.id ? moved : nil
+                        )
+                        .equatable()
+                    }
+                    if let home = day.driveHomeText {
+                        TodayDriveHome(text: home)
+                    }
                 }
             } else if let next = day.nextDay {
                 // The next day with stops (owner, 2026-10-29: "An empty Today shows what's next").
@@ -297,6 +347,8 @@
                         withAnimation(Motion.smooth) { reordering.toggle() }
                     }
                     .fontWeight(reordering ? .semibold : .regular)
+                    // White over the band.
+                    .tint(barOnBand ? Color.white : nil)
                     .accessibilityHint(reordering ? "Ends reordering" : "Drag stops to change their order")
                 }
             }
@@ -687,10 +739,10 @@
             // No row swipes and no touch-and-hold menu (owner, 2026-10-21: Today had "too many
             // gestures"): a tap opens the row, and its buttons (Mark Complete, Do Later, Call,
             // Message, the address for directions, the name for the job) do the rest.
-            // A tile in the day's block (Today's list draws the block and the hairlines). The stop
-            // you're on is tinted, not ringed: touching tiles can't each have a ring.
+            // Its own soft card (owner, 2026-12-13: one card per stop, not one block); the stop
+            // you're on is marked Now.
             rowContent(done: done, expanded: expanded)
-                .background(isNext ? Color.link.opacity(0.08) : Color.clear)
+                .card(padding: 0)
                 .background {
                     // The Live Activity's On My Way for this stop (nothing on screen; owner, 2026-10-20).
                     if day.mine && !done { OnMyWayTrigger(job: job, day: day, leg: leg) }
@@ -909,11 +961,11 @@
     struct TodayMarkButton: View {
         var job: ScheduleJob
         var day: TodayDay
-        /// On Today's card: white on the water blue, and the list's row does the Live Activity's
-        /// Mark Complete (so it's done once).
+        /// On Today's card: the card's pills, and the list's row does the Live Activity's Mark
+        /// Complete (so it's done once).
         var onCard = false
         /// On the card, the last thing left (the checklist all done, owner 2026-10-22): the filled
-        /// white button.
+        /// blue button.
         var filled = false
         /// On a stop's row: "Complete" and tighter pills, so the row's buttons fit on one line.
         var inRow = false
@@ -942,7 +994,7 @@
                 if let blocked {
                     InlineLinkText(text: blocked, link: MarkStopText.openJob) { openRoute(.job(job.id)) }
                         .textRole(.secondary)
-                        .foregroundStyle(onCard ? Color.white : Color.fail)
+                        .foregroundStyle(Color.fail)
                 }
             }
             .haptic(.jobCompleted, trigger: marked)
@@ -961,7 +1013,7 @@
             }
         }
 
-        /// The list's primary and secondary pills, or the card's translucent white one.
+        /// The list's primary and secondary pills, or the card's (`HeroButtonStyle`).
         @ViewBuilder private func styled(_ button: Button<Text>, primary: Bool) -> some View {
             if onCard {
                 button.buttonStyle(HeroButtonStyle(filled: filled && primary))
@@ -1030,14 +1082,8 @@
         }
     }
 
-    /// The hairline between tiles in Today's block, from after the stop number.
-    struct TodayHairline: View {
-        var body: some View {
-            Rectangle().fill(Color.separator).frame(height: 0.5).padding(.leading, 52).accessibilityHidden(true)
-        }
-    }
-
-    /// The block's last line: a house and "35 min back to the shop" (or "back home").
+    /// The plain muted line under the last stop's card: a house and "35 min back to the shop" (or
+    /// "back home").
     struct TodayDriveHome: View {
         var text: String
 
@@ -1049,9 +1095,8 @@
             }
             .font(.role(.footnote))
             .foregroundStyle(Color.textMuted)
-            .padding(.leading, 52)
-            .padding(.trailing, 12)
-            .padding(.vertical, 12)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 4)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -1112,16 +1157,20 @@
     /// The weather at the shop (spec 5.1): an icon, "**76°** Mostly Clear · High 85°".
     struct WeatherBadge: View {
         var weather: Weather
+        /// On Today's water-blue band: white, the high at 92%.
+        var onBand = false
 
         var body: some View {
+            let main = onBand ? Color.white : Color.text
+            let soft = onBand ? TodayHeroCard.soft : Color.textMuted
             HStack(spacing: 6) {
                 WeatherIcon(kind: weather.kind, day: weather.isDaytime)
-                    .stroke(Color.text, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
+                    .stroke(main, style: StrokeStyle(lineWidth: 1.8, lineCap: .round, lineJoin: .round))
                     .frame(width: 24, height: 24)
                 // One line: the icon says the conditions; VoiceOver reads them (owner, 2026-10-21).
                 (Text("\(weather.tempF)°").fontWeight(.semibold)
-                    + (weather.highF.map { Text(" · High \($0)°").foregroundStyle(Color.textMuted) } ?? Text("")))
-                    .foregroundStyle(Color.text)
+                    + (weather.highF.map { Text(" · High \($0)°").foregroundStyle(soft) } ?? Text("")))
+                    .foregroundStyle(main)
                     .monospacedDigit()
                     .lineLimit(1)
             }

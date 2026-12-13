@@ -26,6 +26,17 @@
     @MainActor @Observable
     final class RootTitleState {
         var offset: CGFloat = 0
+
+        /// A title drawn in the page (`rootTitle(_:inPage:)`): how far the page scrolls before the
+        /// bar's small title shows, about the 34 pt title's row.
+        static let pageTitleHeight: CGFloat = 44
+    }
+
+    extension EnvironmentValues {
+        /// The bar is over Today's water-blue band (docs/design/2026-12-13-today-header.md): white
+        /// status bar, white logo art and white bar buttons. Set by the page, read by the bar's
+        /// items.
+        @Entry var barOnBand = false
     }
 
     extension View {
@@ -33,6 +44,14 @@
         /// `trailingButtons` is kept for the call sites; the system bar lays its buttons out itself.
         func rootTitle(_ title: String, trailingButtons: Int = 1) -> some View {
             modifier(RootTitleModifier(title: title))
+        }
+
+        /// A tab root whose large title is drawn in the page itself (Today, so Whose Day can sit
+        /// on the title's row): the bar keeps the logo and its buttons, and shows the small title
+        /// only once the page's title has scrolled under it. `inPage: false` is the usual large
+        /// title.
+        func rootTitle(_ title: String, inPage: Bool) -> some View {
+            modifier(RootTitleModifier(title: title, inPage: inPage))
         }
 
         /// On the page's `ScrollView` or `List` under `.rootTitle`: reports the scroll offset, so
@@ -44,23 +63,34 @@
 
     private struct RootTitleModifier: ViewModifier {
         var title: String
+        var inPage = false
         @State private var state = RootTitleState()
         @Environment(\.brandInBar) private var brandInBar
+        @Environment(\.barOnBand) private var barOnBand
+        @Environment(\.colorScheme) private var scheme
 
         func body(content: Content) -> some View {
             content
                 .navigationTitle(title)
-                .navigationBarTitleDisplayMode(.large)
+                .navigationBarTitleDisplayMode(inPage ? .inline : .large)
                 .toolbar {
                     if brandInBar {
                         ToolbarItem(placement: .topBarLeading) {
+                            // On the band, the reverse art: white pin, orange dot.
                             BarLogo(state: state)
+                                .environment(\.colorScheme, barOnBand ? .dark : scheme)
                         }
                         .sharedBackgroundHidden()
                     }
                 }
+                // White status bar and bar content over the band.
+                .toolbarColorScheme(barOnBand ? .dark : nil, for: .navigationBar)
                 .environment(state)
-                .background { if keepsTitleFont { TitleFontKeeper().frame(width: 0, height: 0) } }
+                .background {
+                    if keepsTitleFont {
+                        TitleKeeperHost(state: state, inPage: inPage, onBand: barOnBand).frame(width: 0, height: 0)
+                    }
+                }
         }
 
         @Environment(\.keepsTitleFont) private var keepsTitleFont
@@ -71,17 +101,43 @@
         @Entry var keepsTitleFont = true
     }
 
+    /// The keeper, told whether the page's own title still shows (only this redraws as the page
+    /// scrolls).
+    private struct TitleKeeperHost: View {
+        var state: RootTitleState
+        var inPage: Bool
+        var onBand: Bool
+
+        var body: some View {
+            TitleFontKeeper(hidesSmallTitle: inPage && state.offset < RootTitleState.pageTitleHeight, onBand: onBand)
+        }
+    }
+
     /// Keeps the large title in Barlow (owner, 2026-10-21: "Look at the schedule font. That was
     /// supposed to be fixed. The map opening should not change it"). The bar's fonts are set app-
     /// wide at launch (`Chrome.install`), but with the Day map open the bar drew "Schedule" in
     /// the system font. This puts the same fonts on the page's own navigation item, which wins
     /// over the bar's, each time the page lays out.
+    /// On a page that draws its own title (Today), it also keeps the bar's small title clear until
+    /// that title scrolls under the bar, and asks for the white status bar over Today's band.
     private struct TitleFontKeeper: UIViewControllerRepresentable {
+        /// The page draws its own large title and it still shows: the bar's small title is clear.
+        var hidesSmallTitle = false
+        /// Over Today's band: the status bar's content is white.
+        var onBand = false
+
         func makeUIViewController(context: Context) -> Controller { Controller() }
 
-        func updateUIViewController(_ controller: Controller, context: Context) { controller.keep() }
+        func updateUIViewController(_ controller: Controller, context: Context) {
+            controller.hidesSmallTitle = hidesSmallTitle
+            controller.onBand = onBand
+            controller.keep()
+        }
 
         final class Controller: UIViewController {
+            var hidesSmallTitle = false
+            var onBand = false
+
             override func viewWillAppear(_ animated: Bool) {
                 super.viewWillAppear(animated)
                 keep()
@@ -92,11 +148,23 @@
                 keep()
             }
 
-            /// The page's item: the controller the navigation controller holds.
-            func keep() {
+            override func viewWillDisappear(_ animated: Bool) {
+                super.viewWillDisappear(animated)
+                // The next screen on the stack has the usual status bar.
+                barStyle(.default)
+            }
+
+            /// The page's controller: the one the navigation controller holds.
+            private var page: UIViewController? {
                 var page: UIViewController? = self
                 while let current = page, !(current.parent is UINavigationController) { page = current.parent }
-                guard let item = page?.navigationItem else { return }
+                return page
+            }
+
+            /// The page's item: the controller the navigation controller holds.
+            func keep() {
+                guard let page else { return }
+                let item = page.navigationItem
                 // Written only when they differ, so a layout doesn't lay the bar out again.
                 if let look = fonted(item.standardAppearance, edge: false) { item.standardAppearance = look }
                 if let look = fonted(item.compactAppearance, edge: false) { item.compactAppearance = look }
@@ -104,22 +172,37 @@
                 if let look = fonted(item.compactScrollEdgeAppearance, edge: true) {
                     item.compactScrollEdgeAppearance = look
                 }
+                // Only while the page is the one on screen (not under a pushed screen).
+                let onTop = page.navigationController?.topViewController === page && page.view.window != nil
+                barStyle(onBand && onTop ? .black : .default)
             }
 
-            /// The item's appearance with our title fonts (the app's, when it has none), or nil
-            /// when it already has them.
+            /// A black bar style asks for the white status bar (the bar's own look is its
+            /// appearance's).
+            private func barStyle(_ style: UIBarStyle) {
+                guard let navigation = page?.navigationController, navigation.navigationBar.barStyle != style else {
+                    return
+                }
+                navigation.navigationBar.barStyle = style
+                navigation.setNeedsStatusBarAppearanceUpdate()
+            }
+
+            /// The item's appearance with our title fonts (the app's, when it has none), and the
+            /// small title clear while the page's own title shows; nil when it already has them.
             private func fonted(_ look: UINavigationBarAppearance?, edge: Bool) -> UINavigationBarAppearance? {
-                guard let look else { return Chrome.appearance(edge: edge) }
                 let large = Chrome.largeTitle[.font] as? UIFont
                 let small = Chrome.smallTitle[.font] as? UIFont
-                if (look.largeTitleTextAttributes[.font] as? UIFont) == large,
-                    (look.titleTextAttributes[.font] as? UIFont) == small
+                if let look, (look.largeTitleTextAttributes[.font] as? UIFont) == large,
+                    (look.titleTextAttributes[.font] as? UIFont) == small,
+                    ((look.titleTextAttributes[.foregroundColor] as? UIColor) == UIColor.clear) == hidesSmallTitle
                 {
                     return nil
                 }
-                let copy = look.copy()
+                let copy = look?.copy() ?? Chrome.appearance(edge: edge)
                 copy.largeTitleTextAttributes = Chrome.largeTitle
-                copy.titleTextAttributes = Chrome.smallTitle
+                var title = Chrome.smallTitle
+                if hidesSmallTitle { title[.foregroundColor] = UIColor.clear }
+                copy.titleTextAttributes = title
                 return copy
             }
         }

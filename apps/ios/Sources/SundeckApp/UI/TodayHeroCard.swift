@@ -7,17 +7,21 @@
 
     /// Today's card for the stop the tech is on (owner, 2026-10-20; docs/plans/today-hero.md),
     /// laid out as docs/design/2026-10-20-today-card.md specifies for every platform: the Live
-    /// Activity brought into the app, in its water blue, from the same rule (core `todayHero`), so
-    /// the Lock Screen and the card always pick the same stop. The top names the moment ("At the
-    /// pool · Stop 2 of 3", core `heroHeadline`); the customer's name opens the job; the address
-    /// is plain text (Directions is the round button). Before leaving and on the way, the Next line is words only and one row
-    /// holds Start (owner, 2026-10-20: "not every tech is going to use every function all the
-    /// time"; "Change 'start job' to 'start'") with Message (the On My Way text when it's the
-    /// tech's to send; no car, owner 2026-10-20), Call and Directions after it. On site the round
-    /// buttons sit on the Next line, then Open Checklist with Mark Complete; a finished stop has
-    /// only its undo. Swipe the card, or tap a segment, to look at another stop; Back to Now
-    /// returns (docs/design/2026-10-20-gestures.md). Owners and admins looking at a tech's day get
-    /// Message (blank), Call and Directions only. Website components/today-hero.tsx. A solid card in the content layer, never glass.
+    /// Activity brought into the app, from the same rule (core `todayHero`), so the Lock Screen
+    /// and the card always pick the same stop. Since 2026-12-13 (docs/design/
+    /// 2026-12-13-today-header.md) it comes in two parts: the top line, the name, the type and the
+    /// figure in white on the page's water-blue band (`TodayBand`), and the rest on a white card
+    /// whose top 44 pt sit over the band. The top names the moment ("At the pool · Stop 2 of 3",
+    /// core `heroHeadline`); the customer's name opens the job; the address is plain text
+    /// (Directions is the round button). Before leaving and on the way, the Next line is words
+    /// only and one row holds Start (owner, 2026-10-20: "not every tech is going to use every
+    /// function all the time"; "Change 'start job' to 'start'") with Message (the On My Way text
+    /// when it's the tech's to send; no car, owner 2026-10-20), Call and Directions after it. On
+    /// site the round buttons sit on the Next line, then Open Checklist with Mark Complete; a
+    /// finished stop has only its undo. Swipe the card, or tap a segment, to look at another stop;
+    /// Back to Now returns (docs/design/2026-10-20-gestures.md). Owners and admins looking at a
+    /// tech's day get Message (blank), Call and Directions only. Website
+    /// components/today-hero.tsx. A solid card in the content layer, never glass.
     struct TodayHeroCard: View {
         var hero: TodayHero
         var day: TodayDay
@@ -30,6 +34,8 @@
         var go: (Int) -> Void = { _ in }
         /// Back to the stop the day is on.
         var backToNow: () -> Void = {}
+        /// The white card's top in Today's page (`TodayBand.space`), where the band ends 44 pt lower.
+        var onCardTop: (CGFloat) -> Void = { _ in }
         @Environment(AppEnvironment.self) private var app
         @Environment(Session.self) private var session
         @Environment(SyncService.self) private var sync
@@ -45,8 +51,13 @@
         /// A text from the phone, addressed to the stop's customer (`StopText`).
         @State private var phoneText: ComposeText?
 
-        /// Secondary text on the card: white at 92% is 4.8:1 on water blue (85% was 4.3:1).
+        /// Secondary text on the band: white at 92% is 4.8:1 on water blue (85% was 4.3:1).
         static let soft = Color.white.opacity(0.92)
+        /// The stop bar's stops still to come: `neutral.200` (`neutral.700` in dark mode).
+        static let track = Color(TokenRole(light: Tokens.Neutral.n200, dark: Tokens.Neutral.n700))
+        /// The white card's corners and inside spacing.
+        static let cardRadius: CGFloat = 22
+        static let cardInsets = EdgeInsets(top: 16, leading: 18, bottom: 16, trailing: 18)
 
         /// The stop on the card (none when the day is done).
         private var job: ScheduleJob? { hero.stopId.flatMap { id in day.route?.jobs.first { $0.id == id } } }
@@ -80,73 +91,17 @@
             let actions = heroActions(
                 hero.moment, mine: day.mine, checklistDone: checklistDone,
                 hasChecklist: job.map { jobHasChecklist($0.type.rawValue) } ?? true)
-            let hasButtons =
-                (actions.primary != nil && target != nil) || (actions.complete && job != nil) || undoJob != nil
-            // Before leaving and on the way, Start leads one row with the round buttons after it
-            // (owner, 2026-10-20: "Place 'Start Job' to the left of the three icons. Just to
-            // condense space"); the Next line is then words only.
-            let startRow = actions.primary == .startJob && target != nil
-            VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 20) {
+                // On the band, in white.
                 top(c)
                     .accessibilitySortPriority(4)
-                // The day's end: how it went (owner, 2026-10-26), where an empty card was.
-                if hero.moment == .dayDone, let wrapUp = day.wrapUp {
-                    Text(wrapUp)
-                        .textRole(.body)
-                        .fontWeight(.medium)
-                        .foregroundStyle(Color.white)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .padding(.top, 12)
-                        .accessibilityLabel(wrapUp)
-                }
-                if let job, hero.moment != .done {
-                    details(job, c).padding(.top, 12)
-                }
-                if startRow {
-                    if let next = c.next {
-                        nextText(next).padding(.top, 12)
-                    }
-                    if let target {
-                        startLine(target, onMyWay: actions.onMyWay)
-                            .padding(.top, 16)
-                            .accessibilitySortPriority(3)
-                    }
-                } else {
-                    if c.next != nil || contact != nil {
-                        nextLine(c).padding(.top, 12)
-                    }
-                    if hasButtons {
-                        buttons(actions)
-                            .padding(.top, 16)
-                            .accessibilitySortPriority(3)
-                    }
-                }
-                if moves?.shown(for: .card) != nil || laterJob != nil {
-                    laterRow
-                        .padding(.top, 12)
-                        .accessibilitySortPriority(2)
-                }
-                progress
-                    .padding(.top, 16)
-                    .accessibilitySortPriority(0)
+                whiteCard(c, actions: actions)
             }
-            .padding(width < 375 ? 16 : 20)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.water, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
             } action: {
                 width = $0
-            }
-            .overlay {
-                // The stop just completed: its check, for a moment (none with Reduce Motion).
-                if flashing {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 64, weight: .semibold))
-                        .foregroundStyle(Color.white)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        .accessibilityHidden(true)
-                }
             }
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.3), value: hero.moment)
             .animation(reduceMotion ? nil : .spring(duration: 0.3), value: flashing)
@@ -156,6 +111,83 @@
                 OnMyWaySheet(job: job, day: day, leg: day.leg(job))
             }
             .composeTextSheet($phoneText)
+        }
+
+        /// The white card: the details, a hairline, the Next line and the buttons, Do Later, and
+        /// the stop bar, 12 apart.
+        private func whiteCard(_ c: LiveStopContent, actions: HeroActions) -> some View {
+            let hasButtons =
+                (actions.primary != nil && target != nil) || (actions.complete && job != nil) || undoJob != nil
+            // Before leaving and on the way, Start leads one row with the round buttons after it
+            // (owner, 2026-10-20: "Place 'Start Job' to the left of the three icons. Just to
+            // condense space"); the Next line is then words only.
+            let startRow = actions.primary == .startJob && target != nil
+            let detailed = job != nil && hero.moment != .done
+            let nextShown = startRow ? c.next != nil || target != nil : c.next != nil || contact != nil
+            return VStack(alignment: .leading, spacing: 12) {
+                // The day's end: how it went (owner, 2026-10-26), where an empty card was.
+                if hero.moment == .dayDone, let wrapUp = day.wrapUp {
+                    Text(wrapUp)
+                        .textRole(.body)
+                        .fontWeight(.medium)
+                        .foregroundStyle(Color.text)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(wrapUp)
+                }
+                if let job, detailed {
+                    details(job, c)
+                }
+                if detailed && nextShown {
+                    Rectangle().fill(Color.separator).frame(height: 0.5).accessibilityHidden(true)
+                }
+                if startRow {
+                    if let next = c.next {
+                        nextText(next)
+                    }
+                    if let target {
+                        startLine(target, onMyWay: actions.onMyWay)
+                            .padding(.top, 4)
+                            .accessibilitySortPriority(3)
+                    }
+                } else {
+                    if c.next != nil || contact != nil {
+                        nextLine(c)
+                    }
+                    if hasButtons {
+                        buttons(actions)
+                            .padding(.top, 4)
+                            .accessibilitySortPriority(3)
+                    }
+                }
+                if moves?.shown(for: .card) != nil || laterJob != nil {
+                    laterRow
+                        .accessibilitySortPriority(2)
+                }
+                progress
+                    .padding(.top, 4)
+                    .accessibilitySortPriority(0)
+            }
+            .card(Self.cardInsets, radius: Self.cardRadius)
+            .overlay {
+                // The stop just completed: its check over the card, for a moment (none with
+                // Reduce Motion).
+                if flashing {
+                    ZStack {
+                        RoundedRectangle(cornerRadius: Self.cardRadius, style: .continuous)
+                            .fill(Color.surface.opacity(0.85))
+                        Image(systemName: "checkmark.circle.fill")
+                            .font(.system(size: 64, weight: .semibold))
+                            .foregroundStyle(Color.link)
+                    }
+                    .transition(.scale(scale: 0.6).combined(with: .opacity))
+                    .accessibilityHidden(true)
+                }
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.frame(in: .named(TodayBand.space)).minY
+            } action: {
+                onCardTop($0)
+            }
         }
 
         /// Do Later on the card's stop, Up next and On the way (docs/plans/today-reorder.md): the
@@ -174,7 +206,7 @@
                 HStack(spacing: 8) {
                     Text(undo.text)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.text)
                         .fixedSize(horizontal: false, vertical: true)
                     Button(TodayReorderText.undo) { moves.undoMove(undo) }
                         .buttonStyle(HeroButtonStyle(filled: false))
@@ -212,8 +244,10 @@
                     Button {
                         openRoute(.job(job.id))
                     } label: {
+                        // One line of title case, the whole name, 30 pt Bold (owner, 2026-12-13:
+                        // the split, capitals ExtraBold name "feels a little superhero like").
                         Text(job.customerName)
-                            .font(LiveStopStyle.display(28, .extraBold))
+                            .font(LiveStopStyle.display(30, .bold))
                             .foregroundStyle(Color.white)
                             .lineLimit(2)
                             .multilineTextAlignment(.leading)
@@ -292,7 +326,8 @@
             .fixedSize()
         }
 
-        /// "0 of 8" over "Checklist": 22 pt semibold, tabular, rolling to its new value.
+        /// "0 of 8" over "Checklist": Barlow Semi Condensed Bold 28 pt, tabular, rolling to its new
+        /// value, over its 13 pt label.
         private func figure(_ c: LiveStopContent, alignment: HorizontalAlignment) -> some View {
             VStack(alignment: alignment, spacing: 4) {
                 if c.figure == "✓" {
@@ -301,7 +336,7 @@
                         .foregroundStyle(Color.white)
                 } else {
                     Text(c.figure)
-                        .font(.system(size: 22, weight: .semibold, design: .default))
+                        .font(LiveStopStyle.display(28, .bold))
                         .monospacedDigit()
                         .foregroundStyle(Color.white)
                         .lineLimit(1)
@@ -330,10 +365,9 @@
                     // "Don't waste space with text").
                     let missing = day.routing && job.mapMissing
                     detail("mappin.and.ellipse") {
-                        (Text(job.address) + (missing ? NotOnMapTag.text(color: .white) : Text("")))
+                        (Text(job.address) + (missing ? NotOnMapTag.text() : Text("")))
                             .textRole(.body)
-                            .fontWeight(.medium)
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(Color.text)
                             .multilineTextAlignment(.leading)
                     }
                     .accessibilityElement(children: .ignore)
@@ -343,7 +377,7 @@
                 // Already in the card's sentence for VoiceOver.
                 if let access = c.access {
                     detail("key.fill") {
-                        Text(access).font(.subheadline).foregroundStyle(Color.white)
+                        Text(access).textRole(.secondary).foregroundStyle(Color.textMuted)
                     }
                     .accessibilityHidden(true)
                 }
@@ -354,7 +388,7 @@
                     HStack(alignment: .center, spacing: 8) {
                         // The first cleaning's icon sits in the symbol column.
                         CleaningIcon(kind: first.kind, size: 18)
-                            .foregroundStyle(Color.white)
+                            .foregroundStyle(first.overdue ? Color.fail : Color.textMuted)
                             .frame(width: 20)
                         FlowRow(spacing: 12) {
                             ForEach(Array(c.cleanings.enumerated()), id: \.offset) { index, badge in
@@ -367,7 +401,7 @@
                 // customer notes there"), two lines at most; the job has the rest.
                 if let notes = job.notes {
                     detail("note.text") {
-                        Text(notes).font(.subheadline).foregroundStyle(Color.white).lineLimit(2)
+                        Text(notes).textRole(.secondary).foregroundStyle(Color.textMuted).lineLimit(2)
                     }
                     .accessibilityElement(children: .combine)
                     .accessibilityLabel("Notes: \(notes)")
@@ -377,8 +411,8 @@
         }
 
         /// One cleaning: its icon (the first one's sits in the symbol column) and a few words,
-        /// 15 pt medium white; overdue is a white pill with water-blue text, so it stands out
-        /// without a new color. VoiceOver reads it in full ("Clean filter due in 3 days").
+        /// 15 pt medium; overdue in `status.fail`, semibold. VoiceOver reads it in full ("Clean
+        /// filter due in 3 days").
         private struct HeroCleaningBadge: View {
             var badge: CleaningBadge
             var icon: Bool
@@ -389,14 +423,8 @@
                     Text(badge.label)
                         .font(.subheadline.weight(badge.overdue ? .semibold : .medium))
                         .lineLimit(1)
-                        .padding(.horizontal, badge.overdue ? 8 : 0)
-                        .padding(.vertical, badge.overdue ? 2 : 0)
-                        .foregroundStyle(badge.overdue ? Color.water : Color.white)
-                        .background {
-                            if badge.overdue { Capsule().fill(Color.white) }
-                        }
                 }
-                .foregroundStyle(Color.white)
+                .foregroundStyle(badge.overdue ? Color.fail : Color.text)
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(badge.spoken)
             }
@@ -406,15 +434,15 @@
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: symbol)
                     .font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.textMuted)
                     .frame(width: 20)
                     .accessibilityHidden(true)
                 text()
             }
         }
 
-        /// "Next: Wayne Gretzky at 9:15 AM", then On My Way, Message, Call and Directions, 44 pt circles
-        /// right-aligned (alone at the right when there's no next stop).
+        /// "Then: Wayne Gretzky", then Message, Call and Directions, 44 pt circles right-aligned
+        /// (alone at the right when there's no next stop).
         private func nextLine(_ c: LiveStopContent) -> some View {
             HStack(alignment: .center, spacing: 12) {
                 if let next = c.next {
@@ -430,11 +458,17 @@
         }
 
         private func nextText(_ next: String) -> some View {
-            Text(next)
-                .font(.subheadline)
-                .foregroundStyle(Self.soft)
+            nextWords(next)
+                .textRole(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilitySortPriority(2)
+        }
+
+        /// "Then: " muted, the name in the body color.
+        private func nextWords(_ next: String) -> Text {
+            guard let colon = next.range(of: ": ") else { return Text(next).foregroundStyle(Color.textMuted) }
+            return Text(next[..<colon.upperBound]).foregroundStyle(Color.textMuted)
+                + Text(next[colon.upperBound...]).foregroundStyle(Color.text)
         }
 
         /// Start, taking the rest of the row (110 pt at least), then the round buttons. When
@@ -442,7 +476,7 @@
         /// its own row and the round buttons sit under it, right-aligned.
         private func startLine(_ target: ScheduleJob, onMyWay: Bool) -> some View {
             let rounds = contact.map { roundCount($0, onMyWay: onMyWay) } ?? 0
-            let inner = width - 2 * (width < 375 ? 16 : 20)
+            let inner = width - Self.cardInsets.leading - Self.cardInsets.trailing
             let needed: CGFloat = 110 + (rounds > 0 ? 10 + CGFloat(rounds) * minTarget + CGFloat(rounds - 1) * 8 : 0)
             let fits = typeSize < .accessibility1 && needed <= inner
             let layout =
@@ -460,7 +494,7 @@
                 if let startError {
                     Text(startError)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.fail)
                 }
             }
         }
@@ -531,8 +565,8 @@
             StopText.open(route, openRoute: openRoute, openURL: openURL) { phoneText = $0 }
         }
 
-        /// One row, equal widths, 50 pt capsules: style, not size, marks the main action (white
-        /// with water-blue text); Mark Complete beside it is white at 18%. One button fills the row.
+        /// One row, equal widths, 50 pt capsules: style, not size, marks the main action (filled
+        /// blue with white text); Mark Complete beside it is tinted. One button fills the row.
         /// With the checklist all done, Mark Complete is the filled one, full width, under
         /// "Everything's checked. Mark it complete." (owner, 2026-10-22), and scales in once.
         private func buttons(_ actions: HeroActions) -> some View {
@@ -540,7 +574,7 @@
                 if actions.ready, let job, !job.doneOn(day.ctx.today) {
                     Text(completeReadyLine)
                         .font(.role(.secondary).weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.text)
                         .fixedSize(horizontal: false, vertical: true)
                         .padding(.bottom, 4)
                 }
@@ -557,7 +591,7 @@
                 if let startError {
                     Text(startError)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.white)
+                        .foregroundStyle(Color.fail)
                 }
             }
         }
@@ -588,21 +622,26 @@
             }
         }
 
-        /// One segment per stop, 4 pt tall and 4 apart: done white, this one white at 70%, still
-        /// to come white at 28%. Each is a button to its stop, with a 44 pt tall tap area (the bar
-        /// keeps its 4 pt look).
+        /// One segment per stop, 4 pt tall and 4 apart: done `status.pass`, the stop the day is on
+        /// water blue, the rest `neutral.200`; while the card shows another stop, that one is
+        /// outlined. Each is a button to its stop, with a 44 pt tall tap area (the bar keeps its
+        /// 4 pt look).
         private var progress: some View {
-            HStack(spacing: 4) {
+            let ids = day.heroStops.map(\.id)
+            let dayAt = hero.currentId.flatMap { ids.firstIndex(of: $0) }
+            let shownAt = hero.stopId.flatMap { ids.firstIndex(of: $0) }
+            return HStack(spacing: 4) {
                 ForEach(Array(hero.segments.enumerated()), id: \.offset) { index, segment in
+                    let outlined = hero.browsing && index == shownAt
                     Button {
                         go(index)
                     } label: {
                         Capsule()
-                            .fill(
-                                segment == .done
-                                    ? Color.white : segment == .current ? Color.white.opacity(0.7) : LiveStopStyle.track
-                            )
+                            .fill(segmentColor(segment, at: index, dayAt: dayAt, outlined: outlined))
                             .frame(height: 4)
+                            .overlay {
+                                if outlined { Capsule().stroke(Color.link, lineWidth: 1.5).padding(-2.5) }
+                            }
                             .frame(maxWidth: .infinity, minHeight: minTarget)
                             .contentShape(Rectangle())
                     }
@@ -614,11 +653,21 @@
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(heroSegmentsSpoken(doneCount: hero.doneCount, stops: hero.stops))
         }
+
+        /// A segment's fill: the stop shown while browsing is the card's (done when its moment is),
+        /// and the stop the day is on stays water blue.
+        private func segmentColor(_ segment: HeroSegment, at index: Int, dayAt: Int?, outlined: Bool) -> Color {
+            if outlined { return hero.moment == .done ? Color.pass : Self.track }
+            if segment == .done { return Color.pass }
+            let dayStop = hero.browsing ? index == dayAt : segment == .current
+            if dayStop { return Color.water }
+            return Self.track
+        }
     }
 
-    /// The card's buttons, filling their share of the row: filled, white with water-blue text
-    /// (the main one); otherwise white at 18% behind white text. 50 pt capsules that press in to
-    /// 0.96 and 85% (none with Reduce Motion).
+    /// The card's buttons, filling their share of the row: filled blue with white text (the main
+    /// one); otherwise tinted (primary at 12%, 24% pressed) with primary text. 50 pt capsules that
+    /// press in to 0.96 and 85% (none with Reduce Motion).
     struct HeroButtonStyle: ButtonStyle {
         var filled: Bool
         @Environment(\.isEnabled) private var isEnabled
@@ -630,11 +679,14 @@
                 .lineLimit(2)
                 .minimumScaleFactor(0.85)
                 .multilineTextAlignment(.center)
-                .foregroundStyle(filled ? Color.water : Color.white)
+                .foregroundStyle(filled ? Color.onPrimary : Color.link)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 6)
                 .frame(maxWidth: .infinity, minHeight: 50)
-                .background(Capsule().fill(filled ? Color.white : Color.white.opacity(0.18)))
+                .background(
+                    Capsule().fill(
+                        filled ? Color.brandPrimary : configuration.isPressed ? Color.tintedPressed : Color.tinted)
+                )
                 .contentShape(Capsule())
                 .opacity(configuration.isPressed ? 0.85 : 1)
                 .scaleEffect(configuration.isPressed && !Motion.reduced ? 0.96 : 1)
@@ -644,7 +696,8 @@
         }
     }
 
-    /// A round contact action on the card: 44 pt, white at 18% behind a white 20 pt symbol.
+    /// A round contact action on the card: 44 pt, tinted (primary at 12%) behind a primary-blue
+    /// 20 pt symbol.
     struct HeroRoundButton: View {
         var systemImage: String
         var label: String
@@ -654,9 +707,9 @@
             Button(action: action) {
                 Image(systemName: systemImage)
                     .font(.system(size: 20, weight: .semibold))
-                    .foregroundStyle(Color.white)
+                    .foregroundStyle(Color.link)
                     .frame(width: minTarget, height: minTarget)
-                    .background(Circle().fill(Color.white.opacity(0.18)))
+                    .background(Circle().fill(Color.tinted))
                     .contentShape(Circle())
             }
             .buttonStyle(.plain)
@@ -665,7 +718,7 @@
     }
 
     /// Today's done stops folded into one row, "3 done", that opens to show them (owner,
-    /// 2026-10-20): the first row of the day's block, the check in the stop number's column.
+    /// 2026-10-20): a card of its own above the stops, the check in the stop number's column.
     /// Website today/page.tsx `today-done`.
     struct TodayDoneRow: View {
         var count: Int
@@ -743,6 +796,8 @@
         var flash: String?
         /// Do Later and its Undo on the card (docs/plans/today-reorder.md).
         var moves: StopMoves? = nil
+        /// The white card's top in Today's page, for the band behind it.
+        var onCardTop: (CGFloat) -> Void = { _ in }
         @Environment(\.accessibilityReduceMotion) private var reduceMotion
         /// The stop drawn now: follows `flash ?? viewing` after the slide.
         @State private var shown: String?
@@ -762,7 +817,7 @@
                 let at = hero.stopId.flatMap { ids.firstIndex(of: $0) }
                 TodayHeroCard(
                     hero: hero, day: day, moves: moves, flashing: flash != nil,
-                    go: { pick($0) }, backToNow: { viewing = nil }
+                    go: { pick($0) }, backToNow: { viewing = nil }, onCardTop: onCardTop
                 )
                 .disabled(swiping)
                 .environment(\.heroSwiping, swiping)
