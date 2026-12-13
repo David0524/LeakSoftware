@@ -82,6 +82,13 @@
                         }
                         .sharedBackgroundHidden()
                     }
+                    if inPage {
+                        // Centered, as the large title's small title is on the other tabs; shown
+                        // once the page's own title has scrolled under the bar.
+                        ToolbarItem(placement: .principal) {
+                            PageSmallTitle(title: title, state: state)
+                        }
+                    }
                 }
                 // White status bar and bar content over the band.
                 .toolbarColorScheme(barOnBand ? .dark : nil, for: .navigationBar)
@@ -94,6 +101,23 @@
         }
 
         @Environment(\.keepsTitleFont) private var keepsTitleFont
+    }
+
+    /// The bar's small title for a page that draws its own large title (Today): the bar's title
+    /// font and color, clear until the page's title has scrolled under the bar.
+    private struct PageSmallTitle: View {
+        var title: String
+        var state: RootTitleState
+
+        var body: some View {
+            Text(title)
+                .font(Font((Chrome.smallTitle[.font] as? UIFont) ?? .preferredFont(forTextStyle: .headline)))
+                .foregroundStyle(Color(uiColor: (Chrome.smallTitle[.foregroundColor] as? UIColor) ?? .label))
+                .lineLimit(1)
+                .opacity(state.offset < RootTitleState.pageTitleHeight ? 0 : 1)
+                .animation(.easeOut(duration: 0.15), value: state.offset < RootTitleState.pageTitleHeight)
+                .accessibilityHidden(state.offset < RootTitleState.pageTitleHeight)
+        }
     }
 
     extension EnvironmentValues {

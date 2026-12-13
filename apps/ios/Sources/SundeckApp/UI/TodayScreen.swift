@@ -348,7 +348,7 @@
                     }
                     .fontWeight(reordering ? .semibold : .regular)
                     // White over the band.
-                    .tint(barOnBand ? Color.white : nil)
+                    .tint(barOnBand ? Color.white : Color.link)
                     .accessibilityHint(reordering ? "Ends reordering" : "Drag stops to change their order")
                 }
             }
