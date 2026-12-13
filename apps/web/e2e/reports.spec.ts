@@ -12,7 +12,15 @@ test.describe.configure({ mode: "serial" });
 async function openSampleJob(page: Page, customer = "Sam Sample", signedIn = false) {
   if (!signedIn) await signIn(page, OWNER);
   await page.goto(`/jobs?status=all&q=${encodeURIComponent(customer)}`);
-  await page.getByRole("row").filter({ hasText: customer }).getByRole("link").first().click();
+  // The leak detection, not a later repair for the same customer (the list opens latest date
+  // first, owner 2026-12-13).
+  await page
+    .getByRole("row")
+    .filter({ hasText: customer })
+    .filter({ hasText: /Leak detection/i })
+    .getByRole("link")
+    .first()
+    .click();
   // One tab at a time on every screen (owner, 2026-10-22): the job opens on Details.
   await expect(page.getByRole("tablist", { name: "Job sections" })).toBeVisible();
 }

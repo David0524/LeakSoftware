@@ -557,8 +557,12 @@ test("on a phone: a tab bar moves between sections and nothing scrolls sideways"
   await page.getByRole("link", { name: "Settings", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Settings" })).toBeVisible();
   await tabs.getByRole("link", { name: "Jobs" }).click();
+  await expect(tabs.getByRole("link", { name: "Jobs" })).toHaveAttribute("aria-current", "page");
 
-  // Jobs are rows of a grouped list on a phone; one opens its job.
+  // Jobs are rows of a grouped list on a phone; one opens its job. Found by name: the list
+  // opens latest date first (owner, 2026-12-13), so the shared database's future visits come
+  // before it.
+  await page.goto(`/jobs?q=${encodeURIComponent("Sam Sample")}`);
   await page
     .getByRole("link", { name: /Sam Sample/ })
     .first()
