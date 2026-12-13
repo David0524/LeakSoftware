@@ -1,7 +1,7 @@
 import { Text, View } from "react-native";
 import Svg, { Circle, Path } from "react-native-svg";
 import type { Weather, WeatherKind } from "@leakbook/core";
-import { color, face, MAX_TEXT_SCALE, type } from "../../ui/theme";
+import { color, face, MAX_TEXT_SCALE, tint, type } from "../../ui/theme";
 
 // The weather beside Today's date (spec 5.1): the website's icons (components/weather-badge.tsx),
 // the temperature now, the conditions, and today's high.
@@ -65,7 +65,15 @@ function Icon({ kind, day }: { kind: WeatherKind; day: boolean }) {
   }
 }
 
-export function WeatherBadge({ weather: w }: { weather: Weather }) {
+/** `onBand`: on Today's water-blue band, white (the high at 92%). */
+export function WeatherBadge({
+  weather: w,
+  onBand = false,
+}: {
+  weather: Weather;
+  onBand?: boolean;
+}) {
+  const ink = onBand ? color.paper : color.text;
   const label = `${w.tempF}°F, ${w.conditions}${w.highF != null ? `, high ${w.highF}°` : ""}`;
   return (
     <View
@@ -79,7 +87,7 @@ export function WeatherBadge({ weather: w }: { weather: Weather }) {
         height={24}
         viewBox="0 0 24 24"
         fill="none"
-        stroke={color.text}
+        stroke={ink}
         strokeWidth={1.8}
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -87,14 +95,17 @@ export function WeatherBadge({ weather: w }: { weather: Weather }) {
         <Icon kind={w.kind} day={w.isDaytime} />
       </Svg>
       <Text
-        style={[type.body, { color: color.text, flexShrink: 1 }]}
+        style={[type.body, { color: ink, flexShrink: 1 }]}
         maxFontSizeMultiplier={MAX_TEXT_SCALE}
         numberOfLines={1}
       >
         {/* One line: the icon says the conditions; TalkBack hears them (owner, 2026-10-21). */}
         <Text style={face.semiBold}>{w.tempF}°</Text>
         {w.highF != null ? (
-          <Text style={{ color: color.textMuted }}> · High {w.highF}°</Text>
+          <Text style={{ color: onBand ? tint(color.paper, 0.92) : color.textMuted }}>
+            {" "}
+            · High {w.highF}°
+          </Text>
         ) : null}
       </Text>
     </View>

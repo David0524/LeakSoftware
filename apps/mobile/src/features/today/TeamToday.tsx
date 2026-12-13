@@ -1,6 +1,6 @@
 import { useFocusEffect } from "expo-router";
 import { useCallback, useMemo } from "react";
-import { AppState } from "react-native";
+import { AppState, Pressable, StyleSheet, Text, View } from "react-native";
 import {
   daySummary,
   formatTime,
@@ -21,6 +21,11 @@ import { inRouteOrderViews, type JobView } from "../../data/jobs";
 import { shopLocation, useMemberStarts } from "../../data/memberStarts";
 import { useDriveTimes } from "../../data/schedule";
 import { getServices } from "../../lib/services";
+import { haptics } from "../../ui/haptics";
+import { useMenu } from "../../ui/Select";
+import { TechDot } from "../../ui/TechDot";
+import { WebIcon } from "../../ui/WebIcon";
+import { color, face, MAX_TEXT_SCALE, minTap, shape, space, tint } from "../../ui/theme";
 
 /** How often the owner's Today brings teammates' changes down while it's showing. */
 export const TEAM_SYNC_MS = 15_000;
@@ -136,3 +141,92 @@ export function useTeamSync(enabled: boolean) {
     }, [enabled]),
   );
 }
+
+/**
+ * Whose Day without its own row (docs/design/2026-12-13-today-header.md section 3): one pill at
+ * the trailing edge of Today's title row, the shown tech's dot, "Me" or their name, and a down
+ * chevron. A 36 pt capsule in a 44 pt tap area, at most 176 wide (the name truncates): white at
+ * 18% with white text on the water-blue band, the tinted fill with body text on the gray page.
+ * It opens the techs in the Schedule's order, the names only, the shown one checked.
+ */
+export function WhoseDayPill({
+  people,
+  value,
+  onChange,
+  onBand,
+}: {
+  people: TeamPerson[];
+  value: string;
+  onChange: (id: string) => void;
+  onBand: boolean;
+}) {
+  const menu = useMenu();
+  const shown = people.find((p) => p.value === value) ?? people[0];
+  const ink = onBand ? color.paper : color.text;
+  return (
+    <>
+      <Pressable
+        testID="whose-day"
+        accessibilityRole="button"
+        accessibilityLabel={`Whose day: ${shown?.label ?? "Me"}`}
+        accessibilityHint="Shows another tech's day"
+        onPress={() => {
+          haptics.selection();
+          menu.open({
+            title: "Whose Day",
+            items: people.map((p) => ({
+              label: p.label,
+              checked: p.value === value,
+              onPress: () => {
+                if (p.value === value) return;
+                haptics.selection();
+                onChange(p.value);
+              },
+            })),
+          });
+        }}
+        style={styles.pillTap}
+      >
+        {({ pressed }) => (
+          <View
+            style={[
+              styles.pill,
+              {
+                backgroundColor: onBand
+                  ? tint(color.paper, pressed ? 0.28 : 0.18)
+                  : pressed
+                    ? color.tintedPressed
+                    : color.tinted,
+              },
+            ]}
+          >
+            <TechDot tech={shown?.dot} ring={onBand ? color.paper : undefined} />
+            <Text
+              style={[styles.pillText, { color: ink }]}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+              numberOfLines={1}
+            >
+              {shown?.label ?? "Me"}
+            </Text>
+            <WebIcon name="chevronDown" size={16} color={ink} strokeWidth={2.4} />
+          </View>
+        )}
+      </Pressable>
+      {menu.element}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  pillTap: { minHeight: minTap, justifyContent: "center", flexShrink: 0, maxWidth: 176 },
+  pill: {
+    minHeight: 36,
+    borderRadius: shape.pill,
+    paddingLeft: space["3"],
+    paddingRight: 10,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  pillText: { ...face.semiBold, fontSize: 15, flexShrink: 1 },
+});

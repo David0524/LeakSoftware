@@ -110,7 +110,7 @@ export function TodayComplete({
   trigger,
   pressNonce,
   onPressHandled,
-  onWater = false,
+  onCard = false,
   filled = false,
   inRow = false,
 }: {
@@ -124,9 +124,9 @@ export function TodayComplete({
   done: boolean;
   /** Changes when the current-stop notification's Mark Complete asks for this stop. */
   trigger?: number;
-  /** Beside the main button on Today's water-blue card (owner, 2026-10-20). */
-  onWater?: boolean;
-  /** The last thing left on the card: the filled white button (owner, 2026-10-22). */
+  /** Beside the main button on Today's card: tinted (docs/design/2026-12-13-today-header.md). */
+  onCard?: boolean;
+  /** The last thing left on the card: filled blue (owner, 2026-10-22). */
   filled?: boolean;
   /**
    * On a stop's row: "Complete" and tighter pills, so Complete, Do Later and the contact buttons
@@ -190,7 +190,7 @@ export function TodayComplete({
     <View style={{ gap: space["1"] }}>
       <Button
         title={shown}
-        kind={onWater ? (filled ? "onWater" : "onWaterTinted") : done ? "secondary" : "primary"}
+        kind={onCard ? (filled ? "card" : "cardTinted") : done ? "secondary" : "primary"}
         accessibilityLabel={`${label} for ${customer}`}
         onPress={press}
         style={inRow ? ROW_PILL : undefined}
@@ -198,20 +198,14 @@ export function TodayComplete({
       {asked && blocker && !done ? (
         <Text
           accessibilityRole="alert"
-          style={[
-            type.secondary,
-            onWater ? [face.semiBold, { color: color.paper }] : { color: color.fail },
-          ]}
+          style={[type.secondary, { color: color.fail }]}
           maxFontSizeMultiplier={MAX_TEXT_SCALE}
         >
           {blocker}{" "}
           <Text
             accessibilityRole="link"
             onPress={() => router.push(`/jobs/${job.id}`)}
-            style={[
-              face.semiBold,
-              { color: onWater ? color.paper : color.link, textDecorationLine: "underline" },
-            ]}
+            style={[face.semiBold, { color: color.link, textDecorationLine: "underline" }]}
           >
             Open Job
           </Text>

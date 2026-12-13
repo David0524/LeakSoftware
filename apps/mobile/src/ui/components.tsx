@@ -66,6 +66,8 @@ import {
 import {
   BAR_HEIGHT,
   barState,
+  BarOnBand,
+  setBarBand,
   setBarLogo,
   setBarRight,
   setLargeTitle,
@@ -198,6 +200,15 @@ export interface ScreenChrome {
   headerRight?: () => ReactNode;
   /** Extra room at the top for something pinned under the bar (the sync bar). */
   topInset?: number;
+  /** At the large title's trailing edge, on its row (Today's Whose Day). */
+  titleTrailing?: ReactNode;
+  /**
+   * A water-blue band from the top of the screen, behind the bar and the title, this many
+   * points down the page; it scrolls away with it (Today, docs/design/2026-12-13-today-header.md).
+   * The title is white on it, and the drawn bar's content (Android) too while the page is at
+   * the top.
+   */
+  band?: number | null;
 }
 
 /**
@@ -211,6 +222,8 @@ export function useScreenChrome({
   headerActions,
   headerRight,
   topInset = 0,
+  titleTrailing,
+  band = null,
 }: ScreenChrome) {
   const route = useRoute();
   const insets = useSafeAreaInsets();
@@ -233,6 +246,10 @@ export function useScreenChrome({
   useEffect(() => {
     setBarLogo(route.key, root);
   }, [route.key, root]);
+  const onBand = band != null && band > 0;
+  useEffect(() => {
+    setBarBand(route.key, onBand);
+  }, [route.key, onBand]);
 
   // iPhone, a tab's root: the native bar keeps its logo and buttons but shows no large title
   // (the page draws it under the bar); its small title fades in as on Android.
@@ -278,9 +295,28 @@ export function useScreenChrome({
   const header = (
     <>
       {hasOptions ? <Stack.Screen options={options} /> : null}
+      {onBand ? (
+        // First in the page, so the title and everything after it draw over it. It reaches up
+        // past the top, so pulling to refresh shows blue too.
+        <View
+          pointerEvents="none"
+          style={[styles.band, { height: band! + BAND_OVERSCROLL, backgroundColor: color.water }]}
+        />
+      ) : null}
       {ownTitle || subtitle || headerActions ? (
         <View style={styles.titleBlock}>
-          {ownTitle ? <LargeTitle title={title!} /> : null}
+          {ownTitle ? (
+            titleTrailing ? (
+              <View style={styles.titleRow}>
+                <View style={styles.titleText}>
+                  <LargeTitle title={title!} onBand={onBand} />
+                </View>
+                {titleTrailing}
+              </View>
+            ) : (
+              <LargeTitle title={title!} onBand={onBand} />
+            )
+          ) : null}
           {subtitle ? typeof subtitle === "string" ? <T muted>{subtitle}</T> : subtitle : null}
           {headerActions ? <View style={styles.headerActions}>{headerActions}</View> : null}
         </View>
@@ -316,9 +352,16 @@ export function useScreenChrome({
   };
 }
 
+/** How far the band reaches above the page's top (pull to refresh, iPhone's bounce). */
+const BAND_OVERSCROLL = 600;
+
 /** The large title drawn in the page (spec 3.1), on its own full-width row under the bar. */
-function LargeTitle({ title }: { title: string }) {
-  return <T variant="largeTitle">{title}</T>;
+function LargeTitle({ title, onBand = false }: { title: string; onBand?: boolean }) {
+  return (
+    <T variant="largeTitle" style={onBand ? { color: color.paper } : undefined}>
+      {title}
+    </T>
+  );
 }
 
 export function Screen({
@@ -589,10 +632,11 @@ export function Empty({ children }: { children: ReactNode }) {
 // ---------------------------------------------------------------------------
 
 /**
- * `onWater` and `onWaterTinted` sit on Today's water-blue card (owner, 2026-10-20): the main
- * button white with water-blue text, the others white at 18% with white text.
+ * `card` and `cardTinted` are Today's card buttons (docs/design/2026-12-13-today-header.md): 50 pt
+ * capsules that fill their share of the row, the moment's main button filled blue with white
+ * text, the others tinted (primary at 12%, primary text).
  */
-type ButtonKind = "primary" | "secondary" | "quiet" | "danger" | "onWater" | "onWaterTinted";
+type ButtonKind = "primary" | "secondary" | "quiet" | "danger" | "card" | "cardTinted";
 
 function buttonColors(kind: ButtonKind, pressed: boolean) {
   switch (kind) {
@@ -604,10 +648,10 @@ function buttonColors(kind: ButtonKind, pressed: boolean) {
       return { bg: pressed ? color.dangerPressed : color.dangerTint, fg: color.fail, dim: false };
     case "quiet":
       return { bg: pressed ? color.iconTint : "transparent", fg: color.link, dim: false };
-    case "onWater":
-      return { bg: color.paper, fg: color.water, dim: false };
-    case "onWaterTinted":
-      return { bg: tint(color.paper, 0.18), fg: color.paper, dim: false };
+    case "card":
+      return { bg: color.primary, fg: color.onPrimary, dim: false };
+    case "cardTinted":
+      return { bg: pressed ? color.tintedPressed : color.tinted, fg: color.link, dim: false };
   }
 }
 
@@ -687,7 +731,7 @@ export function Button({
   const press = useTapOnce(onPress, repeatable);
   // Today's card buttons are 50 pt capsules that fill their share of the row and press in
   // (0.96 and 85%; no scale with Reduce Motion), as docs/design/2026-10-20-today-card.md.
-  const card = kind === "onWater" || kind === "onWaterTinted";
+  const card = kind === "card" || kind === "cardTinted";
   const reduceMotion = useReduceMotion();
   return (
     <Pressable
@@ -739,13 +783,10 @@ export function RoundButton({
   icon,
   label,
   onPress,
-  onWater = false,
 }: {
   icon: WebIconName;
   label: string;
   onPress: () => void;
-  /** On Today's water-blue card: white at 18% with a white icon. */
-  onWater?: boolean;
 }) {
   return (
     <Pressable
@@ -756,15 +797,11 @@ export function RoundButton({
       style={({ pressed }) => [
         styles.round,
         {
-          backgroundColor: onWater
-            ? tint(color.paper, pressed ? 0.28 : 0.18)
-            : pressed
-              ? color.tintedPressed
-              : color.iconTint,
+          backgroundColor: pressed ? color.tintedPressed : color.iconTint,
         },
       ]}
     >
-      <WebIcon name={icon} size={20} color={onWater ? color.paper : color.link} />
+      <WebIcon name={icon} size={20} color={color.link} />
     </Pressable>
   );
 }
@@ -2122,6 +2159,9 @@ export function HeaderButton({
   strong?: boolean;
   disabled?: boolean;
 }) {
+  // On Today's water-blue band (ui/Bar.tsx): white, pressed white at 18%.
+  const onBand = useContext(BarOnBand);
+  const tone = onBand ? color.paper : color.link;
   return (
     <Pressable
       accessibilityRole="button"
@@ -2133,7 +2173,7 @@ export function HeaderButton({
       style={({ pressed }) => [
         styles.headerButton,
         icon && styles.headerIcon,
-        pressed && icon && { backgroundColor: color.iconTint },
+        pressed && icon && { backgroundColor: onBand ? tint(color.paper, 0.18) : color.iconTint },
         pressed && !icon && { opacity: 0.5 },
         disabled && { opacity: 0.4 },
       ]}
@@ -2142,14 +2182,14 @@ export function HeaderButton({
         <WebIcon
           name={icon === "add" ? "plus" : "compose"}
           size={24}
-          color={color.link}
+          color={tone}
           strokeWidth={2.2}
         />
       ) : icon ? (
-        <Icon name={icon} size={22} color={color.link} weight="medium" />
+        <Icon name={icon} size={22} color={tone} weight="medium" />
       ) : (
         <Text
-          style={[type.body, strong && face.semiBold, { color: color.link }]}
+          style={[type.body, strong && face.semiBold, { color: tone }]}
           maxFontSizeMultiplier={1.6}
         >
           {title}
@@ -2168,6 +2208,9 @@ const styles = StyleSheet.create({
   // Blocks on a screen are 24 apart (spec 2.4).
   stack: { gap: space["5"] },
   titleBlock: { gap: space["1"], marginBottom: -space["2"] },
+  titleRow: { flexDirection: "row", alignItems: "center", gap: space["3"] },
+  titleText: { flex: 1, minWidth: 0 },
+  band: { position: "absolute", left: 0, right: 0, top: -BAND_OVERSCROLL },
   barRight: { flexDirection: "row", alignItems: "center" },
   headerActions: {
     flexDirection: "row",

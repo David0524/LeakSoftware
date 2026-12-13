@@ -19,9 +19,19 @@ export const WORDMARK_FADE = 30;
 /** The pin mark is the lockup's first 100 units (the same art as brand/logo/sundeck-mark.svg). */
 const MARK_WIDTH = 100;
 
-function Art({ height, from, to }: { height: number; from: number; to: number }) {
+function Art({
+  height,
+  from,
+  to,
+  reverse,
+}: {
+  height: number;
+  from: number;
+  to: number;
+  reverse: boolean;
+}) {
   const scheme = useSyncExternalStore(appearance.subscribe, () => appearance.scheme);
-  const layers = scheme === "dark" ? LOGO_DARK : LOGO_LIGHT;
+  const layers = reverse || scheme === "dark" ? LOGO_DARK : LOGO_LIGHT;
   return (
     <Svg
       width={(height * (to - from)) / LOGO_SIZE.height}
@@ -41,8 +51,17 @@ function Art({ height, from, to }: { height: number; from: number; to: number })
  * The bar's logo on a tab's own page, `height` points tall. `y` is the page's scroll: past
  * WORDMARK_FADE only the pin mark shows. The mark sets the layout's width, so the faded
  * wordmark never pushes the small title. Screen readers read it once as "Sundeck Pro".
+ * `reverse`: the reverse art (white pin, orange dot) on Today's water-blue band.
  */
-export function BarLogo({ y, height = 28 }: { y?: Animated.Value; height?: number }) {
+export function BarLogo({
+  y,
+  height = 28,
+  reverse = false,
+}: {
+  y?: Animated.Value;
+  height?: number;
+  reverse?: boolean;
+}) {
   const opacity = y
     ? y.interpolate({ inputRange: [0, WORDMARK_FADE], outputRange: [1, 0], extrapolate: "clamp" })
     : 1;
@@ -57,9 +76,9 @@ export function BarLogo({ y, height = 28 }: { y?: Animated.Value; height?: numbe
       {/* The mark alone sets this box's width, so the wordmark starts where the mark ends
           (left: 100% counts the box's padding on Android, which ran it into the pin). */}
       <View style={styles.mark}>
-        <Art height={height} from={0} to={MARK_WIDTH} />
+        <Art height={height} from={0} to={MARK_WIDTH} reverse={reverse} />
         <Animated.View pointerEvents="none" style={[styles.wordmark, { opacity }]}>
-          <Art height={height} from={MARK_WIDTH} to={LOGO_SIZE.width} />
+          <Art height={height} from={MARK_WIDTH} to={LOGO_SIZE.width} reverse={reverse} />
         </Animated.View>
       </View>
     </View>

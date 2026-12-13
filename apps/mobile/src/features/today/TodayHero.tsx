@@ -9,6 +9,8 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type StyleProp,
+  type TextStyle,
 } from "react-native";
 import { Gesture, GestureDetector } from "react-native-gesture-handler";
 import Reanimated, {
@@ -47,6 +49,7 @@ import { UndoRow } from "../../ui/Undo";
 import { ReadyPop } from "../../ui/ReadyPop";
 import { WebIcon } from "../../ui/WebIcon";
 import {
+  cardShadow,
   color,
   face,
   font,
@@ -64,7 +67,10 @@ const SETTLE = { duration: 350, dampingRatio: 1 } as const;
 /**
  * Today's card for the stop the tech is on (owner, 2026-10-20; docs/plans/today-hero.md), as
  * the website's today-hero.tsx: the Live Activity (here, Android's current-stop notification)
- * brought into the app, in its water blue. The name opens the job, the address is plain text
+ * brought into the app. Since 2026-12-13 (docs/design/2026-12-13-today-header.md) it is two
+ * parts: the top line, name, job type and figure in white on the page's water-blue band, and a
+ * white card under them (its top 44 over the band) with the details, the buttons and the stop
+ * bar. The name opens the job, the address is plain text
  * (Directions is the round button), and the main button is the moment's (Start, or Open Checklist with Mark
  * Complete). Before leaving and while driving, Start shares one row with the round buttons
  * (Message, Call, Directions); on site they sit on the "Next: …" line (owner, 2026-10-20).
@@ -92,6 +98,7 @@ export const TodayHeroCard = memo(function TodayHeroCard({
   onMessage,
   onDirections,
   doLater,
+  onCardTop,
 }: {
   hero: TodayHero;
   /** The stop on the card (the one just done, in the done moment). */
@@ -127,6 +134,11 @@ export const TodayHeroCard = memo(function TodayHeroCard({
     onPress: (job: JobView) => void;
     undo: { text: string; onUndo: () => void } | null;
   };
+  /**
+   * Where the white card's top is, from the top of the hero's parent: the page's water-blue band
+   * ends 44 under it.
+   */
+  onCardTop?: (y: number) => void;
 }) {
   const c = hero.content;
   // The card is about one stop and its buttons are for that stop (gestures spec section 9): a
@@ -151,13 +163,12 @@ export const TodayHeroCard = memo(function TodayHeroCard({
     : "";
   const phone = target?.customer?.phone ?? null;
   const targetName = target?.customer?.name ?? "Customer";
+  // The top lines sit on the page's water-blue band (Screen's `band`), in white.
   const white = color.paper;
   // Secondary text: white at 92% is 4.8:1 on water blue (85% was 4.3:1).
   const soft = tint(white, 0.92);
   const reduceMotion = useReduceMotion();
-  const { width, fontScale } = useWindowDimensions();
-  // 20 of padding, 16 on phones narrower than 375.
-  const pad = width < 375 ? 16 : 20;
+  const { fontScale } = useWindowDimensions();
   // At the largest text sizes the figure moves under the name: the top becomes one column.
   const stacked = fontScale >= 1.6;
   // When the moment changes, the text and figure cross-fade in 0.3 s (none with Reduce Motion).
@@ -300,7 +311,6 @@ export const TodayHeroCard = memo(function TodayHeroCard({
       <>
         {phone ? (
           <RoundButton
-            onWater
             icon="message"
             label={`Text ${targetName}`}
             onPress={() => onMessage(target)}
@@ -308,7 +318,6 @@ export const TodayHeroCard = memo(function TodayHeroCard({
         ) : null}
         {phone ? (
           <RoundButton
-            onWater
             icon="phone"
             label={`Call ${targetName}`}
             onPress={() => void Linking.openURL(`tel:${phone}`)}
@@ -316,7 +325,6 @@ export const TodayHeroCard = memo(function TodayHeroCard({
         ) : null}
         {target.property ? (
           <RoundButton
-            onWater
             icon="directions"
             label={`Directions to ${targetName}`}
             onPress={() => onDirections(target)}
@@ -326,16 +334,30 @@ export const TodayHeroCard = memo(function TodayHeroCard({
     ) : null;
   const startRow = actions.primary === "start_job" && target ? target : null;
 
+  // The progress bar's shown stop, outlined while browsing.
+  const shownAt = shownId ? stopIds.indexOf(shownId) : -1;
+  // Where the white card starts, from the top of the hero (the band ends 44 under it).
+  const [rootY, setRootY] = useState<number | null>(null);
+  const [cardY, setCardY] = useState<number | null>(null);
+  useEffect(() => {
+    if (rootY != null && cardY != null) onCardTop?.(rootY + cardY);
+  }, [rootY, cardY, onCardTop]);
+  // The hairline over the Next line, when there are details above it.
+  const lined = Boolean(details && (address || c.access || c.cleanings.length || notes));
+
   return (
     <GestureDetector gesture={pan}>
       <Reanimated.View
         testID="today-hero"
         {...noSwipe}
-        onLayout={(e) => setCardWidth(e.nativeEvent.layout.width)}
-        style={[styles.card, { backgroundColor: color.water, padding: pad }, cardStyle]}
+        onLayout={(e) => {
+          setCardWidth(e.nativeEvent.layout.width);
+          setRootY(e.nativeEvent.layout.y);
+        }}
+        style={[styles.hero, cardStyle]}
       >
-        {/* One item for TalkBack: the Live Activity's sentence, adjustable to change the stop
-          ("Stop 2 of 3, Derek Jeter"). A double tap opens the job. */}
+        {/* On the band, in white: one item for TalkBack, the Live Activity's sentence, adjustable
+          to change the stop ("Stop 2 of 3, Derek Jeter"). A double tap opens the job. */}
         <Pressable
           accessibilityRole="adjustable"
           accessibilityLabel={`${c.spoken} ${heroSegmentsSpoken(hero)}.`}
@@ -369,6 +391,8 @@ export const TodayHeroCard = memo(function TodayHeroCard({
                 {top}
               </Text>
               {job ? (
+                // The whole name, one line of title case (two at most), 30 pt Barlow Semi
+                // Condensed Bold: just under the 34 pt page title.
                 <Text
                   numberOfLines={2}
                   style={[styles.name, { color: white }]}
@@ -418,7 +442,7 @@ export const TodayHeroCard = memo(function TodayHeroCard({
                   style={[
                     styles.figure,
                     tabular,
-                    { color: white, fontSize: c.figure === "✓" ? 28 : 22 },
+                    { color: white },
                     !stacked && { textAlign: "right" },
                   ]}
                   maxFontSizeMultiplier={MAX_TEXT_SCALE}
@@ -438,268 +462,301 @@ export const TodayHeroCard = memo(function TodayHeroCard({
           </Animated.View>
         </Pressable>
 
-        {hero.moment === "day_done" && wrapUp ? (
-          <Text
-            testID="hero-wrap-up"
-            style={[type.body, face.medium, styles.wrapUp, { color: white }]}
-            maxFontSizeMultiplier={MAX_TEXT_SCALE}
-          >
-            {wrapUp}
-          </Text>
-        ) : null}
+        {/* The white card, its top 44 over the band (`.card`: 22 pt corners, soft shadow, no
+          outline). */}
+        <View
+          testID="today-hero-card"
+          onLayout={(e) => setCardY(e.nativeEvent.layout.y)}
+          style={[styles.card, { backgroundColor: color.surface }, cardShadow()]}
+        >
+          {hero.moment === "day_done" && wrapUp ? (
+            <Text
+              testID="hero-wrap-up"
+              style={[type.body, face.medium, { color: color.text }]}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+            >
+              {wrapUp}
+            </Text>
+          ) : null}
 
-        {details ? (
-          <View style={styles.details}>
-            {address ? (
-              // Plain text, not a link: Directions is the round button (owner, 2026-10-20; team
-              // and week spec section 1). A warning symbol right after it when the map can't
-              // find it.
-              <View
-                accessible
-                accessibilityLabel={`${address}${notOnMap ? `, ${NOT_ON_MAP.title}` : ""}`}
-                style={styles.detail}
-              >
-                <DetailIcon name="pin" lineHeight={type.body.lineHeight} />
-                <View style={[styles.detailText, styles.addressLine]}>
-                  <Text
-                    style={[type.body, face.medium, styles.addressText, { color: white }]}
-                    maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                  >
-                    {address}
-                  </Text>
-                  {notOnMap ? (
-                    <NotOnMapTag size={17} lineHeight={type.body.lineHeight} onWater />
-                  ) : null}
-                </View>
-              </View>
-            ) : null}
-            {c.access ? (
-              <View accessible accessibilityLabel={`Access: ${c.access}`} style={styles.detail}>
-                <DetailIcon name="key" lineHeight={type.secondary.lineHeight} />
-                <Text
-                  style={[type.secondary, styles.detailText, { color: white }]}
-                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
+          {details ? (
+            <View style={styles.details}>
+              {address ? (
+                // Plain text, not a link: Directions is the round button (owner, 2026-10-20; team
+                // and week spec section 1). A warning symbol right after it when the map can't
+                // find it.
+                <View
+                  accessible
+                  accessibilityLabel={`${address}${notOnMap ? `, ${NOT_ON_MAP.title}` : ""}`}
+                  style={styles.detail}
                 >
-                  {c.access}
-                </Text>
-              </View>
-            ) : null}
-            {/* The visit's cleanings (owner, 2026-10-20: "The filter/salt cell cleaning alert
-              needs to be on the new Today tile"), soonest first: each one's icon and how soon,
-              an overdue one as a white pill. Each is read aloud with its name. */}
-            {c.cleanings.length ? (
-              <View testID="hero-cleanings" style={styles.cleanings}>
-                {c.cleanings.map((b, i) => (
-                  <View
-                    key={`${b.kind}-${i}`}
-                    accessible
-                    accessibilityLabel={b.spoken}
-                    style={styles.cleaning}
-                  >
-                    <View style={[styles.detailIcon, { height: type.secondary.lineHeight }]}>
-                      <CleaningIcon kind={b.kind} size={15} tone={white} />
-                    </View>
+                  <DetailIcon name="pin" lineHeight={type.body.lineHeight} />
+                  <View style={[styles.detailText, styles.addressLine]}>
                     <Text
-                      style={[
-                        type.secondary,
-                        face.medium,
-                        b.overdue
-                          ? [styles.overdue, { color: color.water, backgroundColor: white }]
-                          : { color: white },
-                      ]}
+                      style={[type.body, styles.addressText, { color: color.text }]}
                       maxFontSizeMultiplier={MAX_TEXT_SCALE}
                     >
-                      {b.label}
+                      {address}
                     </Text>
+                    {notOnMap ? <NotOnMapTag size={17} lineHeight={type.body.lineHeight} /> : null}
                   </View>
-                ))}
-              </View>
-            ) : null}
-            {/* The customer's notes, then the pool's (owner, 2026-10-20: "you have to have
-              customer notes there"), two lines at most; the job has the rest. */}
-            {notes ? (
-              <View accessible accessibilityLabel={`Notes: ${notes}`} style={styles.detail}>
-                <DetailIcon name="note" lineHeight={type.secondary.lineHeight} />
-                <Text
-                  numberOfLines={2}
-                  style={[type.secondary, styles.detailText, { color: white }]}
-                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
-                >
-                  {notes}
-                </Text>
-              </View>
-            ) : null}
-          </View>
-        ) : null}
-
-        {/* Before leaving and while driving, "Next: …" sits alone, then one row: Start, taking the
-          rest of the width, and the round buttons after it (owner, 2026-10-20: "Place 'Start'
-          to the left of the three icons. Just to condense space."). On site the round buttons
-          sit on the Next line and Open Checklist and Mark Complete share the row below. */}
-        {startRow ? (
-          <>
-            {c.next ? (
-              <Text
-                style={[type.secondary, styles.nextAlone, { color: soft }]}
-                maxFontSizeMultiplier={MAX_TEXT_SCALE}
-              >
-                {c.next}
-              </Text>
-            ) : null}
-            <View style={[styles.startRow, stacked && styles.buttonsStacked]}>
-              <View style={stacked ? undefined : styles.startSlot}>
-                <Button
-                  kind="onWater"
-                  title={HERO_ACTION_LABELS.start_job}
-                  accessibilityLabel={`${HERO_ACTION_LABELS.start_job} job for ${targetName}`}
-                  onPress={() => startJob(startRow)}
-                />
-              </View>
-              {rounds ? <View style={styles.roundRow}>{rounds}</View> : null}
-            </View>
-          </>
-        ) : (
-          <>
-            {c.next || rounds ? (
-              <View style={styles.nextLine}>
-                {c.next ? (
+                </View>
+              ) : null}
+              {c.access ? (
+                <View accessible accessibilityLabel={`Access: ${c.access}`} style={styles.detail}>
+                  <DetailIcon name="key" lineHeight={type.secondary.lineHeight} />
                   <Text
-                    style={[type.secondary, styles.nextText, { color: soft }]}
+                    style={[type.secondary, styles.detailText, { color: color.textMuted }]}
                     maxFontSizeMultiplier={MAX_TEXT_SCALE}
                   >
-                    {c.next}
+                    {c.access}
                   </Text>
-                ) : null}
-                {rounds ? <View style={styles.round}>{rounds}</View> : null}
-              </View>
-            ) : null}
+                </View>
+              ) : null}
+              {/* The visit's cleanings (owner, 2026-10-20: "The filter/salt cell cleaning alert
+                needs to be on the new Today tile"), soonest first: each one's icon and how soon,
+                an overdue one in the fail color, semibold. Each is read aloud with its name. */}
+              {c.cleanings.length ? (
+                <View testID="hero-cleanings" style={styles.cleanings}>
+                  {c.cleanings.map((b, i) => (
+                    <View
+                      key={`${b.kind}-${i}`}
+                      accessible
+                      accessibilityLabel={b.spoken}
+                      style={styles.cleaning}
+                    >
+                      <View style={[styles.detailIcon, { height: type.secondary.lineHeight }]}>
+                        <CleaningIcon
+                          kind={b.kind}
+                          size={15}
+                          tone={b.overdue ? color.fail : color.textMuted}
+                        />
+                      </View>
+                      <Text
+                        style={[
+                          type.secondary,
+                          b.overdue
+                            ? [face.semiBold, { color: color.fail }]
+                            : { color: color.text },
+                        ]}
+                        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+                      >
+                        {b.label}
+                      </Text>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
+              {/* The customer's notes, then the pool's (owner, 2026-10-20: "you have to have
+                customer notes there"), two lines at most; the job has the rest. */}
+              {notes ? (
+                <View accessible accessibilityLabel={`Notes: ${notes}`} style={styles.detail}>
+                  <DetailIcon name="note" lineHeight={type.secondary.lineHeight} />
+                  <Text
+                    numberOfLines={2}
+                    style={[type.secondary, styles.detailText, { color: color.textMuted }]}
+                    maxFontSizeMultiplier={MAX_TEXT_SCALE}
+                  >
+                    {notes}
+                  </Text>
+                </View>
+              ) : null}
+            </View>
+          ) : null}
 
-            {/* One row, equal widths: style, not size, marks the main action (buttons.md). */}
-            {actions.undo && job ? (
-              <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
-                <View style={stacked ? undefined : styles.slot}>
-                  <TodayComplete
-                    job={job}
-                    customer={job.customer?.name ?? "this stop"}
-                    customerName={job.customer?.name ?? null}
-                    day={day}
-                    done
-                    onWater
+          {/* Before leaving and while driving, "Then: …" sits alone, then one row: Start, taking
+            the rest of the width, and the round buttons after it (owner, 2026-10-20: "Place
+            'Start' to the left of the three icons. Just to condense space."). On site the round
+            buttons sit on the Then line and Open Checklist and Mark Complete share the row
+            below. A hairline over it when there are details above. */}
+          {startRow ? (
+            <View style={lined && [styles.lined, { borderTopColor: color.separator }]}>
+              {c.next ? <NextLine text={c.next} style={styles.nextAlone} /> : null}
+              <View style={[styles.startRow, stacked && styles.buttonsStacked]}>
+                <View style={stacked ? undefined : styles.startSlot}>
+                  <Button
+                    kind="card"
+                    title={HERO_ACTION_LABELS.start_job}
+                    accessibilityLabel={`${HERO_ACTION_LABELS.start_job} job for ${targetName}`}
+                    onPress={() => startJob(startRow)}
                   />
                 </View>
+                {rounds ? <View style={styles.roundRow}>{rounds}</View> : null}
               </View>
-            ) : null}
-            {actions.ready && job ? (
-              <Text
-                testID="hero-ready"
-                style={[type.secondary, face.semiBold, styles.ready, { color: white }]}
-                maxFontSizeMultiplier={MAX_TEXT_SCALE}
-              >
-                {COMPLETE_READY_LINE}
-              </Text>
-            ) : null}
-            {(target && actions.primary === "open_checklist") || (actions.complete && job) ? (
-              <View
-                style={[
-                  styles.buttons,
-                  actions.ready && styles.buttonsReady,
-                  stacked && styles.buttonsStacked,
-                ]}
-              >
-                {actions.primary === "open_checklist" && target ? (
+            </View>
+          ) : (
+            <>
+              {c.next || rounds ? (
+                <View
+                  style={[
+                    styles.nextLine,
+                    lined && [styles.lined, { borderTopColor: color.separator }],
+                  ]}
+                >
+                  {c.next ? <NextLine text={c.next} style={styles.nextText} /> : null}
+                  {rounds ? <View style={styles.round}>{rounds}</View> : null}
+                </View>
+              ) : null}
+
+              {/* One row, equal widths: style, not size, marks the main action (buttons.md). */}
+              {actions.undo && job ? (
+                <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
                   <View style={stacked ? undefined : styles.slot}>
-                    <Button
-                      kind="onWater"
-                      title={HERO_ACTION_LABELS.open_checklist}
-                      onPress={() => router.push(`/jobs/${target.id}?section=checklist`)}
-                    />
-                  </View>
-                ) : null}
-                {actions.complete && job ? (
-                  <ReadyPop on={actions.ready} style={stacked ? undefined : styles.slot}>
                     <TodayComplete
                       job={job}
                       customer={job.customer?.name ?? "this stop"}
                       customerName={job.customer?.name ?? null}
                       day={day}
-                      done={false}
-                      onWater
-                      filled={actions.ready}
+                      done
+                      onCard
                     />
-                  </ReadyPop>
-                ) : null}
+                  </View>
+                </View>
+              ) : null}
+              {actions.ready && job ? (
+                <Text
+                  testID="hero-ready"
+                  style={[type.secondary, face.semiBold, styles.ready, { color: color.text }]}
+                  maxFontSizeMultiplier={MAX_TEXT_SCALE}
+                >
+                  {COMPLETE_READY_LINE}
+                </Text>
+              ) : null}
+              {(target && actions.primary === "open_checklist") || (actions.complete && job) ? (
+                <View
+                  style={[
+                    styles.buttons,
+                    actions.ready && styles.buttonsReady,
+                    stacked && styles.buttonsStacked,
+                  ]}
+                >
+                  {actions.primary === "open_checklist" && target ? (
+                    <View style={stacked ? undefined : styles.slot}>
+                      <Button
+                        kind="card"
+                        title={HERO_ACTION_LABELS.open_checklist}
+                        onPress={() => router.push(`/jobs/${target.id}?section=checklist`)}
+                      />
+                    </View>
+                  ) : null}
+                  {actions.complete && job ? (
+                    <ReadyPop on={actions.ready} style={stacked ? undefined : styles.slot}>
+                      <TodayComplete
+                        job={job}
+                        customer={job.customer?.name ?? "this stop"}
+                        customerName={job.customer?.name ?? null}
+                        day={day}
+                        done={false}
+                        onCard
+                        filled={actions.ready}
+                      />
+                    </ReadyPop>
+                  ) : null}
+                </View>
+              ) : null}
+            </>
+          )}
+
+          {laterUndo ? (
+            <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
+              <View style={stacked ? undefined : styles.slot}>
+                <UndoRow text={laterUndo.text} onUndo={laterUndo.onUndo} onCard />
               </View>
-            ) : null}
-          </>
-        )}
-
-        {laterUndo ? (
-          <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
-            <View style={stacked ? undefined : styles.slot}>
-              <UndoRow text={laterUndo.text} onUndo={laterUndo.onUndo} onWater />
             </View>
-          </View>
-        ) : later && job ? (
-          <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
-            <View style={stacked ? undefined : styles.slot}>
-              <Button
-                kind="onWaterTinted"
-                title="Do Later"
-                accessibilityLabel={`Do Later, ${job.customer?.name ?? "this stop"}`}
-                onPress={() => later(job)}
-              />
+          ) : later && job ? (
+            <View style={[styles.buttons, stacked && styles.buttonsStacked]}>
+              <View style={stacked ? undefined : styles.slot}>
+                <Button
+                  kind="cardTinted"
+                  title="Do Later"
+                  accessibilityLabel={`Do Later, ${job.customer?.name ?? "this stop"}`}
+                  onPress={() => later(job)}
+                />
+              </View>
             </View>
-          </View>
-        ) : null}
+          ) : null}
 
-        {/* The checkmark that marks a stop just completed. */}
-        <Reanimated.View pointerEvents="none" style={[styles.checkLayer, checkStyle]}>
-          <View style={[styles.checkCircle, { backgroundColor: white }]}>
-            <WebIcon name="check" size={36} color={color.water} strokeWidth={3} />
+          {/* One segment per stop: done, the stop the day is on, still to come; browsing
+            outlines the shown one. A tap shows that stop; each is 4 pt to see and 44 pt to tap.
+            TalkBack changes the stop on the card itself. */}
+          <View
+            testID="hero-progress"
+            style={styles.progress}
+            accessibilityElementsHidden
+            importantForAccessibility="no-hide-descendants"
+          >
+            {hero.segments.map((s, i) => (
+              <Pressable
+                key={stopIds[i] ?? i}
+                testID={`hero-segment-${i}`}
+                onPress={() => {
+                  const id = stopIds[i];
+                  if (!id || id === shownId) return;
+                  haptics.selection();
+                  onBrowse(id === hero.currentId ? null : id);
+                }}
+                style={styles.segmentHit}
+              >
+                <View
+                  style={[
+                    styles.segmentRing,
+                    {
+                      borderColor: hero.browsing && i === shownAt ? color.water : "transparent",
+                    },
+                  ]}
+                >
+                  <View
+                    style={[
+                      styles.segment,
+                      {
+                        backgroundColor:
+                          s === "done"
+                            ? color.pass
+                            : s === "current"
+                              ? color.water
+                              : color.neutral200,
+                      },
+                    ]}
+                  />
+                </View>
+              </Pressable>
+            ))}
           </View>
-        </Reanimated.View>
-        {/* One segment per stop: done, this one, still to come. A tap shows that stop; each is
-          4 pt to see and 44 pt to tap. TalkBack changes the stop on the card itself. */}
-        <View
-          testID="hero-progress"
-          style={styles.progress}
-          accessibilityElementsHidden
-          importantForAccessibility="no-hide-descendants"
-        >
-          {hero.segments.map((s, i) => (
-            <Pressable
-              key={stopIds[i] ?? i}
-              testID={`hero-segment-${i}`}
-              onPress={() => {
-                const id = stopIds[i];
-                if (!id || id === shownId) return;
-                haptics.selection();
-                onBrowse(id === hero.currentId ? null : id);
-              }}
-              style={styles.segmentHit}
-            >
-              <View
-                style={[
-                  styles.segment,
-                  {
-                    backgroundColor:
-                      s === "done" ? white : s === "current" ? tint(white, 0.7) : tint(white, 0.28),
-                  },
-                ]}
-              />
-            </Pressable>
-          ))}
+
+          {/* The checkmark that marks a stop just completed, over the card (its surface at 85%). */}
+          <Reanimated.View
+            pointerEvents="none"
+            style={[styles.checkLayer, { backgroundColor: tint(color.surface, 0.85) }, checkStyle]}
+          >
+            <View style={[styles.checkCircle, { backgroundColor: color.tinted }]}>
+              <WebIcon name="check" size={36} color={color.primary} strokeWidth={3} />
+            </View>
+          </Reanimated.View>
         </View>
       </Reanimated.View>
     </GestureDetector>
   );
 });
 
+/** "Then: Rachel Cline": the label muted, the name in body color. */
+function NextLine({ text, style }: { text: string; style?: StyleProp<TextStyle> }) {
+  const label = /^(Then|Next): /.exec(text)?.[0] ?? "";
+  return (
+    <Text
+      style={[type.secondary, { color: color.textMuted }, style]}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
+      {label}
+      <Text style={[face.semiBold, { color: color.text }]}>{text.slice(label.length)}</Text>
+    </Text>
+  );
+}
+
 /** A detail line's symbol: 15 pt in a 20 pt column, centered on the text's first line. */
 function DetailIcon({ name, lineHeight }: { name: "pin" | "key" | "note"; lineHeight?: number }) {
   return (
     <View style={[styles.detailIcon, { height: lineHeight }]}>
-      <WebIcon name={name} size={15} color={color.paper} />
+      <WebIcon name={name} size={15} color={color.textMuted} />
     </View>
   );
 }
@@ -713,26 +770,38 @@ export function heroPlace(job: JobView) {
 }
 
 const styles = StyleSheet.create({
-  card: { borderRadius: 22, marginBottom: space["6"] },
+  // 12 above the stops' cards; 12 under the date (the Screen's 16 less 4).
+  hero: { marginTop: -space["1"], marginBottom: space["3"] },
   top: { flexDirection: "row", alignItems: "flex-start", gap: space["4"] },
   topStacked: { flexDirection: "column", gap: space["2"] },
   topText: { flex: 1, minWidth: 0, gap: 2 },
   topTextStacked: { gap: 2 },
-  name: { fontFamily: font.displayExtraBold, fontSize: 28, lineHeight: 34 },
+  name: { fontFamily: font.displayBold, fontSize: 30, lineHeight: 36 },
   figureBox: { flexShrink: 0, alignItems: "flex-end" },
   figureStacked: { alignItems: "flex-start" },
-  figure: { fontFamily: font.displayBold, lineHeight: 30 },
-  wrapUp: { marginTop: space["3"] },
-  details: { marginTop: space["3"], gap: 6 },
+  figure: { fontFamily: font.displayBold, fontSize: 28, lineHeight: 32 },
+  card: {
+    marginTop: 20,
+    borderRadius: 22,
+    paddingTop: space["4"],
+    paddingBottom: space["4"],
+    paddingHorizontal: 18,
+  },
+  details: { gap: 6 },
   detail: { flexDirection: "row", alignItems: "flex-start", gap: space["2"] },
   detailIcon: { width: 20, flexShrink: 0, alignItems: "center", justifyContent: "center" },
   detailText: { flex: 1, minWidth: 0 },
   // Cleanings wrap; the first icon sits in the details' symbol column.
   cleanings: { flexDirection: "row", flexWrap: "wrap", columnGap: space["4"], rowGap: 6 },
   cleaning: { flexDirection: "row", alignItems: "center", gap: space["2"] },
-  overdue: { borderRadius: shape.pill, paddingHorizontal: space["2"], overflow: "hidden" },
   addressLine: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
   addressText: { flexShrink: 1, minWidth: 0 },
+  // The hairline between the details and the Then line.
+  lined: {
+    marginTop: space["3"],
+    paddingTop: space["1"],
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   nextLine: {
     marginTop: space["3"],
     flexDirection: "row",
@@ -761,15 +830,17 @@ const styles = StyleSheet.create({
   ready: { marginTop: space["4"] },
   buttonsReady: { marginTop: space["2"] },
   slot: { flex: 1, minWidth: 0 },
-  // The bar sits where it did (16 under the content, 20 over the card's edge); its 44 pt tap
-  // area reaches into both.
+  // The bar 16 under the content and 18 over the card's bottom edge; its 44 pt tap area reaches
+  // to that edge.
   progress: {
-    marginTop: space["4"] - 20,
-    marginBottom: -20,
+    marginTop: space["4"] - 22,
+    marginBottom: -space["4"],
     flexDirection: "row",
     gap: space["1"],
   },
   segmentHit: { flex: 1, height: 44, justifyContent: "center" },
+  // Room for the browsing outline, so showing it never moves the bar.
+  segmentRing: { padding: 2, borderWidth: 1.5, borderRadius: shape.pill },
   segment: { height: 4, borderRadius: shape.pill },
   // Back to Now: white at 18%, 15 pt semibold, 44 pt tall.
   backToNow: {
@@ -786,6 +857,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
+    borderRadius: 22,
     alignItems: "center",
     justifyContent: "center",
   },

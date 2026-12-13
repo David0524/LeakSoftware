@@ -41,16 +41,7 @@ export function NotOnMapRow() {
  * space with text"), about the size of the text beside it. Screen readers hear "Not found on the
  * map". `lineHeight` is the address's, so the symbol sits centered on its first line.
  */
-export function NotOnMapTag({
-  size = 15,
-  lineHeight,
-  onWater = false,
-}: {
-  size?: number;
-  lineHeight?: number;
-  /** On Today's water-blue card: white instead of the warning color. */
-  onWater?: boolean;
-}) {
+export function NotOnMapTag({ size = 15, lineHeight }: { size?: number; lineHeight?: number }) {
   return (
     <View
       accessible
@@ -58,7 +49,7 @@ export function NotOnMapTag({
       testID="not-on-map-tag"
       style={[styles.tag, { height: lineHeight ?? size }]}
     >
-      <WebIcon name="warning" size={size} color={onWater ? color.paper : color.warning} />
+      <WebIcon name="warning" size={size} color={color.warning} />
     </View>
   );
 }

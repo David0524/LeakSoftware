@@ -1,5 +1,5 @@
 import type { NativeStackHeaderProps } from "expo-router/native-stack";
-import { useSyncExternalStore } from "react";
+import { createContext, useEffect, useState, useSyncExternalStore } from "react";
 import { Animated, Platform, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Glass } from "./Glass";
@@ -36,6 +36,11 @@ interface BarState {
   still: boolean;
   /** A tab's own page: the logo at the bar's leading edge (BarLogo). */
   logo: boolean;
+  /**
+   * The page starts on a water-blue band behind the bar (Today's header, docs/design/
+   * 2026-12-13-today-header.md): while it is at the top, the bar's content is white.
+   */
+  band: boolean;
 }
 const states = new Map<string, BarState>();
 const listeners = new Set<() => void>();
@@ -51,6 +56,7 @@ export function barState(key: string): BarState {
       right: 0,
       still: false,
       logo: false,
+      band: false,
     };
     states.set(key, s);
   }
@@ -81,6 +87,36 @@ export function setBarLogo(key: string, logo: boolean) {
   s.logo = logo;
   changed();
 }
+
+/** The page starts on a water-blue band behind the bar (BarState.band). */
+export function setBarBand(key: string, band: boolean) {
+  const s = barState(key);
+  if (s.band === band) return;
+  s.band = band;
+  changed();
+}
+
+/** Past this scroll the bar turns to its glass, so its content takes its usual colors. */
+const BAND_GLASS_AT = 8;
+
+/**
+ * The bar sits on the page's water-blue band: the page has one and is (nearly) at the top.
+ * Once it scrolls, the bar turns to glass with its usual colors (the band scrolls away).
+ */
+export function useOnBand(key: string): boolean {
+  const s = useBar(key);
+  const [top, setTop] = useState(true);
+  // Followed even while there is no band, so it is right the moment one appears (Reorder's
+  // Done). It flips only at the threshold, so scrolling doesn't redraw.
+  useEffect(() => {
+    const id = s.y.addListener(({ value }) => setTop(value < BAND_GLASS_AT));
+    return () => s.y.removeListener(id);
+  }, [s.y]);
+  return s.band && top;
+}
+
+/** The bar's buttons are on the water-blue band: white instead of the link color. */
+export const BarOnBand = createContext(false);
 
 /** The bar's right-hand content was laid out (its width keeps an inline title clear of it). */
 export function setBarRight(key: string, width: number) {
@@ -135,6 +171,7 @@ export function DrawnHeader({ back, options, route, navigation }: NativeStackHea
   useBarVersion();
   const insets = useSafeAreaInsets();
   const s = barState(route.key);
+  const onBand = useOnBand(route.key);
   const title = typeof options.title === "string" ? options.title : "";
   const solid = options.headerTransparent === false;
   const titleOpacity = s.still ? 0 : s.large ? smallTitleOpacity(s) : 1;
@@ -144,7 +181,7 @@ export function DrawnHeader({ back, options, route, navigation }: NativeStackHea
       ? 0
       : s.y.interpolate({
           // A title in the bar's row stays clear of the glass until it has scrolled away.
-          inputRange: s.inline ? INLINE_TITLE_HANDOFF : [0, 8],
+          inputRange: s.inline ? INLINE_TITLE_HANDOFF : [0, BAND_GLASS_AT],
           outputRange: [0, 1],
           extrapolate: "clamp",
         });
@@ -158,51 +195,53 @@ export function DrawnHeader({ back, options, route, navigation }: NativeStackHea
       >
         <Glass variant="bar" style={StyleSheet.absoluteFill} />
       </Animated.View>
-      <View style={styles.row}>
-        <View style={styles.side}>
-          {left ??
-            (back ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={`Back to ${back.title ?? "the previous screen"}`}
-                onPress={() => navigation.goBack()}
-                android_ripple={{ color: color.ripple, borderless: true }}
-                style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
-                hitSlop={4}
-              >
-                <WebIcon name="back" size={20} color={color.link} strokeWidth={2.6} />
-                {/* Large text: the label shrinks and truncates before it can reach the title. */}
-                <Text
-                  style={[type.body, styles.backLabel, { color: color.link }]}
-                  numberOfLines={1}
-                  maxFontSizeMultiplier={1.6}
+      <BarOnBand.Provider value={onBand}>
+        <View style={styles.row}>
+          <View style={styles.side}>
+            {left ??
+              (back ? (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={`Back to ${back.title ?? "the previous screen"}`}
+                  onPress={() => navigation.goBack()}
+                  android_ripple={{ color: color.ripple, borderless: true }}
+                  style={({ pressed }) => [styles.back, pressed && { opacity: 0.5 }]}
+                  hitSlop={4}
                 >
-                  {back.title ?? "Back"}
-                </Text>
-              </Pressable>
-            ) : s.logo ? (
-              <BarLogo y={s.y} />
-            ) : null)}
-        </View>
-        <Animated.View pointerEvents="none" style={[styles.titleBox, { opacity: titleOpacity }]}>
-          <Text
-            style={[type.barTitle, { color: color.text }]}
-            numberOfLines={1}
-            maxFontSizeMultiplier={1.6}
-            accessibilityRole="header"
-          >
-            {title}
-          </Text>
-        </Animated.View>
-        <View style={[styles.side, styles.right]}>
-          <View
-            style={styles.rightContent}
-            onLayout={(e) => setBarRight(route.key, e.nativeEvent.layout.width)}
-          >
-            {right}
+                  <WebIcon name="back" size={20} color={color.link} strokeWidth={2.6} />
+                  {/* Large text: the label shrinks and truncates before it can reach the title. */}
+                  <Text
+                    style={[type.body, styles.backLabel, { color: color.link }]}
+                    numberOfLines={1}
+                    maxFontSizeMultiplier={1.6}
+                  >
+                    {back.title ?? "Back"}
+                  </Text>
+                </Pressable>
+              ) : s.logo ? (
+                <BarLogo y={s.y} reverse={onBand} />
+              ) : null)}
+          </View>
+          <Animated.View pointerEvents="none" style={[styles.titleBox, { opacity: titleOpacity }]}>
+            <Text
+              style={[type.barTitle, { color: color.text }]}
+              numberOfLines={1}
+              maxFontSizeMultiplier={1.6}
+              accessibilityRole="header"
+            >
+              {title}
+            </Text>
+          </Animated.View>
+          <View style={[styles.side, styles.right]}>
+            <View
+              style={styles.rightContent}
+              onLayout={(e) => setBarRight(route.key, e.nativeEvent.layout.width)}
+            >
+              {right}
+            </View>
           </View>
         </View>
-      </View>
+      </BarOnBand.Provider>
     </View>
   );
 }

@@ -1,4 +1,6 @@
-import { router } from "expo-router";
+import { router, useIsFocused } from "expo-router";
+import { useRoute } from "expo-router/react-navigation";
+import { StatusBar } from "expo-status-bar";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import {
@@ -27,7 +29,7 @@ import { useRouteStart } from "../../../../data/memberStarts";
 import { useLine } from "../../../../data/texting";
 import { useWeather } from "../../../../data/weather";
 import { GettingStarted } from "../../../../features/today/GettingStarted";
-import { useTeamSync, useTeamToday } from "../../../../features/today/TeamToday";
+import { useTeamSync, useTeamToday, WhoseDayPill } from "../../../../features/today/TeamToday";
 import { CleaningsDue } from "../../../../features/maintenance/Cleanings";
 import { ROW_PILL, TodayComplete, undoStopDone } from "../../../../features/job/CompleteJob";
 import { OnMyWayTrigger } from "../../../../features/today/OnMyWay";
@@ -58,7 +60,6 @@ import { useCompany, useSession } from "../../../../state/session";
 import { openDirections, useDirectionsChoice } from "../../../../state/directions";
 import {
   Button,
-  FilterPills,
   HeaderButton,
   Notice,
   Pill,
@@ -70,6 +71,7 @@ import {
 } from "../../../../ui/components";
 import { haptics } from "../../../../ui/haptics";
 import { usePinnedSyncBar } from "../../../../ui/SyncBar";
+import { useOnBand } from "../../../../ui/Bar";
 import { LockTag } from "../../../../ui/LockTag";
 import { UndoRow } from "../../../../ui/Undo";
 import { AddressLine } from "../../../../ui/NotOnMap";
@@ -160,7 +162,6 @@ export default function Today() {
   // A notification's request shows your own day.
   const shownTech = !asked && people.some((p) => p.value === techId) ? techId : me;
   const mine = shownTech === me;
-  const techName = people.find((p) => p.value === shownTech)?.label ?? "Teammate";
   const meProfile = team.find((t) => t.id === me);
   const myName = meProfile?.full_name || meProfile?.email || "your tech";
 
@@ -340,10 +341,10 @@ export default function Today() {
   // The rows in Reorder's edit mode, top first (where a dragged one lands among them).
   const editRows = reorder.editing ? shownRows.filter((id) => reorder.row(id)) : [];
 
-  // The day's stops touch in one block (owner, 2026-10-21; docs/design/
-  // 2026-10-21-schedule-tile.md, Today): a hairline above every tile but the block's first, the
-  // drive into each stop as a chip on its tile (the first from the start), the drive home last.
-  function stopRow(j: JobView, hairline: boolean) {
+  // Each stop is its own card, 12 apart (docs/design/2026-12-13-today-header.md, The stops;
+  // it was one block, owner 2026-10-21): the drive into each stop as a chip on its card (the
+  // first from the start), the drive home as a muted line under the last card.
+  function stopRow(j: JobView) {
     const i = stops.indexOf(j);
     // No chip when this stop or the place before it isn't on the map (the drive isn't known).
     const drive = driveChipMinutes(
@@ -383,8 +384,7 @@ export default function Today() {
       );
     }
     return (
-      <View key={j.id}>
-        {hairline ? <Hairline /> : null}
+      <View key={j.id} style={[styles.stopCard, { backgroundColor: color.surface }, cardShadow()]}>
         <Stop
           job={j}
           n={i + 1}
@@ -427,6 +427,30 @@ export default function Today() {
     />
   ) : null;
 
+  // The water-blue band behind the bar, the title and the card's top lines, down to 44 into the
+  // white card (docs/design/2026-12-13-today-header.md section 1). None without the card (no
+  // stops today, or while reordering).
+  const [routeY, setRouteY] = useState<number | null>(null);
+  const [cardTop, setCardTop] = useState<number | null>(null);
+  const banded = !loading && stops.length > 0 && hero != null && !reorder.editing;
+  const band = banded && routeY != null && cardTop != null ? routeY + cardTop + 44 : null;
+  const onBand = band != null;
+  // While the page is at the top of the band, the status bar's content is white.
+  const barOnBand = useOnBand(useRoute().key);
+  const focused = useIsFocused();
+  const whoseDay =
+    manager && people.length > 1 ? (
+      <WhoseDayPill
+        people={people}
+        value={shownTech}
+        onBand={onBand}
+        onChange={(v) => {
+          if (asked) clearStopAction(asked.nonce);
+          setTechId(v);
+        }}
+      />
+    ) : null;
+
   async function refresh() {
     haptics.light();
     setRefreshing(true);
@@ -436,11 +460,16 @@ export default function Today() {
 
   return (
     <Screen
-      title={mine ? "Today" : `Today · ${techName}`}
+      // Always "Today": Whose Day's pill names whose day it is (header spec section 3).
+      title="Today"
+      titleTrailing={whoseDay}
+      band={band}
       subtitle={
         <View style={styles.subtitle}>
-          <T muted>{formatDay(today, "long")}</T>
-          {weather ? <WeatherBadge weather={weather} /> : null}
+          <T muted style={onBand ? { color: tint(color.paper, 0.92) } : undefined}>
+            {formatDay(today, "long")}
+          </T>
+          {weather ? <WeatherBadge weather={weather} onBand={onBand} /> : null}
         </View>
       }
       // Reorder (Done while reordering) in the bar beside New Job, as iOS puts Edit (owner,
@@ -475,19 +504,9 @@ export default function Today() {
         </>
       }
     >
+      {focused && barOnBand && onBand ? <StatusBar style="light" /> : null}
       {sync.inline}
       {manager ? <GettingStarted company={company} /> : null}
-      {manager && people.length > 1 ? (
-        <FilterPills
-          label="Whose day"
-          options={people}
-          value={shownTech}
-          onChange={(v) => {
-            if (asked) clearStopAction(asked.nonce);
-            setTechId(v);
-          }}
-        />
-      ) : null}
 
       {omwTrigger}
       {/* No page-wide swipe between techs' days: Whose Day is the way (owner, 2026-10-21:
@@ -499,7 +518,7 @@ export default function Today() {
         ) : stops.length === 0 ? (
           <NextDay empty={`Nothing on ${mine ? "your" : "this"} route today.`} card={nextDay} />
         ) : (
-          <View style={styles.route}>
+          <View style={styles.route} onLayout={(e) => setRouteY(e.nativeEvent.layout.y)}>
             {/* No summary line (owner, 2026-10-22: "Get rid of this on all platforms: 0 of 4
                 stops done. 4 stops · 1 hr 37 min driving"); the card says "Stop 1 of 4".
                 Reorder is in the bar (headerRight). */}
@@ -518,6 +537,7 @@ export default function Today() {
                 onBrowse={onBrowse}
                 onMessage={onMessage}
                 onDirections={onDirections}
+                onCardTop={setCardTop}
                 doLater={{
                   canMove: (j) => !!reorder.row(j.id)?.canLater,
                   onPress: (j) => reorder.doLater(j.id, "card"),
@@ -529,16 +549,13 @@ export default function Today() {
               // Reorder's rows are cards of their own, so a dragged one lifts clear of the rest.
               <>
                 {doneOpen || (asked && doneStops.some((j) => j.id === asked.jobId))
-                  ? doneStops.map((j) => stopRow(j, false))
+                  ? doneStops.map((j) => stopRow(j))
                   : null}
-                {rest.map((j) => stopRow(j, false))}
+                {rest.map((j) => stopRow(j))}
                 {homeLine ? <DriveHome text={homeLine} /> : null}
               </>
             ) : (
-              <View
-                testID="today-stops"
-                style={[styles.block, { backgroundColor: color.surface }, cardShadow()]}
-              >
+              <View testID="today-stops" style={styles.cards}>
                 {doneStops.length ? (
                   <Pressable
                     testID="today-done"
@@ -546,7 +563,12 @@ export default function Today() {
                     accessibilityLabel={`${doneStops.length} done`}
                     accessibilityState={{ expanded: doneOpen }}
                     onPress={() => setDoneOpen(!doneOpen)}
-                    style={({ pressed }) => [styles.doneRow, pressed && { opacity: 0.7 }]}
+                    style={({ pressed }) => [
+                      styles.doneRow,
+                      { backgroundColor: color.surface },
+                      cardShadow(),
+                      pressed && { opacity: 0.7 },
+                    ]}
                   >
                     <View style={styles.doneCheck}>
                       <WebIcon name="check" size={18} color={color.pass} strokeWidth={3} />
@@ -568,15 +590,10 @@ export default function Today() {
                   </Pressable>
                 ) : null}
                 {doneOpen || (asked && doneStops.some((j) => j.id === asked.jobId))
-                  ? doneStops.map((j) => stopRow(j, true))
+                  ? doneStops.map((j) => stopRow(j))
                   : null}
-                {rest.map((j, k) => stopRow(j, k > 0 || doneStops.length > 0))}
-                {homeLine ? (
-                  <>
-                    <Hairline />
-                    <DriveHome text={homeLine} />
-                  </>
-                ) : null}
+                {rest.map((j) => stopRow(j))}
+                {homeLine ? <DriveHome text={homeLine} /> : null}
               </View>
             )}
           </View>
@@ -586,15 +603,10 @@ export default function Today() {
   );
 }
 
-/** The hairline between tiles in the day's block, from after the stop number. */
-function Hairline() {
-  return <View style={[styles.hairline, { backgroundColor: color.separator }]} />;
-}
-
 const HOUSE_FILL =
   "M11.3 3.3a1 1 0 0 1 1.4 0l8 7.2a.8.8 0 0 1-.5 1.4H19v7.6a1 1 0 0 1-1 1h-3.5v-5.5h-5v5.5H6a1 1 0 0 1-1-1v-7.6H3.8a.8.8 0 0 1-.5-1.4z";
 
-/** The block's last line: a house and "35 min back to the shop" (or "back home"). */
+/** Under the last card: a house and "35 min back to the shop" (or "back home"), muted. */
 function DriveHome({ text }: { text: string }) {
   return (
     <View style={styles.home} accessible accessibilityLabel={text}>
@@ -637,7 +649,7 @@ const Stop = memo(function Stop({
 }: {
   job: JobView;
   n: number;
-  /** The stop on Today's card: tinted and marked Now, and closed, since the card shows it. */
+  /** The stop on Today's card: marked Now, and closed, since the card shows it. */
   next: boolean;
   /** The drive into it, as a chip at line 1's end; null when it isn't known. */
   drive: number | null;
@@ -697,9 +709,6 @@ const Stop = memo(function Stop({
       onAccessibilityAction={(e) =>
         rowActions.find((a) => a.name === e.nativeEvent.actionName)?.run()
       }
-      // A tile in the day's block. The stop you're on is tinted (link at about 8%), not
-      // ringed: touching tiles can't each have a ring.
-      style={next ? { backgroundColor: tint(color.link, 0.08) } : undefined}
     >
       <Pressable
         accessibilityRole="button"
@@ -868,9 +877,9 @@ const styles = StyleSheet.create({
   // Reorder and Done at the top of the day, on the right: 44 pt tall.
   headerButtons: { flexDirection: "row", alignItems: "center", gap: space["1"] },
   undo: { paddingHorizontal: space["3"], paddingBottom: space["2"] },
-  // The day's stops in one block (`.card`), the tiles touching.
-  block: { borderRadius: shape.card, overflow: "hidden" },
-  hairline: { height: StyleSheet.hairlineWidth, marginLeft: space["3"] + 32 + space["2"] },
+  // The day's stops, each its own soft card (`.card`), 12 apart.
+  cards: { gap: space["3"] },
+  stopCard: { borderRadius: shape.card, overflow: "hidden" },
   home: {
     minHeight: minTap,
     flexDirection: "row",
@@ -880,9 +889,10 @@ const styles = StyleSheet.create({
     paddingRight: space["3"],
     paddingVertical: space["2"],
   },
-  // Done stops folded into one row (owner, 2026-10-20), as the website's "N done": the block's
-  // first row, the check in the stop number's column.
+  // Done stops folded into one card (owner, 2026-10-20), as the website's "N done": the first
+  // card, the check in the stop number's column.
   doneRow: {
+    borderRadius: shape.card,
     minHeight: 48,
     flexDirection: "row",
     alignItems: "center",
