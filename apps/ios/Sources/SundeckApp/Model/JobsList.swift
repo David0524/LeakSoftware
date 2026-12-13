@@ -167,7 +167,7 @@ public func unbrokenWhen(_ when: String) -> String {
 }
 
 /// The Jobs list for a filter, type, search and sort: deleted jobs left out, a limited tech's own jobs
-/// only, in the sort's order (Scheduled Date: soonest first, jobs without a time last, then the
+/// only, in the sort's order (Scheduled Date: latest first, jobs without a time last, then the
 /// newest number). The search matches the customer's name or the job number ("1040", "#1040").
 public func jobList(
     _ views: [JobView], filter: JobFilter, search: String, now: Date, timeZone: String, userId: String,
@@ -189,7 +189,7 @@ public func jobList(
         return v.customerName.localizedCaseInsensitiveContains(q)
     }
     // The sort the page chose (owner, 2026-10-20: "Add sorting on the jobs page just like
-    // invoices"; core `sortJobs`): Scheduled Date by default, soonest first, no date last.
+    // invoices"; core `sortJobs`): Scheduled Date by default, latest first, no date last.
     let sorted = sortJobs(picked, sort: sort) { v in
         JobSortItem(
             number: v.number, scheduledStart: v.job["scheduled_start"]?.string,

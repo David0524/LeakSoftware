@@ -112,7 +112,8 @@ export interface JobSortItem {
 
 /**
  * The jobs in a sort's order:
- * - Scheduled Date: soonest first, jobs without a date last.
+ * - Scheduled Date: latest date first, jobs without a date last (owner, 2026-12-13: "when you
+ *   sort by schedule date, make it newest to oldest").
  * - Newest and Oldest: by when the job was made.
  * - Customer: A to Z.
  * - Job Number: highest first.
@@ -125,7 +126,7 @@ export function sortJobs<T extends JobSortItem>(jobs: T[], sort: unknown): T[] {
     scheduled: (a, b) => {
       const x = time(a.scheduled_start);
       const y = time(b.scheduled_start);
-      return x == null ? (y == null ? 0 : 1) : y == null ? -1 : x - y;
+      return x == null ? (y == null ? 0 : 1) : y == null ? -1 : y - x;
     },
     newest: (a, b) => (time(b.created_at) ?? 0) - (time(a.created_at) ?? 0),
     oldest: (a, b) => (time(a.created_at) ?? 0) - (time(b.created_at) ?? 0),

@@ -348,7 +348,7 @@ export async function listJobs(
         ? q.order("created_at", { ascending: true })
         : sort === "number"
           ? q
-          : q.order("scheduled_start", { ascending: true, nullsFirst: false });
+          : q.order("scheduled_start", { ascending: false, nullsFirst: false });
   q = q.order("number", { ascending: false }).limit(limit + 1);
   const jobs = await attach(office, must(await q) as EmbeddedJob[]);
   // The same order with the apps' tie-breaking (core sortJobs).

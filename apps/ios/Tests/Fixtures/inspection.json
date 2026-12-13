@@ -25905,6 +25905,12 @@
       ],
       "result": [
         {
+          "number": 3,
+          "scheduled_start": "2026-10-22T16:00:00Z",
+          "created_at": "2026-10-01T00:00:00Z",
+          "customer": "lee"
+        },
+        {
           "number": 9,
           "scheduled_start": "2026-10-21T16:00:00Z",
           "created_at": "2026-10-03T00:00:00Z",
@@ -25921,12 +25927,6 @@
           "scheduled_start": "2026-10-21T16:00:00Z",
           "created_at": null,
           "customer": "  "
-        },
-        {
-          "number": 3,
-          "scheduled_start": "2026-10-22T16:00:00Z",
-          "created_at": "2026-10-01T00:00:00Z",
-          "customer": "lee"
         },
         {
           "number": 7,
@@ -26250,6 +26250,12 @@
       ],
       "result": [
         {
+          "number": 3,
+          "scheduled_start": "2026-10-22T16:00:00Z",
+          "created_at": "2026-10-01T00:00:00Z",
+          "customer": "lee"
+        },
+        {
           "number": 9,
           "scheduled_start": "2026-10-21T16:00:00Z",
           "created_at": "2026-10-03T00:00:00Z",
@@ -26266,12 +26272,6 @@
           "scheduled_start": "2026-10-21T16:00:00Z",
           "created_at": null,
           "customer": "  "
-        },
-        {
-          "number": 3,
-          "scheduled_start": "2026-10-22T16:00:00Z",
-          "created_at": "2026-10-01T00:00:00Z",
-          "customer": "lee"
         },
         {
           "number": 7,

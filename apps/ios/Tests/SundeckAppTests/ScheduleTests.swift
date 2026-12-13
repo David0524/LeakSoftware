@@ -586,23 +586,23 @@ import Testing
                 seesAll: seesAll, names: names)
         }
         let open = list(.open, "", true)
-        // Soonest first, unscheduled last; canceled not open.
+        // Latest date first (owner, 2026-12-13), unscheduled last; canceled not open.
         #expect(
-            open.map(\.customer) == ["Grace Holloway", "Riley Rivera", "Sam Customer", "Noah Tech", "Diana Foster"])
-        #expect(open[0].kind == "#1042 · Leak detection")
-        #expect(open[0].address == "2 Palm Ct, Mesa")
-        #expect(open[0].when == "9:00 AM · Dana Tech")
-        #expect(open[2].when == "Wed, Oct 21, 9:00 AM · Sam Sample")
+            open.map(\.customer) == ["Noah Tech", "Sam Customer", "Riley Rivera", "Grace Holloway", "Diana Foster"])
+        #expect(open[3].kind == "#1042 · Leak detection")
+        #expect(open[3].address == "2 Palm Ct, Mesa")
+        #expect(open[3].when == "9:00 AM · Dana Tech")
+        #expect(open[1].when == "Wed, Oct 21, 9:00 AM · Sam Sample")
         #expect(open[4].when == "Not scheduled · Unassigned")
         // Shown with the time held together, so a wrapped line breaks only before the tech.
-        #expect(unbrokenWhen(open[2].when) == "Wed,\u{00A0}Oct\u{00A0}21,\u{00A0}9:00\u{00A0}AM\u{00A0}· Sam Sample")
+        #expect(unbrokenWhen(open[1].when) == "Wed,\u{00A0}Oct\u{00A0}21,\u{00A0}9:00\u{00A0}AM\u{00A0}· Sam Sample")
         #expect(unbrokenWhen("Started") == "Started")
         #expect(list(.canceled, "", true).map(\.customer) == ["Gone Away"])
         #expect(list(.all, "", true).count == 6)
         #expect(list(.open, "grace", true).map(\.customer) == ["Grace Holloway"])
         #expect(list(.open, "#1044", true).map(\.customer) == ["Diana Foster"])
         // A tech limited to their own jobs.
-        #expect(list(.open, "", false).map(\.customer) == ["Grace Holloway", "Riley Rivera"])
+        #expect(list(.open, "", false).map(\.customer) == ["Riley Rivera", "Grace Holloway"])
         #expect(JobFilter.allCases.map(\.title).first == "Open")
     }
 

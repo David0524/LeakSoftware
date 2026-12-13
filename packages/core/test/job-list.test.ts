@@ -92,8 +92,8 @@ describe("sortJobs (owner, 2026-10-20)", () => {
       "Customer",
       "Job Number",
     ]);
-    expect(ids("scheduled")).toEqual(["c", "a", "b"]);
-    expect(ids("nonsense")).toEqual(["c", "a", "b"]);
+    expect(ids("scheduled")).toEqual(["a", "c", "b"]);
+    expect(ids("nonsense")).toEqual(["a", "c", "b"]);
     expect(ids("newest")).toEqual(["b", "c", "a"]);
     expect(ids("oldest")).toEqual(["a", "c", "b"]);
     expect(ids("customer")).toEqual(["b", "a", "c"]);

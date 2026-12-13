@@ -300,7 +300,7 @@ public struct JobSortItem: Equatable, Sendable {
 }
 
 /// The jobs in a sort's order (`sortJobs`):
-/// - Scheduled Date: soonest first, jobs without a date last.
+/// - Scheduled Date: latest date first, jobs without a date last (owner, 2026-12-13).
 /// - Newest and Oldest: by when the job was made.
 /// - Customer: A to Z, ignoring case and accents; no name last.
 /// - Job Number: highest first.
@@ -322,7 +322,7 @@ public func sortJobs<T>(_ jobs: [T], sort: JobSort, item: (T) -> JobSortItem) ->
             let y = time(b.scheduledStart)
             guard let x else { return y == nil ? 0 : 1 }
             guard let y else { return -1 }
-            return x - y
+            return y - x
         case .newest: return (time(b.createdAt) ?? 0) - (time(a.createdAt) ?? 0)
         case .oldest: return (time(a.createdAt) ?? 0) - (time(b.createdAt) ?? 0)
         case .customer:
