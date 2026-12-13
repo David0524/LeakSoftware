@@ -271,10 +271,10 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
     const homeLine = driveHomeLine(route ? backLeg : null, endLabel);
     const anyMoves = canReorder && [...moveable.values()].some((m) => m.up || m.down);
 
-    // The day's stops touch in one block (owner, 2026-10-21; docs/design/
-    // 2026-10-21-schedule-tile.md, Today): a hairline above every tile but the block's first,
-    // the drive into each stop as a chip on its tile, and the drive home as the last line.
-    const stopRow = (j: (typeof jobs)[number], hairline: boolean) => {
+    // Each stop to do is its own card (owner, 2026-12-13; it was one block with hairlines, owner
+    // 2026-10-21); the done stops share the "done" card, with hairlines between them. The drive
+    // into each stop is a chip on its tile, and the drive home is the last line.
+    const stopRow = (j: (typeof jobs)[number], hairline: boolean, card = false) => {
       const i = jobs.indexOf(j);
       const address = j.property ? formatAddress(j.property) : "";
       const lock = lockTag(j);
@@ -283,7 +283,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       const done = stopDone(j, ctx.today);
       const moves = movesFor(j);
       return (
-        <li key={j.id} data-move-row={done ? undefined : j.id}>
+        <li
+          key={j.id}
+          data-move-row={done ? undefined : j.id}
+          className={card ? "card overflow-hidden" : undefined}
+        >
           <TodayStop
             label={`Stop ${i + 1}: ${j.customer?.name ?? "Customer"}`}
             number={i + 1}
@@ -517,9 +521,11 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                   />
                 </HideWhileReordering>
               ) : null}
-              <ol className="card overflow-hidden" data-testid="today-stops">
+              {/* Each stop on its own soft card (owner, 2026-12-13; docs/design/
+                  2026-12-13-today-header.md), the drive home under the last. */}
+              <ol className="space-y-3" data-testid="today-stops">
                 {doneJobs.length ? (
-                  <li>
+                  <li className="card overflow-hidden">
                     <details className="group" data-testid="today-done">
                       <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 py-2 font-semibold text-text-muted">
                         <span aria-hidden="true" className="w-8 text-center text-status-pass">
@@ -537,15 +543,9 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
                     </details>
                   </li>
                 ) : null}
-                {jobs
-                  .filter((j) => !stopDone(j, ctx.today))
-                  .map((j, k) => stopRow(j, k > 0 || doneJobs.length > 0))}
+                {jobs.filter((j) => !stopDone(j, ctx.today)).map((j) => stopRow(j, false, true))}
                 {homeLine ? (
-                  <li className="relative">
-                    <span
-                      aria-hidden="true"
-                      className="absolute top-0 right-0 left-[3.25rem] h-[0.5px] bg-separator"
-                    />
+                  <li className="!mt-1">
                     <p
                       className="flex min-h-11 items-center gap-1.5 py-2 pr-3 pl-[3.25rem] text-[0.8125rem] text-text-muted"
                       data-testid="today-drive-home"

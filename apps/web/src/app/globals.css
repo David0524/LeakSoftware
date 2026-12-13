@@ -562,3 +562,54 @@ input[type="time"]::-webkit-date-and-time-value {
     stroke-dashoffset: 1;
   }
 }
+
+/*
+ * Today on phones (owner, 2026-12-13; docs/design/2026-12-13-today-header.md): while the day
+ * has its card, the page's header sits on the card's water-blue band, which starts behind the
+ * status bar and the navigation bar. The band scrolls away with the page; once the bar turns
+ * to glass it wears its usual colors. No card (no stops, or Reorder on): no band.
+ */
+@media (width < 40rem) {
+  [data-today]:has([data-today-hero]) [data-today-band] {
+    display: flow-root;
+    margin: calc(-2.75rem - env(safe-area-inset-top)) -1rem 0;
+    padding: calc(2.75rem + env(safe-area-inset-top)) 1rem 0;
+    background: var(--lb-water);
+    color: #fff;
+  }
+  /* 12 pt from the date to the card's top line. */
+  [data-today]:has([data-today-hero]) [data-today-band] [data-page-header] {
+    margin-bottom: 0.75rem;
+  }
+  [data-today]:has([data-today-hero]) [data-today-band] [data-page-header] .text-text-muted {
+    color: rgb(255 255 255 / 0.92);
+  }
+  /* The weather's reading and symbol. */
+  [data-today]:has([data-today-hero]) [data-today-band] [data-page-header] .text-text {
+    color: #fff;
+  }
+  /* The bar keeps the page's text color: its small title shows on glass, never white. */
+  [data-today]:has([data-today-hero]) [data-today-band] .nav-main {
+    color: var(--lb-text);
+  }
+  [data-today]:has([data-today-hero]) [data-whose-day] > span {
+    background: rgb(255 255 255 / 0.18);
+    color: #fff;
+  }
+  /* The bar while it's clear over the band: white "+" and Reorder, the logo's reverse art. */
+  body:has([data-today] [data-today-hero]) .nav-main:not(.glass-bar) .text-link {
+    color: #fff;
+  }
+  body:has([data-today] [data-today-hero])
+    .nav-main:not(.glass-bar)
+    [data-bar-logo]
+    img.dark\:hidden {
+    display: none;
+  }
+  body:has([data-today] [data-today-hero])
+    .nav-main:not(.glass-bar)
+    [data-bar-logo]
+    img.dark\:block {
+    display: block;
+  }
+}

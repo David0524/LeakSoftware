@@ -1,11 +1,11 @@
 "use client";
 
-import { PillRow } from "./pill-row";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
+import { ContextMenu } from "./row-actions";
 import { TechDot } from "./tech-dot";
 import { TeamToday, type TeamRow } from "./team-today";
 import { ReorderSlots } from "./today-reorder";
-import { PageHeader, cx, pillClass } from "./ui";
+import { PageHeader, cx } from "./ui";
 
 export interface TodayDay {
   /** The tech whose day it is. */
@@ -75,72 +75,59 @@ export function TodayDays({
     if (!d) return;
     setShown(d.id);
     window.history.replaceState(null, "", `/today?tech=${d.id}`);
-    document
-      .getElementById(`whose-${d.id}`)
-      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
   };
   return (
-    <div className="@container/today max-w-2xl lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-8">
+    <div
+      data-today
+      className="@container/today max-w-2xl lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-8"
+    >
       <div className="min-w-0">
-        {/* Reorder's places (ReorderToggle fills them for the day shown): beside "+" in the
-            phone's bar, at the end of the title row on computers. */}
-        <PageHeader
-          title={day.title}
-          navAction={
-            <span className="flex items-center gap-1">
+        {/* Phones: while the day has its card, the header sits on the card's blue band
+            (globals.css, [data-today-band]; docs/design/2026-12-13-today-header.md). */}
+        <div data-today-band>
+          {/* Reorder's places (ReorderToggle fills them for the day shown): beside "+" in the
+              phone's bar, at the end of the title row on computers. */}
+          <PageHeader
+            // Whose Day names the tech, so the title stays "Today" (owner, 2026-12-13).
+            title={days.length > 1 ? "Today" : day.title}
+            titleEnd={
+              days.length > 1 ? (
+                <WhoseDay
+                  days={days}
+                  shown={day}
+                  onPick={(id) => pick(days.findIndex((d) => d.id === id))}
+                  // Computers with the Team list pick the day there instead (owner, 2026-10-22:
+                  // "make the names on the right side the selector").
+                  className={team ? "lg:hidden" : undefined}
+                />
+              ) : undefined
+            }
+            navAction={
+              <span className="flex items-center gap-1">
+                <span
+                  ref={setNavSlot}
+                  data-slot="nav"
+                  data-testid="today-reorder"
+                  className="contents"
+                />
+                {navAction}
+              </span>
+            }
+            subtitle={subtitle}
+            actions={
               <span
-                ref={setNavSlot}
-                data-slot="nav"
+                ref={setBarSlot}
+                data-slot="bar"
                 data-testid="today-reorder"
                 className="contents"
               />
-              {navAction}
-            </span>
-          }
-          subtitle={subtitle}
-          actions={
-            <span
-              ref={setBarSlot}
-              data-slot="bar"
-              data-testid="today-reorder"
-              className="contents"
-            />
-          }
-          // Phones keep Reorder in the bar, unless the bar is too narrow for it (zoom or text
-          // at 200%): then it's at the end of the title row.
-          actionsClassName="max-sm:hidden max-sm:@max-[13.5rem]/today:flex"
-        />
-        {intro}
-        {/* The Team list is on computers only, at the top of the right column (owner,
-            2026-10-22, of it on a phone: "I do not like this … definitely not on mobile"). */}
-        {days.length > 1 ? (
-          // Computers with the Team list pick the day there instead (owner, 2026-10-22: "make
-          // the names on the right side the selector").
-          <PillRow
-            label="Whose day"
-            className={cx(
-              "-mx-4 -mt-1.5 mb-3.5 flex gap-2 overflow-x-auto px-4",
-              team && "lg:hidden",
-            )}
-          >
-            {days.map((d, i) => (
-              <a
-                key={d.id}
-                id={`whose-${d.id}`}
-                href={`/today?tech=${d.id}`}
-                aria-current={i === at ? "page" : undefined}
-                onClick={(e) => {
-                  e.preventDefault();
-                  pick(i);
-                }}
-                className={pillClass(i === at, "gap-2")}
-              >
-                <TechDot color={d.color} className={cx(i === at && "ring-2 ring-white/90")} />
-                {d.label}
-              </a>
-            ))}
-          </PillRow>
-        ) : null}
+            }
+            // Phones keep Reorder in the bar, unless the bar is too narrow for it (zoom or text
+            // at 200%): then it's at the end of the title row.
+            actionsClassName="max-sm:hidden max-sm:@max-[13.5rem]/today:flex"
+          />
+          {intro}
+        </div>
         {/* No page-wide swipe between techs' days: Whose Day is the way (owner, 2026-10-21:
             "too many gestures"). */}
         <ReorderSlots value={slots}>
@@ -172,5 +159,76 @@ export function TodayDays({
         {aside}
       </aside>
     </div>
+  );
+}
+
+/**
+ * Whose Day without a row of its own (owner, 2026-12-13: "change the horizontal name selector
+ * so it doesn't take up vertical space"): one pill at the end of the title's row, the tech's dot,
+ * name and a chevron, opening a menu of the techs with the shown one checked.
+ */
+function WhoseDay({
+  days,
+  shown,
+  onPick,
+  className,
+}: {
+  days: TodayDay[];
+  shown: TodayDay;
+  onPick: (id: string) => void;
+  className?: string;
+}) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [at, setAt] = useState<{ x: number; y: number } | null>(null);
+  return (
+    <>
+      <button
+        ref={button}
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={at != null}
+        aria-label={`Whose day: ${shown.label}`}
+        data-testid="whose-day"
+        data-whose-day
+        onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setAt({ x: r.right, y: r.bottom + 4 });
+        }}
+        className={cx("inline-flex min-h-11 max-w-[11rem] items-center", className)}
+      >
+        <span className="inline-flex h-9 max-w-full min-w-0 items-center gap-2 rounded-full bg-fill px-3.5 text-[0.9375rem] font-semibold text-text">
+          <TechDot color={shown.color} />
+          <span className="truncate">{shown.label}</span>
+          <svg
+            viewBox="0 0 12 8"
+            className="h-2 w-3 shrink-0"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.8"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            aria-hidden="true"
+          >
+            <path d="m2 2 4 4 4-4" />
+          </svg>
+        </span>
+      </button>
+      {at ? (
+        <ContextMenu
+          title="Whose Day"
+          hideTitle
+          entries={days.map((d) => ({
+            label: d.label,
+            checked: d.id === shown.id,
+            onSelect: () => onPick(d.id),
+          }))}
+          at={at}
+          onClose={(refocus) => {
+            setAt(null);
+            if (refocus) button.current?.focus();
+          }}
+        />
+      ) : null}
+    </>
   );
 }

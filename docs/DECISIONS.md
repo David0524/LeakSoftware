@@ -2,6 +2,13 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-13 (owner, on mockups of Today after a sports app's player page: "Looks good. Yes.")
+- **Today puts the stop you're on in a water-blue header** on phones (all four platforms): the page title, date and weather sit on the blue band with the customer's name, the job type and the figure; the address, buttons and stop bar sit on a white card over the band's lower edge. Wider screens get the same as a rounded blue panel. No new values or charts (owner: "Don't add new graphs … Use the current values"; "Keep the color to the light blue"). Spec: `docs/design/2026-12-13-today-header.md`.
+- **The customer's name is the whole name in title case** (30 pt Barlow Semi Condensed Bold), not split with the last name in capitals (owner: "The name feels a little superhero like").
+- **Whose Day is one pill menu at the end of the title's row**, not a row of chips (owner: "change the horizontal name selector so it doesn't take up vertical space"). The title is always "Today".
+- **Each stop on Today is its own card**, replacing "the day's stops touch in one block" (2026-10-21).
+- **Jobs › Scheduled Date sorts newest to oldest** (latest date first, no date last), on all four platforms (owner: "when you sort by schedule date, make it newest to oldest").
+
 ## 2026-12-07 (owner: "Do the error page and the questions/FAQ thing", after a check against a list of AI-made UI habits)
 - **Messages say what the person can do, not what the server or database is doing**, on the website, Android and iPhone: changes "haven’t reached the office yet" (not "the server"); texting, email, online payments and subscriptions that aren’t configured "aren’t switched on for Sundeck Pro yet", the words Settings › Phone already used; a build without the website address says "This version of the app can’t … Use the office website."; the office pages that wait on a migration say "isn’t available right now. Try again in a few minutes."; sync errors say "Sundeck Pro didn’t accept this phone’s sign-in. …" and "Couldn’t sync. Sundeck Pro will try again in a minute." (replacing the 2026-10-22 wording). Staff-only pages keep their technical wording.
 - **The FAQ page drops the "Questions" label** above "Frequently asked questions", which said the same thing twice. The home page's section labels stay (owner: the headlines are fine).

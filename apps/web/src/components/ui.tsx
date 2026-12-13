@@ -121,9 +121,12 @@ export function PageHeader({
   actionsClassName,
   back,
   navAction,
+  titleEnd,
 }: {
   title: string;
   subtitle?: ReactNode;
+  /** At the end of the large title's row, on every width (Today's Whose Day menu). */
+  titleEnd?: ReactNode;
   actions?: ReactNode;
   /** For example "hidden sm:flex" when phones show the action elsewhere. */
   actionsClassName?: string;
@@ -160,26 +163,28 @@ export function PageHeader({
           {/* Phones: the iOS large title (34 pt); it hands off to the bar as it scrolls. Beside
               the bar's action, it keeps clear of it (NavBar measures it into --nav-action) and
               wraps instead (one line is 42.5 tall, centered on the bar's 44 pt row). */}
-          <h1
-            id={titleId}
-            className={cx(
-              "font-display text-[2.125rem] leading-tight font-extrabold sm:text-3xl",
-              !back &&
-                (navAction
-                  ? "max-sm:pr-[var(--nav-action,2.75rem)]"
-                  : "max-sm:pr-[var(--nav-action,0px)]"),
-            )}
-          >
-            {back
-              ? title
-              : // One span a word, so NavBar can tell whether the widest one fits beside the "+".
-                title.split(" ").map((word, i) => (
-                  <Fragment key={i}>
-                    {i ? " " : null}
-                    <span>{word}</span>
-                  </Fragment>
-                ))}
-          </h1>
+          <TitleRow end={titleEnd}>
+            <h1
+              id={titleId}
+              className={cx(
+                "font-display text-[2.125rem] leading-tight font-extrabold sm:text-3xl",
+                !back &&
+                  (navAction
+                    ? "max-sm:pr-[var(--nav-action,2.75rem)]"
+                    : "max-sm:pr-[var(--nav-action,0px)]"),
+              )}
+            >
+              {back
+                ? title
+                : // One span a word, so NavBar can tell whether the widest one fits beside the "+".
+                  title.split(" ").map((word, i) => (
+                    <Fragment key={i}>
+                      {i ? " " : null}
+                      <span>{word}</span>
+                    </Fragment>
+                  ))}
+            </h1>
+          </TitleRow>
           {subtitle ? <div className="mt-1 text-text-muted">{subtitle}</div> : null}
         </div>
         {/* empty:hidden: an action component that renders nothing adds no blank row on phones. */}
@@ -188,6 +193,17 @@ export function PageHeader({
         ) : null}
       </div>
     </>
+  );
+}
+
+/** The large title alone, or with something at the end of its row (`PageHeader`'s titleEnd). */
+function TitleRow({ end, children }: { end?: ReactNode; children: ReactNode }) {
+  if (!end) return <>{children}</>;
+  return (
+    <div className="flex items-center justify-between gap-3 [&>h1]:min-w-0">
+      {children}
+      <div className="shrink-0">{end}</div>
+    </div>
   );
 }
 

@@ -782,7 +782,8 @@ test("Today shows a tech's route with directions", async ({ page }) => {
 
   await signIn(page, OWNER, "/jobs");
   await page.goto(`/today?tech=${priya!.id}`);
-  await expect(page.getByRole("heading", { name: "Today · Priya Shah" })).toBeVisible();
+  // The title stays "Today": Whose Day names the tech (owner, 2026-12-13).
+  await expect(page.getByRole("heading", { name: "Today", exact: true })).toBeVisible();
   // No summary line over the day (owner, 2026-10-22: "Get rid of this on all platforms").
   await expect(page.getByTestId("today-summary")).toHaveCount(0);
   // The card at the top for the stop she's on (owner, 2026-10-20): the Live Activity's words and
