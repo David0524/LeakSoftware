@@ -9,7 +9,6 @@ import { KeyboardProvider } from "react-native-keyboard-controller";
 import { initMonitoring, reportError } from "../lib/monitoring";
 import { SessionProvider, useSession } from "../state/session";
 import { Button, T } from "../ui/components";
-import { MenuBlurRoot } from "../ui/MenuBackdrop";
 import { appearance, color, space } from "../ui/theme";
 
 initMonitoring();
@@ -77,10 +76,7 @@ export default function RootLayout() {
       <KeyboardProvider>
         <SessionProvider>
           <StatusBar style={scheme === "dark" ? "light" : "dark"} />
-          {/* What a menu's backdrop blurs on Android (ui/MenuBackdrop.tsx). */}
-          <MenuBlurRoot>
-            <RootStack key={scheme} />
-          </MenuBlurRoot>
+          <RootStack key={scheme} />
         </SessionProvider>
       </KeyboardProvider>
     </GestureHandlerRootView>

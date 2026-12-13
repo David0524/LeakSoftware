@@ -37,7 +37,6 @@ export function useRowMenu(): RowMenu & { element: ReactNode } {
       haptics.light();
       menu.open({
         title,
-        hold: true,
         items: actions.map((a) => ({
           label: a.label,
           destructive: a.destructive,

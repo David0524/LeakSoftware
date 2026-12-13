@@ -1,7 +1,6 @@
 import { useState, type ReactNode } from "react";
 import {
   ActionSheetIOS,
-  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -14,7 +13,6 @@ import {
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { T } from "./components";
 import { Glass } from "./Glass";
-import { MenuBackdrop, useFadeIn } from "./MenuBackdrop";
 import { TechDot } from "./TechDot";
 import { haptics } from "./haptics";
 import { color, face, ios, MAX_TEXT_SCALE, minTap, shape, space, type } from "./theme";
@@ -39,8 +37,6 @@ export interface MenuConfig {
   title?: string;
   message?: string;
   items: MenuItem[];
-  /** Opened by touch and hold on a row: the screen behind dims a little more. */
-  hold?: boolean;
 }
 
 /**
@@ -72,86 +68,87 @@ export function useMenu(): { open: (config: MenuConfig) => void; element: ReactN
 
 /** The drawn action sheet: a glass panel of choices, then Cancel on its own panel. */
 function MenuSheet({ config, onClose }: { config: MenuConfig | null; onClose: () => void }) {
-  // The backdrop fades itself in (MenuBackdrop); the panels fade in a little faster, as on the
-  // website. Nothing moves with Reduce Motion.
+  const insets = useSafeAreaInsets();
   return (
     <Modal
       visible={config !== null}
       transparent
-      animationType="none"
+      animationType="fade"
       onRequestClose={onClose}
       statusBarTranslucent
     >
-      <MenuBackdrop hold={config?.hold} onClose={onClose} />
-      <MenuPanels config={config} onClose={onClose} />
-    </Modal>
-  );
-}
-
-function MenuPanels({ config, onClose }: { config: MenuConfig | null; onClose: () => void }) {
-  const insets = useSafeAreaInsets();
-  const opacity = useFadeIn(120);
-  return (
-    <Animated.View
-      style={[styles.sheet, { opacity, paddingBottom: Math.max(insets.bottom, space["2"]) }]}
-      pointerEvents="box-none"
-    >
-      <Glass style={styles.panel}>
-        {config?.title || config?.message ? (
-          <View style={styles.head}>
-            {config.title ? (
-              <Text style={[styles.headTitle, { color: color.textMuted }]}>{config.title}</Text>
-            ) : null}
-            {config.message ? (
-              <Text style={[styles.headMessage, { color: color.textMuted }]}>{config.message}</Text>
-            ) : null}
-          </View>
-        ) : null}
-        <ScrollView style={{ maxHeight: 420 }} bounces={false}>
-          {config?.items.map((item, i) => (
-            <Pressable
-              key={`${item.label}-${i}`}
-              accessibilityRole="button"
-              accessibilityState={{ selected: item.checked }}
-              android_ripple={{ color: color.ripple }}
-              onPress={() => {
-                onClose();
-                item.onPress();
-              }}
-              style={({ pressed }) => [
-                styles.action,
-                (i > 0 || config.title || config.message) && {
-                  borderTopWidth: StyleSheet.hairlineWidth,
-                  borderTopColor: color.separator,
-                },
-                pressed && { backgroundColor: color.rowPressed },
-              ]}
-            >
-              {item.dot !== undefined ? <TechDot tech={item.dot} /> : null}
-              <Text
-                style={[styles.actionText, { color: item.destructive ? color.fail : color.link }]}
-                maxFontSizeMultiplier={1.6}
-                numberOfLines={2}
-              >
-                {item.label}
-              </Text>
-              {item.checked ? (
-                <Text style={[styles.actionText, { color: color.link }]}>✓</Text>
+      <Pressable
+        style={[styles.scrim, { backgroundColor: color.scrim }]}
+        onPress={onClose}
+        accessibilityLabel="Close"
+        accessibilityRole="button"
+      />
+      <View
+        style={[styles.sheet, { paddingBottom: Math.max(insets.bottom, space["2"]) }]}
+        pointerEvents="box-none"
+      >
+        <Glass style={styles.panel}>
+          {config?.title || config?.message ? (
+            <View style={styles.head}>
+              {config.title ? (
+                <Text style={[styles.headTitle, { color: color.textMuted }]}>{config.title}</Text>
               ) : null}
-            </Pressable>
-          ))}
-        </ScrollView>
-      </Glass>
-      <Glass style={styles.panel}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onClose}
-          style={({ pressed }) => [styles.action, pressed && { backgroundColor: color.rowPressed }]}
-        >
-          <Text style={[styles.actionText, face.semiBold, { color: color.link }]}>Cancel</Text>
-        </Pressable>
-      </Glass>
-    </Animated.View>
+              {config.message ? (
+                <Text style={[styles.headMessage, { color: color.textMuted }]}>
+                  {config.message}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+          <ScrollView style={{ maxHeight: 420 }} bounces={false}>
+            {config?.items.map((item, i) => (
+              <Pressable
+                key={`${item.label}-${i}`}
+                accessibilityRole="button"
+                accessibilityState={{ selected: item.checked }}
+                android_ripple={{ color: color.ripple }}
+                onPress={() => {
+                  onClose();
+                  item.onPress();
+                }}
+                style={({ pressed }) => [
+                  styles.action,
+                  (i > 0 || config.title || config.message) && {
+                    borderTopWidth: StyleSheet.hairlineWidth,
+                    borderTopColor: color.separator,
+                  },
+                  pressed && { backgroundColor: color.rowPressed },
+                ]}
+              >
+                {item.dot !== undefined ? <TechDot tech={item.dot} /> : null}
+                <Text
+                  style={[styles.actionText, { color: item.destructive ? color.fail : color.link }]}
+                  maxFontSizeMultiplier={1.6}
+                  numberOfLines={2}
+                >
+                  {item.label}
+                </Text>
+                {item.checked ? (
+                  <Text style={[styles.actionText, { color: color.link }]}>✓</Text>
+                ) : null}
+              </Pressable>
+            ))}
+          </ScrollView>
+        </Glass>
+        <Glass style={styles.panel}>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onClose}
+            style={({ pressed }) => [
+              styles.action,
+              pressed && { backgroundColor: color.rowPressed },
+            ]}
+          >
+            <Text style={[styles.actionText, face.semiBold, { color: color.link }]}>Cancel</Text>
+          </Pressable>
+        </Glass>
+      </View>
+    </Modal>
   );
 }
 
@@ -282,6 +279,7 @@ export function MenuButton({
 
 const styles = StyleSheet.create({
   menuButton: { minHeight: minTap, flexDirection: "row", alignItems: "center", gap: 4 },
+  scrim: { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 },
   sheet: {
     position: "absolute",
     left: space["2"],
