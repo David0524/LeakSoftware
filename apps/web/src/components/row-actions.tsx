@@ -53,7 +53,7 @@ export type { MenuAction, MenuEntry, SwipeAction };
 
 /**
  * A row's menu, at a point on the screen, kept inside the window. Its title is the row's name.
- * `touch`: opened by a finger, so the page behind dims, as iOS's context menus do.
+ * `touch`: opened by a finger, so the page behind dims a little more, as iOS's context menus do.
  */
 export function ContextMenu({
   title,
@@ -191,12 +191,15 @@ export function ContextMenu({
         if (e.target === e.currentTarget) close.current(true);
       }}
     >
-      {touch ? (
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-black/20 motion-safe:animate-[fade-in_0.2s_ease-out]"
-        />
-      ) : null}
+      {/* Every menu dims and blurs the page behind it, so the menu stands out (owner,
+          2026-12-13: "work on the blurred backgrounds"); a finger's menu dims a little more. */}
+      <div
+        aria-hidden="true"
+        className={cx(
+          "pointer-events-none absolute inset-0 backdrop-blur-[6px] motion-safe:animate-[fade-in_0.2s_ease-out]",
+          touch ? "bg-black/20 dark:bg-black/40" : "bg-black/10 dark:bg-black/30",
+        )}
+      />
       <div
         ref={menu}
         id={id}
