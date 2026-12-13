@@ -167,12 +167,10 @@
                         // of the day, not "Nothing on your route today" (loading.md).
                         TodaySkeleton().padding(.top, 8)
                     } else if let company = session.company, let day {
-                        // 12 pt from the date to the card's top line (owner, 2026-12-13: "there may
-                        // be a gap below the date").
-                        // With Whose Day the row is the pill's 44 pt tap area, 4 pt below its
-                        // capsule: 4 pt less, so the capsule keeps the date's gap.
-                        let pill: CGFloat = showsWhoseDay(day) ? 4 : 0
-                        dateLine(day, band: band).padding(.bottom, (band ? 12 : 24) - pill)
+                        // 16 pt from the date to the card's top line on the band (owner,
+                        // 2026-12-13: "clean up some of the text spacing at the top"). Whose Day's
+                        // pill adds no height to the date's row, so the gap is the same with it.
+                        dateLine(day, band: band).padding(.bottom, band ? 16 : 24)
                         if !band { notices(company, day, gap: 24) }
                         route(day, company: company, band: band)
                     }
@@ -229,7 +227,10 @@
 
         /// The date (15 pt white at 92% on the band; on the gray page as before) and, at the row's
         /// trailing edge, Whose Day, so the date and the pill sit level (owner, 2026-12-13). Techs
-        /// see the date alone.
+        /// see the date alone. The row is the date's height, pill or not, so the date sits right
+        /// under the title on every screen: the pill's 36 pt capsule and 44 pt tap area reach
+        /// past the row above and below (owner, 2026-12-13: the spacing at the top "is a bit
+        /// messy").
         private func dateLine(_ day: TodayDay, band: Bool) -> some View {
             HStack(alignment: .center, spacing: 12) {
                 Text(formatDay(day.ctx.today, long: true))
@@ -242,6 +243,8 @@
                 // "definitely not on mobile"); day.showTeam still keeps the owner's Today syncing.
                 if showsWhoseDay(day) {
                     WhoseDayMenu(day: day, onBand: band) { pickTech($0) }
+                        // Laid out 20 pt tall (the date's line), drawn and tapped at full size.
+                        .padding(.vertical, -WhoseDayMenu.overhang)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

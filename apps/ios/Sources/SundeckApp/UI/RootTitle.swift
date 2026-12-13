@@ -90,8 +90,17 @@
                         }
                     }
                 }
-                // White status bar and bar content over the band.
+                // White status bar and bar content over the band. iOS applies the bar's color
+                // scheme (and with it the status bar's) only while the bar's background is
+                // visible, so over the band it is: in the band's own water blue, so it looks the
+                // same as the clear bar. Both values change in place (a modifier added or removed
+                // would rebuild the page and lose its scroll position).
                 .toolbarColorScheme(barOnBand ? .dark : nil, for: .navigationBar)
+                .toolbarBackground(barOnBand ? .visible : .automatic, for: .navigationBar)
+                .background {
+                    // The water blue only while over the band; the bar's usual look otherwise.
+                    if barOnBand { BandBarBackground() }
+                }
                 .environment(state)
                 .background {
                     if keepsTitleFont {
@@ -101,6 +110,18 @@
         }
 
         @Environment(\.keepsTitleFont) private var keepsTitleFont
+    }
+
+    /// The bar's background over Today's band: the band's water blue, with the dark color scheme
+    /// (white status bar, white buttons on dark glass). In the page's background, so it comes and
+    /// goes without touching the page.
+    private struct BandBarBackground: View {
+        var body: some View {
+            Color.clear
+                .toolbarBackground(Color.water, for: .navigationBar)
+                .toolbarColorScheme(.dark, for: .navigationBar)
+                .accessibilityHidden(true)
+        }
     }
 
     /// The bar's small title for a page that draws its own large title (Today): the bar's title
@@ -174,8 +195,11 @@
 
             override func viewWillDisappear(_ animated: Bool) {
                 super.viewWillDisappear(animated)
-                // The next screen on the stack has the usual status bar.
+                // The next screen on the stack has the usual status bar and bar.
                 barStyle(.default)
+                if let bar = page?.navigationController?.navigationBar, bar.overrideUserInterfaceStyle != .unspecified {
+                    bar.overrideUserInterfaceStyle = .unspecified
+                }
             }
 
             /// The page's controller: the one the navigation controller holds.
@@ -199,6 +223,11 @@
                 // Only while the page is the one on screen (not under a pushed screen).
                 let onTop = page.navigationController?.topViewController === page && page.view.window != nil
                 barStyle(onBand && onTop ? .black : .default)
+                // The bar's buttons on dark glass over the band (white "+", not a light bubble).
+                if let bar = page.navigationController?.navigationBar {
+                    let look: UIUserInterfaceStyle = onBand && onTop ? .dark : .unspecified
+                    if bar.overrideUserInterfaceStyle != look { bar.overrideUserInterfaceStyle = look }
+                }
             }
 
             /// A black bar style asks for the white status bar (the bar's own look is its

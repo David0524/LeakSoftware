@@ -25,19 +25,25 @@ Android app (Expo). Nothing new is shown: every value is what Today's card and s
      orange dot; the "+" on the right, white).
   2. The large title **Today** (34 pt, Barlow Semi Condensed ExtraBold, white), and on its row, at
      the trailing edge, the weather (15 pt), centered on the title's letters.
-  3. The date (15 pt, white at 92%), and on its row, at the trailing edge and level with it,
-     **Whose Day** (section 3) for owners and admins with more than one tech. Techs: the date
-     alone (owner, 2026-12-13: "the date, weather, and dropdown don't sit level").
-  4. 12 pt below the date (the gap the owner saw is closed): the card's top line, "At the pool ·
-     Stop 2 of 4" (15 pt semibold, white at 92%, sentence case, not letter-spaced capitals).
+  3. Directly under the title (about 2 pt below its line), the date (15 pt, white at 92%), and
+     on its row, at the trailing edge and level with it, **Whose Day** (section 3) for owners and
+     admins with more than one tech. Techs: the date alone (owner, 2026-12-13: "the date,
+     weather, and dropdown don't sit level"). The pill adds no height to the row: its capsule and
+     tap area reach above and below it, so the date sits as close to the title with the pill as
+     without (owner, 2026-12-13: "clean up some of the text spacing at the top").
+  4. 16 pt below the date: the card's top line, "At the pool · Stop 2 of 4" (15 pt semibold,
+     white at 92%, sentence case, not letter-spaced capitals).
   5. The customer's name: **one line of title case, the whole name** ("Rebecca Soto"), 30 pt
      Barlow Semi Condensed Bold, white, two lines at most (then cut off), opening the job on tap.
      Not split into first and last names, not capitals, not ExtraBold: that read as a superhero's
      name. 30 pt sits just under the 34 pt page title, so the page keeps one top level.
-  6. The job type line, "Leak detection · 14 min drive" (15 pt, white at 92%).
-  7. At the trailing edge of lines 4 to 6, the figure: "0 of 25" (Barlow Semi Condensed Bold
-     28 pt, tabular numbers, white) over its label "Checklist" (13 pt, white at 92%). While the
-     card shows another stop, **Back to Now** (white at 18% pill) takes the figure's place, as now.
+  6. The job type line, "Leak detection · 14 min drive" (15 pt, white at 92%), 2 pt under the
+     name (the name is 2 pt under the top line).
+  7. At the trailing edge, the figure: "0 of 25" (Barlow Semi Condensed Bold 28 pt, tabular
+     numbers, white) on the same baseline as the name's first line, and its label "Checklist"
+     (13 pt, white at 92%) on the same baseline as the type line. While the card shows another
+     stop, **Back to Now** (white at 18% pill) takes the figure's place, centered across the name
+     and type lines. At the largest text sizes, one column: the figure under the type line.
 - Type: Barlow Semi Condensed for the title, the name and the figure only; everything else is the
   system font (San Francisco on Apple, Public Sans elsewhere), as the brand guide says.
 

@@ -232,35 +232,85 @@
         }
 
         /// "At the pool · Stop 2 of 3", the name (it opens the job), the type and the drive, and
-        /// the figure top right; one column at the accessibility text sizes. Read as one item:
-        /// the Live Activity's sentence, with Open Job as its action.
+        /// the figure at the trailing edge: "0 of 25" on the name's first baseline, its label on
+        /// the type line's baseline (owner, 2026-12-13: "clean up some of the text spacing at the
+        /// top"). Back to Now takes the figure's place, centered across the name and the type.
+        /// One column at the accessibility text sizes. Read as one item: the Live Activity's
+        /// sentence, with Open Job as its action.
         private func top(_ c: LiveStopContent) -> some View {
-            let words = VStack(alignment: .leading, spacing: 2) {
-                // The stop's place once (owner, 2026-10-20: no clock times; core `heroTopLine`).
-                Text(heroTopLine(hero))
-                    .font(.subheadline.weight(.semibold))
+            // The stop's place once (owner, 2026-10-20: no clock times; core `heroTopLine`).
+            let topLine = Text(heroTopLine(hero))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Self.soft)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            let kind = job.map { job in
+                [jobTypeLabel(job.type), heroDrive(hero.moment, day.leg(job))]
+                    .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+            }
+            let typeLine = kind.flatMap { $0.isEmpty ? nil : $0 }.map { kind in
+                Text(kind)
+                    .font(.subheadline)
                     .foregroundStyle(Self.soft)
-                if let job {
-                    Button {
-                        openRoute(.job(job.id))
-                    } label: {
-                        // One line of title case, the whole name, 30 pt Bold (owner, 2026-12-13:
-                        // the split, capitals ExtraBold name "feels a little superhero like").
-                        Text(job.customerName)
-                            .font(LiveStopStyle.display(30, .bold))
-                            .foregroundStyle(Color.white)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                            .frame(minHeight: minTarget, alignment: .leading)
-                            .contentShape(Rectangle())
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            let showsBackToNow = hero.browsing && !flashing
+            return Group {
+                if typeSize >= .accessibility1 {
+                    VStack(alignment: .leading, spacing: 2) {
+                        topLine
+                        if let job { nameButton(job) }
+                        typeLine
+                        Group {
+                            if showsBackToNow {
+                                backToNowButton
+                            } else {
+                                VStack(alignment: .leading, spacing: 4) {
+                                    figureValue(c)
+                                    figureLabel(c)
+                                }
+                            }
+                        }
+                        .padding(.top, 6)
                     }
-                    .buttonStyle(.plain)
-                    let kind = [jobTypeLabel(job.type), heroDrive(hero.moment, day.leg(job))]
-                        .compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
-                    if !kind.isEmpty {
-                        Text(kind)
-                            .font(.subheadline)
-                            .foregroundStyle(Self.soft)
+                } else if showsBackToNow {
+                    VStack(alignment: .leading, spacing: 2) {
+                        topLine
+                        HStack(alignment: .center, spacing: 16) {
+                            VStack(alignment: .leading, spacing: 2) {
+                                if let job { nameButton(job) }
+                                typeLine
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            backToNowButton
+                        }
+                    }
+                } else {
+                    // A grid, so the figure reads across from the name and its label across from
+                    // the type, each on the same baseline.
+                    VStack(alignment: .leading, spacing: 2) {
+                        topLine
+                        Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 2) {
+                            GridRow(alignment: .firstTextBaseline) {
+                                if let job {
+                                    nameButton(job).frame(maxWidth: .infinity, alignment: .leading)
+                                } else {
+                                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                                }
+                                figureValue(c)
+                                    .fixedSize()
+                                    .gridColumnAlignment(.trailing)
+                            }
+                            if typeLine != nil || !c.figureLabel.isEmpty {
+                                GridRow(alignment: .lastTextBaseline) {
+                                    if let typeLine {
+                                        typeLine
+                                    } else {
+                                        Color.clear.gridCellUnsizedAxes([.horizontal, .vertical])
+                                    }
+                                    figureLabel(c).fixedSize()
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -268,20 +318,6 @@
             .id(hero.moment)
             .transition(.opacity)
             .frame(maxWidth: .infinity, alignment: .leading)
-            let stacked = typeSize >= .accessibility1
-            let layout =
-                stacked
-                ? AnyLayout(VStackLayout(alignment: .leading, spacing: 8))
-                : AnyLayout(
-                    HStackLayout(alignment: .top, spacing: 16))
-            return layout {
-                words
-                if hero.browsing && !flashing {
-                    backToNowButton
-                } else {
-                    figure(c, alignment: stacked ? .leading : .trailing)
-                }
-            }
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(c.spoken)
             .accessibilityValue(spokenStop)
@@ -326,31 +362,50 @@
             .fixedSize()
         }
 
-        /// "0 of 8" over "Checklist": Barlow Semi Condensed Bold 28 pt, tabular, rolling to its new
-        /// value, over its 13 pt label.
-        private func figure(_ c: LiveStopContent, alignment: HorizontalAlignment) -> some View {
-            VStack(alignment: alignment, spacing: 4) {
-                if c.figure == "✓" {
-                    Image(systemName: "checkmark")
-                        .font(.system(size: 28, weight: .bold))
-                        .foregroundStyle(Color.white)
-                } else {
-                    Text(c.figure)
-                        .font(LiveStopStyle.display(28, .bold))
-                        .monospacedDigit()
-                        .foregroundStyle(Color.white)
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
-                        .contentTransition(reduceMotion ? .identity : .numericText())
-                        .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: c.figure)
-                }
-                if !c.figureLabel.isEmpty {
-                    Text(c.figureLabel)
-                        .font(.footnote)
-                        .foregroundStyle(Self.soft)
-                }
+        /// The customer's whole name in one line of title case (two at most), 30 pt Barlow Semi
+        /// Condensed Bold, white; it opens the job (owner, 2026-12-13: the split, capitals
+        /// ExtraBold name "feels a little superhero like").
+        private func nameButton(_ job: ScheduleJob) -> some View {
+            Button {
+                openRoute(.job(job.id))
+            } label: {
+                Text(job.customerName)
+                    .font(LiveStopStyle.display(30, .bold))
+                    .foregroundStyle(Color.white)
+                    .lineLimit(2)
+                    .multilineTextAlignment(.leading)
+                    .frame(minHeight: minTarget, alignment: .leading)
+                    .contentShape(Rectangle())
             }
-            .fixedSize(horizontal: typeSize < .accessibility1, vertical: false)
+            .buttonStyle(.plain)
+        }
+
+        /// "0 of 8": Barlow Semi Condensed Bold 28 pt, tabular, rolling to its new value (a
+        /// checkmark when the stop is done).
+        @ViewBuilder private func figureValue(_ c: LiveStopContent) -> some View {
+            if c.figure == "✓" {
+                Image(systemName: "checkmark")
+                    .font(.system(size: 28, weight: .bold))
+                    .foregroundStyle(Color.white)
+            } else {
+                Text(c.figure)
+                    .font(LiveStopStyle.display(28, .bold))
+                    .monospacedDigit()
+                    .foregroundStyle(Color.white)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .contentTransition(reduceMotion ? .identity : .numericText())
+                    .animation(reduceMotion ? nil : .snappy(duration: 0.3), value: c.figure)
+            }
+        }
+
+        /// The figure's 13 pt label, "Checklist" or "Stop" (nothing when there's none).
+        @ViewBuilder private func figureLabel(_ c: LiveStopContent) -> some View {
+            if !c.figureLabel.isEmpty {
+                Text(c.figureLabel)
+                    .font(.footnote)
+                    .foregroundStyle(Self.soft)
+            }
         }
 
         /// The address (plain text) with the warning symbol after it when it wasn't found

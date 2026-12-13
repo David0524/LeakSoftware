@@ -47,6 +47,9 @@
         /// On the water-blue band.
         var onBand: Bool
         var pick: (String) -> Void
+        /// How far the 44 pt tap area reaches above and below a 20 pt row (the date's line), so
+        /// the pill adds no height to it (owner, 2026-12-13).
+        static let overhang: CGFloat = 12
 
         private func label(_ id: String) -> String { id == day.ctx.userId ? "Me" : day.name(id) }
 
