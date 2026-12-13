@@ -295,21 +295,21 @@ export function TodayHeroCard({
           {/* The top: the moment and the stop count, the name (the card is about them), the
               type, and the figure, or Back to Now while the card shows another stop; one column
               at the largest text sizes. */}
-          <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
-            <div className="min-w-0 flex-[1_1_12rem]">
-              <p className={cx("text-[0.9375rem] font-semibold", SOFT)}>{top}</p>
-              {job ? (
-                // The whole name in title case, one line where it fits (owner, 2026-12-13: the
-                // split, capitals name "feels a little superhero like").
-                <Link
-                  href={`/jobs/${job.id}`}
-                  className="mt-0.5 line-clamp-2 font-display text-[1.875rem] leading-tight font-bold underline-offset-4 hover:underline"
-                >
-                  {job.customer}
-                </Link>
-              ) : null}
-              {kind ? <p className={cx("mt-0.5 text-[0.9375rem]", SOFT)}>{kind}</p> : null}
-            </div>
+          {/* A grid, so the figure reads across from the name and its label across from the
+              type, each on the same baseline (owner, 2026-12-13: "clean up some of the text
+              spacing at the top"); one column when the text is too large for two. */}
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 @max-[17rem]/today:grid-cols-1">
+            <p className={cx("col-start-1 text-[0.9375rem] font-semibold", SOFT)}>{top}</p>
+            {job ? (
+              // The whole name in title case, one line where it fits (owner, 2026-12-13: the
+              // split, capitals name "feels a little superhero like").
+              <Link
+                href={`/jobs/${job.id}`}
+                className="col-start-1 mt-0.5 line-clamp-2 font-display text-[1.875rem] leading-tight font-bold underline-offset-4 hover:underline"
+              >
+                {job.customer}
+              </Link>
+            ) : null}
             {hero.browsing ? (
               <button
                 type="button"
@@ -320,23 +320,32 @@ export function TodayHeroCard({
                     now >= 0 ? `Stop ${now + 1} of ${stops.length}, ${stops[now]!.customer}` : "",
                   );
                 }}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-full bg-white/18 px-4 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/28 active:bg-white/28"
+                className="row-span-2 inline-flex min-h-11 items-center self-center justify-self-end rounded-full bg-white/18 px-4 text-[0.9375rem] font-semibold text-white transition-colors hover:bg-white/28 active:bg-white/28 @max-[17rem]/today:justify-self-start"
               >
                 Back to Now
               </button>
             ) : (
-              <div className="shrink-0 pt-1 text-right">
-                <p
-                  key={c.figure}
-                  className="font-display text-[1.75rem] leading-none font-bold tabular-nums motion-safe:animate-[fade-in_0.3s_ease-out]"
-                >
-                  {c.figure}
-                </p>
-                {c.figureLabel ? (
-                  <p className={cx("mt-1 text-[0.8125rem]", SOFT)}>{c.figureLabel}</p>
-                ) : null}
-              </div>
+              <p
+                key={c.figure}
+                className="text-right font-display text-[1.75rem] leading-tight font-bold tabular-nums motion-safe:animate-[fade-in_0.3s_ease-out] @max-[17rem]/today:text-left"
+              >
+                {c.figure}
+              </p>
             )}
+            {kind ? (
+              <p className={cx("col-start-1 mt-0.5 text-[0.9375rem]", SOFT)}>{kind}</p>
+            ) : null}
+            {!hero.browsing && c.figureLabel ? (
+              <p
+                className={cx(
+                  "text-right text-[0.8125rem] @max-[17rem]/today:text-left",
+                  kind ? null : "col-start-2",
+                  SOFT,
+                )}
+              >
+                {c.figureLabel}
+              </p>
+            ) : null}
           </div>
         </div>
       </div>

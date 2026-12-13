@@ -197,8 +197,9 @@ export function PageHeader({
             </h1>
           </TitleRow>
           {subtitle && subtitleEnd ? (
-            <div className="mt-1 flex items-center justify-between gap-3 text-text-muted">
-              <div className="min-w-0">{subtitle}</div>
+            // Wraps (the end under the date) when large text leaves no room beside it.
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-x-3 gap-y-3 text-text-muted">
+              <div className="max-w-full">{subtitle}</div>
               <div className="shrink-0">{subtitleEnd}</div>
             </div>
           ) : subtitle ? (
@@ -218,7 +219,8 @@ export function PageHeader({
 function TitleRow({ end, children }: { end?: ReactNode; children: ReactNode }) {
   if (!end) return <>{children}</>;
   return (
-    <div className="flex items-center justify-between gap-3 [&>h1]:min-w-0">
+    // Wraps (the end under the title) when large text leaves no room beside it.
+    <div className="flex flex-wrap items-center justify-between gap-x-3">
       {children}
       {/* pt-1: centered on the title's letters, not its line box (which holds the descenders). */}
       <div className="shrink-0 pt-1">{end}</div>

@@ -201,8 +201,9 @@ function WhoseDay({
           const r = e.currentTarget.getBoundingClientRect();
           setAt({ x: r.right, y: r.bottom + 4 });
         }}
-        // 44 pt to tap, laid out at the pill's 36 so the date's row stays snug.
-        className={cx("-my-1 inline-flex min-h-11 max-w-[11rem] items-center", className)}
+        // 44 pt to tap, laid out 28 tall so the pill adds no height to the date's row (owner,
+        // 2026-12-13: the spacing at the top "is a bit messy").
+        className={cx("-my-2 inline-flex min-h-11 max-w-[11rem] items-center", className)}
       >
         <span className="inline-flex h-9 max-w-full min-w-0 items-center gap-2 rounded-full bg-fill px-3.5 text-[0.9375rem] font-semibold text-text">
           <TechDot color={shown.color} />

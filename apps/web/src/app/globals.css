@@ -579,7 +579,7 @@ input[type="time"]::-webkit-date-and-time-value {
   }
   /* 12 pt from the date to the card's top line. */
   [data-today]:has([data-today-hero]) [data-today-band] [data-page-header] {
-    margin-bottom: 0.75rem;
+    margin-bottom: 1rem;
   }
   [data-today]:has([data-today-hero]) [data-today-band] [data-page-header] .text-text-muted {
     color: rgb(255 255 255 / 0.92);
