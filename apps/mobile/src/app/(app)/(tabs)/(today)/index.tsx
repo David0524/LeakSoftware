@@ -55,7 +55,7 @@ import { todayList } from "../../../../lib/todayHero";
 import { useLocateMissing } from "../../../../lib/locate";
 import { businessNameFor } from "../../../../lib/business";
 import { useFirstLoad, useRows } from "../../../../data/hooks";
-import { SkeletonCards } from "../../../../ui/Skeleton";
+import { TodaySkeleton } from "../../../../ui/Skeleton";
 import { useCompany, useSession } from "../../../../state/session";
 import { openDirections, useDirectionsChoice } from "../../../../state/directions";
 import {
@@ -429,10 +429,11 @@ export default function Today() {
 
   // The water-blue band behind the bar, the title and the card's top lines, down to 44 into the
   // white card (docs/design/2026-12-13-today-header.md section 1). None without the card (no
-  // stops today, or while reordering).
+  // stops today, or while reordering). While the day loads, its skeleton is on the band too
+  // (owner, 2026-12-14: the skeletons should match the page).
   const [routeY, setRouteY] = useState<number | null>(null);
   const [cardTop, setCardTop] = useState<number | null>(null);
-  const banded = !loading && stops.length > 0 && hero != null && !reorder.editing;
+  const banded = !reorder.editing && (loading || (stops.length > 0 && hero != null));
   const band = banded && routeY != null && cardTop != null ? routeY + cardTop + 44 : null;
   const onBand = band != null;
   // While the page is at the top of the band, the status bar's content is white.
@@ -515,8 +516,10 @@ export default function Today() {
           Today had "too many gestures"). */}
       <>
         {loading ? (
-          // Placeholder cards while the first download fills the phone, not an empty day.
-          <SkeletonCards />
+          // The day's shapes while the first download fills the phone, not an empty day.
+          <View style={styles.route} onLayout={(e) => setRouteY(e.nativeEvent.layout.y)}>
+            <TodaySkeleton onCardTop={setCardTop} />
+          </View>
         ) : stops.length === 0 ? (
           <NextDay empty={`Nothing on ${mine ? "your" : "this"} route today.`} card={nextDay} />
         ) : (

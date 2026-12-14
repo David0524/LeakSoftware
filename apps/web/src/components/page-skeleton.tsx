@@ -8,7 +8,7 @@ import { PageHeader, cx } from "./ui";
  * .shimmer; none with Reduce Motion). Never wider than its column, so a fixed width in rem
  * can't push the page sideways at large text sizes.
  */
-export function Bone({ className, onWater = false }: { className?: string; onWater?: boolean }) {
+export function Bone({ className }: { className?: string }) {
   return (
     <span
       aria-hidden="true"
@@ -16,7 +16,8 @@ export function Bone({ className, onWater = false }: { className?: string; onWat
         "shimmer block max-w-full",
         // Pills unless the caller gives a shape.
         !/(^|\s)rounded-/.test(className ?? "") && "rounded-full",
-        onWater ? "bg-water/20" : "bg-text/[0.07]",
+        // Its own fill when the caller gives one (white on Today's blue band).
+        !/(^|\s|:)bg-/.test(className ?? "") && "bg-text/[0.07]",
         className,
       )}
     />
@@ -274,24 +275,63 @@ function StopBone({ wide = false }: { wide?: boolean }) {
   );
 }
 
-/** Today: the summary line, the stop's card in its water blue, then the stops. */
+/**
+ * Today, laid out as the page is (owner, 2026-12-13; docs/design/2026-12-13-today-header.md):
+ * the title, the date and the weather, then the stop in the water-blue band (on phones the
+ * header sits on it too: data-today-band and data-today-hero turn that on, as on the page), the
+ * white card over the band's foot, then the stops. Computers: Today's Map on the right.
+ */
 export function TodaySkeleton() {
   return (
-    <Skeleton title="Today">
-      {/* Computers: the day on the left, Today's Map on the right (owner, 2026-10-21). */}
-      <div className="max-w-2xl lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-8">
+    <div aria-busy="true">
+      <p className="sr-only" role="status">
+        Loading Today…
+      </p>
+      <div
+        data-today
+        className="@container/today max-w-2xl lg:grid lg:max-w-none lg:grid-cols-2 lg:items-start lg:gap-8"
+      >
         <div className="min-w-0">
-          <Bone className="mb-4 h-4 w-60" />
-          <div className="mb-6 rounded-[22px] bg-water/15 p-5 sm:p-6" aria-hidden="true">
-            <Bone className="h-4 w-40" onWater />
-            <Bone className="mt-3 h-7 w-56" onWater />
-            <Bone className="mt-2 h-4 w-36" onWater />
-            <Bone className="mt-5 h-4 w-64" onWater />
-            <div className="mt-4 flex gap-2">
-              <Bone className="h-11 flex-1" onWater />
-              <Bone className="size-11" onWater />
-              <Bone className="size-11" onWater />
-              <Bone className="size-11" onWater />
+          <div data-today-band>
+            <PageHeader
+              title="Today"
+              titleEnd={<Bone className="h-5 w-32 bg-text/[0.07] max-sm:bg-white/15" />}
+              subtitle={<Bone className="mt-1.5 h-4 w-44 bg-text/[0.07] max-sm:bg-white/15" />}
+            />
+          </div>
+          <div data-today-hero aria-hidden="true" className="relative mb-6">
+            <div
+              data-today-stripes
+              className="relative overflow-hidden rounded-[22px] bg-water px-5 pt-5 pb-16 max-sm:-mx-4 max-sm:overflow-x-clip max-sm:overflow-y-visible max-sm:rounded-none max-sm:px-4 max-sm:pt-0 sm:px-6 sm:pt-6"
+            >
+              {/* The moment, the name and the figure, the type and the figure's label. */}
+              <Bone className="h-4 w-32 bg-white/15" />
+              <div className="mt-2.5 flex items-center justify-between gap-4">
+                <Bone className="h-7 w-52 rounded-lg bg-white/20" />
+                <Bone className="h-7 w-20 shrink-0 rounded-lg bg-white/20" />
+              </div>
+              <div className="mt-2.5 flex items-center justify-between gap-4">
+                <Bone className="h-4 w-40 bg-white/15" />
+                <Bone className="h-3.5 w-14 shrink-0 bg-white/15" />
+              </div>
+            </div>
+            <div className="card relative -mt-11 px-[1.125rem] pt-4 pb-4 shadow-[0_6px_24px_rgb(18_38_58/0.10)] sm:mx-4">
+              <Bone className="h-5 w-64" />
+              <Bone className="mt-2.5 h-4 w-48" />
+              <div className="mt-3 border-t-[0.5px] border-separator pt-3">
+                <Bone className="h-4 w-36" />
+              </div>
+              <div className="mt-3 flex gap-2">
+                <Bone className="h-11 flex-1" />
+                <Bone className="size-11 shrink-0" />
+                <Bone className="size-11 shrink-0" />
+                <Bone className="size-11 shrink-0" />
+              </div>
+              <div className="mt-4 flex gap-1.5">
+                <Bone className="h-1 flex-1" />
+                <Bone className="h-1 flex-1" />
+                <Bone className="h-1 flex-1" />
+              </div>
             </div>
           </div>
           <div className="space-y-3">
@@ -304,7 +344,7 @@ export function TodaySkeleton() {
           <Bone className="aspect-[2/1] rounded-[1.25rem]" />
         </div>
       </div>
-    </Skeleton>
+    </div>
   );
 }
 

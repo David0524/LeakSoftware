@@ -52,10 +52,12 @@
         var width: CGFloat?
         var height: CGFloat = 14
         var radius: CGFloat?
+        /// Its fill: the page's gray, or white at a low opacity on Today's blue band.
+        var tint: Color = .fill
 
         var body: some View {
             RoundedRectangle(cornerRadius: radius ?? height / 2, style: .continuous)
-                .fill(Color.fill)
+                .fill(tint)
                 .frame(width: width, height: height)
                 .shimmer()
                 .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)

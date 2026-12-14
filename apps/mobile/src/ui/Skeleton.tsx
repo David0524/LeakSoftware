@@ -10,7 +10,7 @@ import {
 } from "react-native";
 import Svg, { Defs, LinearGradient, Rect, Stop } from "react-native-svg";
 import { useReduceMotion } from "./components";
-import { appearance, cardShadow, color, shape, space } from "./theme";
+import { appearance, cardShadow, color, shape, space, tint } from "./theme";
 
 // Skeleton screens (owner, 2026-10-22: "Skeleton screens, not spinners"): gray shapes where
 // the content will be, laid out as it will be, so nothing jumps when it arrives. A soft
@@ -153,6 +153,66 @@ export function SkeletonCards({ count = 3 }: { count?: number }) {
   );
 }
 
+/**
+ * Today while its day is read (owner, 2026-12-14: the skeletons should match the page;
+ * docs/design/2026-12-13-today-header.md), laid out as the page is: on the water-blue band the
+ * moment, the name and the figure, the type and the figure's label; the white card over the
+ * band's foot (the address, the access line, a hairline, the Then line, the main button and the
+ * round buttons, the stop bar); then the stops. `onCardTop` places the band's foot, as the real
+ * card does.
+ */
+export function TodaySkeleton({ onCardTop }: { onCardTop?: (y: number) => void }) {
+  const soft = { backgroundColor: tint(color.paper, 0.16) };
+  const strong = { backgroundColor: tint(color.paper, 0.22) };
+  return (
+    <Loading label="Loading today">
+      <View style={styles.todayTop}>
+        <Bone width={120} height={14} style={soft} />
+        <View style={styles.todayRow}>
+          <Bone width={190} height={28} radius={8} style={strong} />
+          <Bone width={72} height={28} radius={8} style={strong} />
+        </View>
+        <View style={styles.todayRow}>
+          <Bone width={140} height={14} style={soft} />
+          <Bone width={48} height={12} style={soft} />
+        </View>
+      </View>
+      <View
+        onLayout={(e) => onCardTop?.(e.nativeEvent.layout.y)}
+        style={[styles.todayCard, { backgroundColor: color.surface }, cardShadow()]}
+      >
+        <Bone width="80%" height={17} />
+        <Bone width="60%" height={15} />
+        <View style={[styles.todayLine, { backgroundColor: color.separator }]} />
+        <Bone width="45%" height={15} />
+        <View style={styles.todayButtons}>
+          <Bone width={0} height={50} style={styles.todayMain} />
+          <Bone width={44} height={44} />
+          <Bone width={44} height={44} />
+          <Bone width={44} height={44} />
+        </View>
+        <View style={styles.todayBar}>
+          <Bone width={0} height={4} style={styles.todayMain} />
+          <Bone width={0} height={4} style={styles.todayMain} />
+          <Bone width={0} height={4} style={styles.todayMain} />
+        </View>
+      </View>
+      <View style={{ gap: space["3"] }}>
+        {[0, 1].map((i) => (
+          <View key={i} style={[styles.card, { backgroundColor: color.surface }, cardShadow()]}>
+            <Bone width={32} height={32} />
+            <View style={styles.lines}>
+              <Bone width="35%" height={16} />
+              <Bone width={i % 2 ? "50%" : "75%"} />
+              <Bone width={112} height={20} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </Loading>
+  );
+}
+
 /** A grouped list's rows (Activity, Messages, settings): one or two lines each. */
 export function SkeletonRows({
   count = 5,
@@ -226,6 +286,28 @@ export function SkeletonDashboard() {
 }
 
 const styles = StyleSheet.create({
+  // Today's skeleton, spaced as TodayHero is: the band's lines 2 apart (8 here, for bones), the
+  // card 20 under them, 16 and 18 inside, 12 between its lines and 12 over the stops.
+  todayTop: { gap: space["2"] },
+  todayRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    gap: space["4"],
+  },
+  todayCard: {
+    marginTop: 20,
+    marginBottom: space["3"],
+    borderRadius: 22,
+    paddingTop: space["4"],
+    paddingBottom: space["4"],
+    paddingHorizontal: 18,
+    gap: space["3"],
+  },
+  todayLine: { height: StyleSheet.hairlineWidth },
+  todayButtons: { marginTop: space["1"], flexDirection: "row", alignItems: "center", gap: 6 },
+  todayMain: { flex: 1 },
+  todayBar: { marginTop: space["1"], flexDirection: "row", gap: space["1"] },
   card: {
     borderRadius: shape.card,
     flexDirection: "row",

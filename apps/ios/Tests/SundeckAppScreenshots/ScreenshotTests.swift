@@ -752,6 +752,10 @@
             let next = try sampleEnvironment(jobs: false)
             try seedTomorrow(next.session.sync.store)
             try await snapshot("30-today-next-day", MainView().app(next))
+            // While the day loads (owner, 2026-12-14: the skeletons should match the page): the
+            // skeleton on the band, laid out as the page is.
+            try await snapshot("30-today-loading", TodayLoadingPage())
+            try await snapshot("30-today-loading-dark", dark: true, TodayLoadingPage())
         }
 
         /// Filter and salt cell cleanings (owner, 2026-10-19): a maintenance stop on Today with
@@ -1388,6 +1392,27 @@
                                 chlorine: .liquid12, acid: .muriatic31)))
                 }
                 .app(env))
+        }
+    }
+
+    /// Today's page while the day loads, as TodayScreen draws it: the large title on the band,
+    /// the skeleton, and the band down to 44 pt into the skeleton's card.
+    private struct TodayLoadingPage: View {
+        @State private var cardTop: CGFloat = 0
+        @State private var scroll = TodayBandScroll()
+
+        var body: some View {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Today").textRole(.largeTitle).foregroundStyle(Color.white)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    TodaySkeleton { cardTop = $0 }
+                }
+                .padding(.horizontal, CGFloat(Spacing.pageMargin))
+                .coordinateSpace(.named(TodayBand.space))
+            }
+            .background { TodayBand(bottom: cardTop + TodayBand.overlap, scroll: scroll) }
+            .background(Color.bg)
         }
     }
 #endif

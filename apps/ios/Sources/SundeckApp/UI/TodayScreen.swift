@@ -146,10 +146,19 @@
         /// The water-blue band shows: there's a card (stops today) and it isn't put away for
         /// Reorder (docs/design/2026-12-13-today-header.md: no band otherwise).
         private var hasBand: Bool {
+            // While the day loads, its skeleton is laid out on the band too (owner, 2026-12-14:
+            // the skeletons should match the page).
+            if !reordering && loadingDay { return true }
             guard !reordering, session.company != nil, let day, let route = day.route, !route.jobs.isEmpty else {
                 return false
             }
             return day.hero() != nil
+        }
+
+        /// The first read, or the first sync still bringing the day down: Today shows the shapes of
+        /// the day, not "Nothing on your route today" (loading.md).
+        private var loadingDay: Bool {
+            session.company != nil && (day == nil || (sync.firstSyncRunning && day?.route == nil))
         }
 
         /// The bar is over the band: the page has a band and sits at its top.
@@ -163,13 +172,9 @@
             return ScrollView {
                 // Rows are built as they scroll on (gestures spec section 6: long lists virtualized).
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    // Only this flag, not the whole sync status: Today doesn't redraw on every sync.
-                    let firstSync = sync.firstSyncRunning
                     titleRow(band: band)
-                    if session.company != nil && (day == nil || (firstSync && day?.route == nil)) {
-                        // The first read, or the first sync still bringing the day down: the shapes
-                        // of the day, not "Nothing on your route today" (loading.md).
-                        TodaySkeleton().padding(.top, 8)
+                    if loadingDay {
+                        TodaySkeleton(band: band) { cardTop = $0 }
                     } else if let company = session.company, let day {
                         // 16 pt from the date to the card's top line on the band (owner,
                         // 2026-12-13: "clean up some of the text spacing at the top"). Whose Day's
@@ -1282,31 +1287,80 @@
         subscript(routeIndex index: Int) -> Element? { indices.contains(index) ? self[index] : nil }
     }
 
-    /// Today while its day is read or first synced: the summary line, the card's shape in water
-    /// blue and two stops, redacted (loading.md: show something as soon as possible).
+    /// Today while its day is read or first synced, laid out as the page is (owner, 2026-12-14:
+    /// the skeletons should match the page; docs/design/2026-12-13-today-header.md): the date,
+    /// then on the band the moment, the name and the figure, the type and the figure's label,
+    /// then the white card over the band's foot, then two stops.
     struct TodaySkeleton: View {
+        /// On the water-blue band (not while Reorder is on).
+        var band = true
+        /// The white card's top in Today's page, where the band ends 44 pt lower.
+        var onCardTop: (CGFloat) -> Void = { _ in }
+
         var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Tuesday, October 20").textRole(.body)
-                Text("3 stops · 1 hr 20 min driving").textRole(.body)
-                RoundedRectangle(cornerRadius: 22, style: .continuous)
-                    .fill(Color.water.opacity(0.35))
-                    .frame(height: 220)
-                    .padding(.bottom, 8)
-                ForEach(0..<2, id: \.self) { _ in
-                    HStack(spacing: 12) {
-                        Circle().fill(Color.fill).frame(width: 32, height: 32)
-                        Text("9:00 AM  Customer name").textRole(.bodyEmphasis)
+            let soft = band ? Color.white.opacity(0.16) : Color.fill
+            let strong = band ? Color.white.opacity(0.22) : Color.fill
+            VStack(alignment: .leading, spacing: 0) {
+                // The date (Whose Day's pill comes with the day), 16 pt above the card's top line.
+                Bone(width: 170, height: 15, tint: soft)
+                    .padding(.vertical, 2)
+                    .padding(.bottom, 16)
+                VStack(alignment: .leading, spacing: 8) {
+                    Bone(width: 120, height: 14, tint: soft)
+                    HStack(spacing: 16) {
+                        Bone(width: 190, height: 28, radius: 8, tint: strong)
                         Spacer(minLength: 0)
+                        Bone(width: 72, height: 28, radius: 8, tint: strong)
                     }
-                    .padding(12)
-                    .card(padding: 0)
+                    HStack(spacing: 16) {
+                        Bone(width: 140, height: 14, tint: soft)
+                        Spacer(minLength: 0)
+                        Bone(width: 48, height: 12, tint: soft)
+                    }
+                }
+                .padding(.bottom, 20)
+                // The white card: the address, the access line, a hairline, the Next line, the
+                // main button and the round buttons, and the stop bar.
+                VStack(alignment: .leading, spacing: 12) {
+                    Bone(width: 230, height: 17)
+                    Bone(width: 170, height: 15)
+                    Rectangle().fill(Color.separator).frame(height: 0.5)
+                    Bone(width: 130, height: 15)
+                    HStack(spacing: 8) {
+                        Bone(height: 50)
+                        ForEach(0..<3, id: \.self) { _ in Bone(width: 44, height: 44) }
+                    }
+                    .padding(.top, 4)
+                    HStack(spacing: 6) {
+                        ForEach(0..<3, id: \.self) { _ in Bone(height: 4) }
+                    }
+                    .padding(.top, 4)
+                }
+                .card(TodayHeroCard.cardInsets, radius: TodayHeroCard.cardRadius)
+                .onGeometryChange(for: CGFloat.self) {
+                    $0.frame(in: .named(TodayBand.space)).minY
+                } action: {
+                    onCardTop($0)
+                }
+                .padding(.bottom, 24)
+                VStack(spacing: 12) {
+                    ForEach(0..<2, id: \.self) { i in
+                        HStack(alignment: .top, spacing: 12) {
+                            Bone(width: 32, height: 32)
+                            VStack(alignment: .leading, spacing: 8) {
+                                Bone(width: 80, height: 14)
+                                Bone(width: i == 0 ? 200 : 150, height: 14)
+                                Bone(width: 110, height: 18)
+                            }
+                            Spacer(minLength: 0)
+                            Bone(width: 32, height: 32)
+                        }
+                        .padding(12)
+                        .card(padding: 0)
+                    }
                 }
             }
-            .foregroundStyle(Color.textMuted)
-            .redacted(reason: .placeholder)
             .accessibilityElement(children: .ignore)
-            .shimmer()
             .accessibilityLabel("Loading today")
         }
     }
