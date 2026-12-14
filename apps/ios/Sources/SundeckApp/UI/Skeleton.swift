@@ -56,7 +56,8 @@
         var tint: Color = .fill
 
         var body: some View {
-            RoundedRectangle(cornerRadius: radius ?? height / 2, style: .continuous)
+            // A pill or a circle has true half-circle ends; the continuous style flattens them.
+            RoundedRectangle(cornerRadius: radius ?? height / 2, style: radius == nil ? .circular : .continuous)
                 .fill(tint)
                 .frame(width: width, height: height)
                 .shimmer()
