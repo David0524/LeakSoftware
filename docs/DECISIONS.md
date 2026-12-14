@@ -14,6 +14,7 @@ Newest first. Each entry: date, decision, reason.
 - **Each stop on Today is its own card**, replacing "the day's stops touch in one block" (2026-10-21).
 - **Jobs › Scheduled Date sorts newest to oldest** (latest date first, no date last), on all four platforms (owner: "when you sort by schedule date, make it newest to oldest").
 - **iPhone 1.0.9:** Apple approved 1.0.8, which closes it to new TestFlight builds, so the version moves to 1.0.9.
+- **iPhone 1.0.10:** Apple approved 1.0.9, which closes it to new TestFlight builds, so the version moves to 1.0.10.
 
 ## 2026-12-07 (owner: "Do the error page and the questions/FAQ thing", after a check against a list of AI-made UI habits)
 - **Messages say what the person can do, not what the server or database is doing**, on the website, Android and iPhone: changes "haven’t reached the office yet" (not "the server"); texting, email, online payments and subscriptions that aren’t configured "aren’t switched on for Sundeck Pro yet", the words Settings › Phone already used; a build without the website address says "This version of the app can’t … Use the office website."; the office pages that wait on a migration say "isn’t available right now. Try again in a few minutes."; sync errors say "Sundeck Pro didn’t accept this phone’s sign-in. …" and "Couldn’t sync. Sundeck Pro will try again in a minute." (replacing the 2026-10-22 wording). Staff-only pages keep their technical wording.
