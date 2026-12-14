@@ -831,21 +831,23 @@ export function RoundButton({
   label: string;
   onPress: () => void;
 }) {
+  // The circle is a plain view, and the ripple sits on top of the button inside it: with a
+  // borderless ripple behind it, Android drew no circle at all (Play screenshots, 2026-12-14).
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      onPress={onPress}
-      android_ripple={{ color: color.ripple, borderless: true }}
-      style={({ pressed }) => [
-        styles.round,
-        {
-          backgroundColor: pressed ? color.tintedPressed : color.iconTint,
-        },
-      ]}
-    >
-      <WebIcon name={icon} size={20} color={color.link} />
-    </Pressable>
+    <View style={[styles.round, { backgroundColor: color.iconTint }]}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={label}
+        onPress={onPress}
+        android_ripple={{ color: color.ripple, foreground: true }}
+        style={({ pressed }) => [
+          styles.roundPress,
+          pressed ? { backgroundColor: color.tintedPressed } : null,
+        ]}
+      >
+        <WebIcon name={icon} size={20} color={color.link} />
+      </Pressable>
+    </View>
   );
 }
 
@@ -2305,10 +2307,9 @@ const styles = StyleSheet.create({
     width: minTap,
     height: minTap,
     borderRadius: minTap / 2,
-    alignItems: "center",
-    justifyContent: "center",
     overflow: "hidden",
   },
+  roundPress: { flex: 1, alignItems: "center", justifyContent: "center" },
   // The row takes the 32 pt its pills show; their 44 pt touch areas reach 6 pt past it, so the
   // page's spacing reads from the pills (owner, 2026-10-26: "Clean up the white space around the
   // name tiles").
