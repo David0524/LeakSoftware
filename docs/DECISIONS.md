@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-15 (owner: "Apple migration started")
+- **Apple is converting the developer membership to Sundeck Pro, LLC** (case 30000005507191; the owner replied to Developer Support with `docs/release/APPLE_MIGRATION_START_HANDOFF.md`).
+- **No iPhone uploads until Apple finishes.** Certificates, Identifiers & Profiles is off during the move, and the TestFlight workflow signs automatically through it, so don't start `testflight.yml` or `app-store.yml`; iPhone changes still merge, and ship once the move is done. App Store Connect and App Review keep working, so 1.0.10 (already on TestFlight) can still be submitted. When Apple confirms, the owner runs `docs/release/APPLE_ORG_HANDOFF.md`.
+
 ## 2026-12-13 (owner, on a sketch of flat, subtle and stronger stripes: "Subtle")
 - **Today's water-blue band has two faint diagonal stripes** on all four platforms: white at 4.5%, leaning right as they rise (skewX -28°). At the band's bottom edge one starts at 30% of the width and is 20% wide, the other at 62% and 36% wide. They're clipped to the band, scroll with it, stay still when the card swipes, look the same in dark mode, and are hidden from screen readers. On phones they reach up behind the header, which is on the same blue.
 - **No blur behind menus** (owner: "I don't want the blur actually"): menus stay as they were.
