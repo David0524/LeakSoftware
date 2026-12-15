@@ -81,7 +81,9 @@ platform and in the connected-accounts setting. Left for you:
    own name as the seller. Apps, ratings and testers carry over. **Requested from Apple
    (2026-11-05; D-U-N-S number in hand).** Waiting on Apple (the owner answered their question
    on 2026-11-17 and followed up on 2026-11-23; calling them back through the contact page is
-   faster than email). When Apple approves, run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in
+   faster than email). **2026-12-15: Apple (case 30000005507191) is ready to start when we
+   reply.** Run `docs/release/APPLE_MIGRATION_START_HANDOFF.md` in Claude in Chrome, in a week
+   with no iPhone upload due (TestFlight uploads stop while the move runs). When Apple approves, run `docs/release/APPLE_ORG_HANDOFF.md` in Claude in
    Chrome and paste its report to Claude.
    1. The LLC's D-U-N-S number (the same one Google Play needs below). Apple's free lookup finds
       it or requests one: https://developer.apple.com/enroll/duns-lookup/. The legal name and
