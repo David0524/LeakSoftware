@@ -1,0 +1,498 @@
+import XCTest
+
+/// The demo film's iPhone footage (docs/plans/demo-video.md): the real app in the simulator,
+/// signed in as the demo shop's tech Jake Turner, walked through his day while the workflow
+/// records the screen (.github/workflows/demo-video-iphone.yml). Finish a stop, text the next
+/// customer On My Way, start the job, answer the checklist, add a pressure test and a finding
+/// with a photo, write and sign the report, quote the repair and have the customer sign, invoice
+/// and record the payment, then Messages and Schedule.
+///
+/// Runs only when DEMO_VIDEO=1. Every step is tried and logged with the time it began
+/// (DEMO_LOG_DIR/steps.json), so the film can be cut to the steps; a step that can't find its
+/// control saves a screenshot and the screen's element tree and the walk goes on.
+final class DemoVideoTests: XCTestCase {
+    private var app: XCUIApplication!
+    private var steps: [[String: Any]] = []
+    private let logDir = ProcessInfo.processInfo.environment["DEMO_LOG_DIR"]
+
+    override func setUp() {
+        continueAfterFailure = true
+    }
+
+    func testDemoWalkThrough() throws {
+        guard ProcessInfo.processInfo.environment["DEMO_VIDEO"] == "1" else {
+            throw XCTSkip("Only for the demo film's workflow")
+        }
+        app = XCUIApplication()
+        // The shop's own time zone, so "today" is the shop's today.
+        app.launchEnvironment["TZ"] = "America/Phoenix"
+        addUIInterruptionMonitor(withDescription: "System prompt") { alert in
+            for title in ["Allow While Using App", "Allow", "Not Now", "Don’t Allow", "Don't Allow", "OK"]
+            where alert.buttons[title].exists {
+                alert.buttons[title].tap()
+                return true
+            }
+            return false
+        }
+        app.launch()
+        signIn()
+        let today = app.tabBars.buttons["Today"]
+        XCTAssertTrue(today.waitForExistence(timeout: 240), "The app didn't open after signing in")
+        dismissNotificationsAsk()
+        sleep(4)  // the first download settles
+
+        mark("today")
+        sleep(3)
+        swipeUp(app.scrollViews.firstMatch, by: 0.25)
+        sleep(2)
+        swipeDown(app.scrollViews.firstMatch, by: 0.25)
+        sleep(1)
+
+        // The stop in progress is done: Mark Complete, and Today moves on to the next one.
+        mark("mark-complete")
+        tap(beginning: "Mark Complete for", timeout: 5)
+        sleep(3)
+
+        // On My Way: the text the customer gets, with the arrival time.
+        mark("on-my-way")
+        if tap(beginning: "Text", containing: "On My Way", timeout: 5) {
+            sleep(4)
+            mark("on-my-way-sheet")
+            sleep(3)
+            // Not sent: the demo shop's number is a stand-in.
+            tap("Cancel", timeout: 3)
+            if app.state != .runningForeground { app.activate() }
+            sleep(2)
+        }
+
+        // Start the job.
+        mark("start")
+        tap(beginning: "Start ", timeout: 5)
+        sleep(3)
+        mark("open-job")
+        tap("Open Checklist", timeout: 10)
+        sleep(3)
+
+        // The checklist: one answer by hand, then the rest of the section at once.
+        mark("checklist")
+        let leaking = app.buttons.matching(identifier: "Not Leaking").firstMatch
+        if leaking.waitForExistence(timeout: 5) { leaking.tap() }
+        sleep(1)
+        markRemaining()
+        sleep(2)
+
+        // A pressure test.
+        mark("section-findings")
+        section("Findings")
+        sleep(2)
+        mark("add-test")
+        if tap("Add Test", timeout: 5) {
+            sleep(2)
+            choose("Test", "Pressure test")
+            type("Line", "Main drain")
+            type("Start pressure (PSI)", "20")
+            type("End pressure (PSI)", "12")
+            type("Duration (min)", "15")
+            keyboardDone()
+            sleep(2)
+            mark("test-result")
+            sleep(2)
+            saveSheet("Add Test")
+            sleep(3)
+        }
+
+        // The finding, pinned on the pool.
+        mark("add-finding")
+        if tap("Add Finding", timeout: 5) {
+            sleep(2)
+            type("What", "Crack in the main drain line")
+            keyboardDone()
+            choose("Severity", "Major")
+            type("Where (optional)", "Under the deep end, 4 ft from the drain")
+            keyboardDone()
+            sleep(1)
+            pinOnDiagram()
+            sleep(2)
+            saveSheet("Add Finding")
+            sleep(3)
+        }
+
+        // A photo from the job.
+        mark("photos")
+        section("Photos")
+        sleep(2)
+        if tap("Add Photo", timeout: 5) {
+            sleep(3)
+            pickFirstPhoto()
+            sleep(4)
+        }
+
+        // Wrap-Up: the report, written for the tech, then signed by the customer.
+        mark("wrap-up")
+        section("Wrap-Up")
+        sleep(3)
+        if tapWrapUp("Report") {
+            sleep(2)
+            mark("write-draft")
+            if tap("Write Draft", timeout: 5) {
+                waitForIdle("Writing…", timeout: 120)
+                sleep(2)
+                mark("draft")
+                swipeUp(app.scrollViews.firstMatch, by: 0.4)
+                sleep(3)
+                swipeDown(app.scrollViews.firstMatch, by: 0.4)
+                sleep(1)
+            }
+            tap("Done", timeout: 3)
+            sleep(2)
+        }
+        mark("review")
+        if tap("Review with Customer", timeout: 5) {
+            sleep(3)
+            if app.buttons["Go to Checklist"].exists {
+                tap("Go to Checklist")
+                sleep(2)
+                markRemaining()
+                section("Wrap-Up")
+                sleep(1)
+                tap("Review with Customer", timeout: 5)
+                sleep(2)
+            }
+            swipeUp(app.scrollViews.firstMatch, by: 0.5)
+            sleep(2)
+            mark("sign-report")
+            sign()
+            sleep(1)
+            if !tap("Sign", timeout: 3) { tap("Finish Report", timeout: 3) }
+            waitForIdle("Finishing…", timeout: 60)
+            sleep(3)
+            mark("report-finished")
+            sleep(3)
+            // Back to the job if the screen stays.
+            if app.navigationBars.buttons.firstMatch.exists, app.navigationBars["Review and Sign"].exists {
+                app.navigationBars.buttons.firstMatch.tap()
+                sleep(2)
+            }
+        }
+
+        // The repair quote, from the shop's price book, signed on the spot.
+        mark("quote")
+        section("Wrap-Up")
+        sleep(1)
+        if tap("New Quote", timeout: 5) {
+            sleep(3)
+            let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'drain'")).firstMatch
+            if suggestion.waitForExistence(timeout: 3) {
+                suggestion.tap()
+                sleep(2)
+            }
+            if app.buttons["Add from the price book"].exists {
+                tap("Add from the price book")
+                sleep(1)
+                let item = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'drain' OR label CONTAINS[c] 'repair'")).firstMatch
+                if item.waitForExistence(timeout: 3) { item.tap() } else { app.buttons.element(boundBy: 2).tap() }
+                sleep(1)
+                tap("Add Item", timeout: 3)
+                sleep(2)
+            }
+            if !app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Remove '")).firstMatch.exists {
+                type("Custom line", "Repair main drain line")
+                type("Price ($)", "1450")
+                keyboardDone()
+                tap("Add Line", timeout: 3)
+                sleep(2)
+            }
+            swipeUp(app.scrollViews.firstMatch, by: 0.3)
+            sleep(2)
+            mark("send-quote")
+            tap("Send Quote", timeout: 5)
+            waitForIdle("Sending…", timeout: 60)
+            sleep(3)
+            mark("quote-sign")
+            if tap("Customer Signs Now", timeout: 5) {
+                sleep(2)
+                sign()
+                sleep(1)
+                tap("Sign", timeout: 3)
+                sleep(4)
+            }
+            mark("quote-signed")
+            sleep(2)
+            tap("Done", timeout: 3)
+            sleep(2)
+        }
+
+        // The invoice, and the payment taken on site.
+        mark("invoice")
+        if tapWrapUp("Invoice") {
+            sleep(2)
+            if tap("Create Invoice", timeout: 5) { waitForIdle("Creating…", timeout: 60) }
+            sleep(3)
+            swipeUp(app.scrollViews.firstMatch, by: 0.4)
+            sleep(2)
+            mark("send-invoice")
+            tap("Send Without Email", timeout: 5)
+            sleep(4)
+            mark("payment")
+            swipeUp(app.scrollViews.firstMatch, by: 0.4)
+            sleep(1)
+            let paidBy = app.segmentedControls["Paid by"]
+            if paidBy.waitForExistence(timeout: 3) { paidBy.buttons["Check"].tap() }
+            sleep(1)
+            if app.textFields["Check number"].exists {
+                type("Check number", "4417")
+                keyboardDone()
+            }
+            sleep(1)
+            tap("Record Payment", timeout: 5)
+            waitForIdle("Recording…", timeout: 60)
+            sleep(3)
+            mark("paid")
+            sleep(3)
+            tap("Not Now", timeout: 3)
+            sleep(2)
+            tap("Done", timeout: 3)
+            sleep(2)
+        }
+        mark("wrap-up-done")
+        sleep(3)
+
+        // Messages: the customer thread, from the company number.
+        mark("messages")
+        app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Messages'")).firstMatch.tap()
+        sleep(3)
+        let thread = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cindy Barnes'")).firstMatch
+        if thread.waitForExistence(timeout: 5) { thread.tap() } else { app.cells.firstMatch.tap() }
+        sleep(3)
+        mark("compose")
+        let composer = app.textViews["Message"]
+        if composer.waitForExistence(timeout: 3) {
+            composer.tap()
+            composer.typeText("You're welcome! We'll see you Thursday for the repair.")
+            sleep(3)
+        }
+        app.navigationBars.buttons.firstMatch.tap()
+        sleep(2)
+
+        // Schedule: the day's route on the map.
+        mark("schedule")
+        app.tabBars.buttons["Schedule"].tap()
+        sleep(4)
+        swipeUp(app.scrollViews.firstMatch, by: 0.3)
+        sleep(3)
+        mark("schedule-week")
+        let view = app.segmentedControls["View"]
+        if view.waitForExistence(timeout: 3) { view.buttons["Week"].tap() }
+        sleep(4)
+        mark("today-again")
+        today.tap()
+        sleep(4)
+        mark("end")
+        writeLog()
+    }
+
+    // MARK: - Steps
+
+    private func signIn() {
+        let email = app.textFields["Email"]
+        guard email.waitForExistence(timeout: 30) else { return }
+        email.tap()
+        email.typeText("jake@demo.leakbook.test")
+        let password = app.secureTextFields["Password"]
+        password.tap()
+        password.typeText("leakbook-demo")
+        app.buttons["Sign In"].firstMatch.tap()
+    }
+
+    private func dismissNotificationsAsk() {
+        let notNow = app.alerts.buttons["Not Now"]
+        if notNow.waitForExistence(timeout: 6) { notNow.tap() }
+        let savePassword = app.buttons["Not Now"]
+        if savePassword.waitForExistence(timeout: 1) { savePassword.tap() }
+    }
+
+    private func markRemaining() {
+        for _ in 0..<8 {
+            let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark ' AND label ENDSWITH 'Not Leaking'"))
+            let button = all.firstMatch
+            guard button.waitForExistence(timeout: 2) else { break }
+            if !button.isHittable { swipeUp(app.scrollViews.firstMatch, by: 0.3) }
+            button.tap()
+            sleep(1)
+        }
+    }
+
+    private func section(_ name: String) {
+        let segmented = app.segmentedControls["Job sections"]
+        if segmented.waitForExistence(timeout: 3), segmented.buttons[name].exists {
+            segmented.buttons[name].tap()
+            return
+        }
+        let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
+        if button.waitForExistence(timeout: 3) { button.tap() } else { missed("section \(name)") }
+    }
+
+    private func tapWrapUp(_ word: String) -> Bool {
+        let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label BEGINSWITH 'Step'", word)).firstMatch
+        if row.waitForExistence(timeout: 5) {
+            row.tap()
+            return true
+        }
+        missed("wrap-up \(word)")
+        return false
+    }
+
+    private func choose(_ field: String, _ option: String) {
+        let menu = app.buttons[field].firstMatch
+        guard menu.waitForExistence(timeout: 3) else { return missed("menu \(field)") }
+        menu.tap()
+        sleep(1)
+        let item = app.buttons[option].firstMatch
+        if item.waitForExistence(timeout: 3) { item.tap() } else { missed("option \(option)") }
+        sleep(1)
+    }
+
+    private func type(_ field: String, _ text: String) {
+        let input = app.textFields[field].exists ? app.textFields[field] : app.textViews[field]
+        guard input.waitForExistence(timeout: 3) else { return missed("field \(field)") }
+        input.tap()
+        input.typeText(text)
+        usleep(400_000)
+    }
+
+    private func keyboardDone() {
+        let done = app.toolbars.buttons["Done"]
+        if done.exists { done.tap() } else if app.keyboards.buttons["Done"].exists { app.keyboards.buttons["Done"].tap() }
+        usleep(500_000)
+    }
+
+    /// The sheet's own save button: the bottom bar's, which has the sheet's title.
+    private func saveSheet(_ title: String) {
+        let buttons = app.buttons.matching(identifier: title)
+        let last = buttons.element(boundBy: max(0, buttons.count - 1))
+        if last.exists { last.tap() } else { missed("save \(title)") }
+    }
+
+    private func pinOnDiagram() {
+        let pin = app.staticTexts["Tap where the leak is."]
+        if pin.exists { swipeUp(app.scrollViews.firstMatch, by: 0.3) }
+        let diagram = app.otherElements.matching(NSPredicate(format: "label CONTAINS[c] 'diagram'")).firstMatch
+        if diagram.waitForExistence(timeout: 2) {
+            diagram.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6)).tap()
+        } else if pin.exists {
+            pin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 120)).tap()
+        }
+    }
+
+    private func pickFirstPhoto() {
+        let image = app.images.firstMatch
+        if image.waitForExistence(timeout: 6) {
+            image.tap()
+        } else {
+            let any = app.scrollViews.otherElements.images.firstMatch
+            if any.exists { any.tap() } else { missed("photo picker") }
+        }
+        sleep(2)
+        for title in ["Add", "Done", "Choose"] where app.buttons[title].exists {
+            app.buttons[title].tap()
+            break
+        }
+    }
+
+    /// A signature in a few strokes across the box.
+    private func sign() {
+        let box = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Signature box'")).firstMatch
+        guard box.waitForExistence(timeout: 4) else { return missed("signature box") }
+        let strokes: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
+            (0.12, 0.65, 0.22, 0.30), (0.22, 0.30, 0.30, 0.70), (0.30, 0.70, 0.42, 0.40),
+            (0.42, 0.40, 0.55, 0.62), (0.55, 0.62, 0.66, 0.35), (0.66, 0.35, 0.80, 0.58),
+            (0.80, 0.58, 0.90, 0.45),
+        ]
+        for (x1, y1, x2, y2) in strokes {
+            let a = box.coordinate(withNormalizedOffset: CGVector(dx: x1, dy: y1))
+            let b = box.coordinate(withNormalizedOffset: CGVector(dx: x2, dy: y2))
+            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: 600, thenHoldForDuration: 0)
+        }
+    }
+
+    // MARK: - Helpers
+
+    @discardableResult
+    private func tap(_ label: String, timeout: TimeInterval = 2) -> Bool {
+        let button = app.buttons[label].firstMatch
+        if button.waitForExistence(timeout: timeout) {
+            button.tap()
+            return true
+        }
+        missed(label)
+        return false
+    }
+
+    @discardableResult
+    private func tap(beginning prefix: String, containing: String? = nil, timeout: TimeInterval = 2) -> Bool {
+        let predicate = containing.map { NSPredicate(format: "label BEGINSWITH %@ AND label CONTAINS %@", prefix, $0) }
+            ?? NSPredicate(format: "label BEGINSWITH %@", prefix)
+        let button = app.buttons.matching(predicate).firstMatch
+        if button.waitForExistence(timeout: timeout) {
+            button.tap()
+            return true
+        }
+        missed(prefix)
+        return false
+    }
+
+    private func waitForIdle(_ busy: String, timeout: TimeInterval) {
+        let deadline = Date().addingTimeInterval(timeout)
+        sleep(1)
+        while Date() < deadline, app.buttons[busy].exists || app.staticTexts[busy].exists {
+            sleep(1)
+        }
+    }
+
+    private func swipeUp(_ element: XCUIElement, by fraction: CGFloat) {
+        let target = element.exists ? element : app.windows.firstMatch
+        let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7))
+        let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7 - fraction))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    private func swipeDown(_ element: XCUIElement, by fraction: CGFloat) {
+        let target = element.exists ? element : app.windows.firstMatch
+        let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
+        let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3 + fraction))
+        start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    private func mark(_ name: String) {
+        steps.append(["name": name, "t": Date().timeIntervalSince1970])
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = name
+        shot.lifetime = .keepAlways
+        add(shot)
+        writeLog()
+    }
+
+    private func missed(_ what: String) {
+        steps.append(["name": "missed: \(what)", "t": Date().timeIntervalSince1970])
+        let tree = XCTAttachment(string: app.debugDescription)
+        tree.name = "tree – \(what)"
+        tree.lifetime = .keepAlways
+        add(tree)
+        let shot = XCTAttachment(screenshot: app.screenshot())
+        shot.name = "missed – \(what)"
+        shot.lifetime = .keepAlways
+        add(shot)
+        if let logDir {
+            try? app.debugDescription.write(
+                toFile: "\(logDir)/tree-\(steps.count)-\(what.replacingOccurrences(of: "/", with: "-")).txt",
+                atomically: true, encoding: .utf8)
+        }
+    }
+
+    private func writeLog() {
+        guard let logDir,
+            let data = try? JSONSerialization.data(withJSONObject: steps, options: [.prettyPrinted])
+        else { return }
+        try? data.write(to: URL(fileURLWithPath: "\(logDir)/steps.json"))
+    }
+}

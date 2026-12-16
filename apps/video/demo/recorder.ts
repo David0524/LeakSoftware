@@ -1,0 +1,225 @@
+// Real screen recordings of the website for the demo film (docs/plans/demo-video.md). Chromium's
+// own screencast (CDP Page.startScreencast) sends a frame each time the page paints, with its
+// time; `Recording.save` turns that into a steady 30 fps clip (holding each frame until the next
+// paint) and encodes it with ffmpeg. The screencast is drawn at CSS pixels whatever the device
+// scale, so capture-web.ts films a 2880 × 1800 window with the page zoomed 2× (the same layout
+// as 1440 × 900, at twice the pixels). Headless Chromium draws no mouse pointer: `glide` and
+// `press` note where the mouse went, and the film draws the pointer and click rings from that.
+
+import { spawn } from "node:child_process";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import type { CDPSession, Page } from "playwright-core";
+
+export const FPS = 30;
+
+interface Frame {
+  t: number;
+  data: Buffer;
+}
+
+const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+const mouse = new WeakMap<Page, { x: number; y: number }>();
+
+/** Where the mouse was and when (ms since epoch), for the film to draw the pointer smoothly. */
+export interface PointerSample {
+  t: number;
+  x: number;
+  y: number;
+  down?: boolean;
+}
+const tracks = new WeakMap<Page, PointerSample[]>();
+export const pointerTrack = (page: Page) => {
+  if (!tracks.has(page)) tracks.set(page, []);
+  return tracks.get(page)!;
+};
+
+/**
+ * Moves the mouse to (x, y) over `ms` of real time, eased, on a slight arc. The browser may be
+ * slow while it records, so the steps follow the clock: each lands where the curve is at that
+ * moment, and the film draws the pointer from the curve itself (`pointerTrack`), not the steps.
+ */
+export async function glide(page: Page, x: number, y: number, ms = 700) {
+  const from = mouse.get(page) ?? { x: x - 300, y: y + 200 };
+  const bend = Math.min(90, Math.hypot(x - from.x, y - from.y) * 0.08);
+  const track = pointerTrack(page);
+  const t0 = Date.now();
+  const at = (k: number) => {
+    const e = ease(Math.min(1, k));
+    return {
+      x: from.x + (x - from.x) * e,
+      y: from.y + (y - from.y) * e - Math.sin(Math.PI * e) * bend,
+    };
+  };
+  // The curve, sampled finely for the film.
+  for (let i = 0; i <= 30; i++) track.push({ t: t0 + (ms * i) / 30, ...at(i / 30) });
+  for (;;) {
+    const k = (Date.now() - t0) / Math.max(1, ms);
+    const p = at(k);
+    await page.mouse.move(p.x, p.y);
+    if (k >= 1) break;
+    await page.waitForTimeout(40);
+  }
+  mouse.set(page, { x, y });
+}
+
+/** Presses and lets go where the mouse is, noted for the film's click ring. */
+export async function press(page: Page) {
+  const p = mouse.get(page) ?? { x: 0, y: 0 };
+  pointerTrack(page).push({ t: Date.now(), ...p, down: true });
+  await page.mouse.down();
+  await page.waitForTimeout(90);
+  await page.mouse.up();
+}
+
+/** Glides to the middle of `locator` and clicks it, with a short human pause. */
+export async function clickOn(
+  page: Page,
+  locator: ReturnType<Page["locator"]>,
+  { ms = 800, pause = 250 }: { ms?: number; pause?: number } = {},
+) {
+  await locator.scrollIntoViewIfNeeded().catch(() => {});
+  const b = await locator.boundingBox();
+  if (!b) throw new Error(`Nothing to click: ${locator}`);
+  await glide(page, b.x + b.width / 2, b.y + b.height / 2, ms);
+  await page.waitForTimeout(pause);
+  await press(page);
+}
+
+/** Scrolls the page smoothly by `dy` CSS pixels over `ms`. */
+export async function smoothScroll(page: Page, dy: number, ms = 1200, selector?: string) {
+  const steps = Math.max(2, Math.round((ms / 1000) * 60));
+  let done = 0;
+  for (let i = 1; i <= steps; i++) {
+    const target = Math.round(dy * ease(i / steps));
+    const step = target - done;
+    done = target;
+    await page.evaluate(
+      ([s, sel]) => {
+        const el = sel ? document.querySelector(sel as string) : null;
+        if (el) el.scrollBy(0, s as number);
+        else window.scrollBy(0, s as number);
+      },
+      [step, selector ?? null],
+    );
+    await page.waitForTimeout(1000 / 60);
+  }
+}
+
+export class Recording {
+  private frames: Frame[] = [];
+  private cdp!: CDPSession;
+  private started = 0;
+  private marks: { name: string; t: number }[] = [];
+  private page: Page;
+  readonly name: string;
+  private constructor(page: Page, name: string) {
+    this.page = page;
+    this.name = name;
+  }
+
+  static async start(page: Page, name: string, size: { width: number; height: number }) {
+    const r = new Recording(page, name);
+    r.cdp = await page.context().newCDPSession(page);
+    r.cdp.on("Page.screencastFrame", (f) => {
+      r.frames.push({
+        t: f.metadata.timestamp ?? Date.now() / 1000,
+        data: Buffer.from(f.data, "base64"),
+      });
+      r.cdp.send("Page.screencastFrameAck", { sessionId: f.sessionId }).catch(() => {});
+    });
+    await r.cdp.send("Page.startScreencast", {
+      format: "jpeg",
+      quality: 95,
+      maxWidth: size.width,
+      maxHeight: size.height,
+      everyNthFrame: 1,
+    });
+    // A paint to begin on.
+    await page.evaluate(() =>
+      document.body.style.setProperty("--demo-nudge", String(Math.random())),
+    );
+    await page.waitForTimeout(300);
+    r.started = Date.now() / 1000;
+    return r;
+  }
+
+  /** Names this moment of the clip (seconds from its start), for the film's timing. */
+  mark(name: string) {
+    this.marks.push({ name, t: Date.now() / 1000 - this.started });
+  }
+
+  async save(dir: string) {
+    await this.cdp.send("Page.stopScreencast").catch(() => {});
+    const end = Date.now() / 1000;
+    const frames = this.frames.filter((f) => f.t >= this.started - 1).sort((a, b) => a.t - b.t);
+    if (!frames.length) throw new Error(`${this.name}: no frames`);
+    const tmp = join(dir, `.${this.name}-frames`);
+    rmSync(tmp, { recursive: true, force: true });
+    mkdirSync(tmp, { recursive: true });
+    const count = Math.ceil((end - this.started) * FPS);
+    let j = 0;
+    const list: string[] = [];
+    for (let i = 0; i < count; i++) {
+      const t = this.started + i / FPS;
+      while (j + 1 < frames.length && frames[j + 1]!.t <= t) j++;
+      const file = join(tmp, `${String(j).padStart(6, "0")}.jpg`);
+      list.push(file);
+    }
+    const written = new Set<string>();
+    for (const file of list) {
+      if (written.has(file)) continue;
+      const idx = Number(file.slice(-10, -4));
+      writeFileSync(file, frames[idx]!.data);
+      written.add(file);
+    }
+    // ffmpeg's concat list: each written frame for as long as it's held.
+    const lines: string[] = [];
+    for (let i = 0; i < list.length;) {
+      let k = i;
+      while (k + 1 < list.length && list[k + 1] === list[i]) k++;
+      lines.push(`file '${list[i]}'`, `duration ${((k - i + 1) / FPS).toFixed(6)}`);
+      i = k + 1;
+    }
+    lines.push(`file '${list[list.length - 1]}'`);
+    writeFileSync(join(tmp, "list.txt"), lines.join("\n"));
+    const out = join(dir, `${this.name}.mp4`);
+    await run("ffmpeg", [
+      "-y",
+      "-loglevel",
+      "error",
+      "-f",
+      "concat",
+      "-safe",
+      "0",
+      "-i",
+      join(tmp, "list.txt"),
+      "-vf",
+      `fps=${FPS},scale=trunc(iw/2)*2:trunc(ih/2)*2`,
+      "-c:v",
+      "libx264",
+      "-preset",
+      "slow",
+      "-crf",
+      "14",
+      "-pix_fmt",
+      "yuv420p",
+      out,
+    ]);
+    const pointer = pointerTrack(this.page).map((p) => ({ ...p, t: p.t / 1000 - this.started }));
+    writeFileSync(
+      join(dir, `${this.name}.json`),
+      JSON.stringify({ marks: this.marks, seconds: end - this.started, pointer }, null, 1),
+    );
+    rmSync(tmp, { recursive: true, force: true });
+    return out;
+  }
+}
+
+function run(cmd: string, args: string[]) {
+  return new Promise<void>((resolve, reject) => {
+    const p = spawn(cmd, args, { stdio: "inherit" });
+    p.on("exit", (code) => (code === 0 ? resolve() : reject(new Error(`${cmd} exited ${code}`))));
+  });
+}

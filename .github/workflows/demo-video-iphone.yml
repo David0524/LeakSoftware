@@ -1,0 +1,94 @@
+name: Demo video iPhone recording
+
+# The demo film's iPhone footage (docs/plans/demo-video.md): the real app in the iPhone simulator
+# (iOS 26, Liquid Glass), signed in as the demo shop's tech, walked through his day by
+# AppHost/UITests/DemoVideoTests.swift while the simulator records its screen. Saves the
+# `demo-video-iphone` artifact: iphone.mp4, recording-start.txt (when the recording began, Unix
+# seconds) and steps.json (when each step began), plus the element tree of any step that
+# couldn't find its control. Run `pnpm demo:reset -- --apply` and `node apps/video/demo/seed.mjs
+# --apply` first. Runs on a push that changes the test or this file, or by hand.
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - apps/ios/AppHost/UITests/DemoVideoTests.swift
+      - .github/workflows/demo-video-iphone.yml
+
+concurrency:
+  group: demo-video-iphone-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    name: Record the demo walk-through (simulator)
+    runs-on: macos-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - run: xcodebuild -version && brew install xcodegen
+      - name: Generate the project with the UI tests
+        working-directory: apps/ios/AppHost
+        run: xcodegen generate --spec uitest.yml
+      - name: Boot an iPhone 17 Pro (or the newest iPhone)
+        run: |
+          device=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          runtimes = sorted((k for k in devices if "iOS" in k), reverse=True)
+          phones = [d for k in runtimes for d in devices[k] if d["name"].startswith("iPhone")]
+          match = [d for d in phones if d["name"] == "iPhone 17 Pro"]
+          print((match or phones)[0]["udid"])')
+          echo "device=$device" >> "$GITHUB_ENV"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl ui "$device" appearance light
+          xcrun simctl status_bar "$device" override --time "9:41" --dataNetwork wifi --wifiMode active \
+            --wifiBars 3 --cellularMode active --cellularBars 4 --batteryState charged --batteryLevel 100
+          # The job's photo in the photo library (the simulator has no camera).
+          xcrun simctl addmedia "$device" apps/video/assets/photos/leak-dye-skimmer.jpg
+      - name: Build
+        working-directory: apps/ios/AppHost
+        run: |
+          # Signed to run locally (an unsigned app has no Keychain; see iphone-backgrounding.yml).
+          xcodebuild build-for-testing -project SundeckPro.xcodeproj -scheme SundeckProUITests \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/dd" -skipPackagePluginValidation \
+            CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER=
+      - name: Record the walk-through
+        working-directory: apps/ios/AppHost
+        run: |
+          out="$RUNNER_TEMP/demo"
+          mkdir -p "$out"
+          xcrun simctl io "$device" recordVideo --codec h264 --force "$out/iphone.mov" 2> "$out/record.log" &
+          rec=$!
+          for _ in $(seq 1 50); do grep -q "Recording started" "$out/record.log" && break; sleep 0.2; done
+          python3 -c 'import time; print(time.time())' > "$out/recording-start.txt"
+          cat "$out/record.log"
+          set +e
+          TEST_RUNNER_DEMO_VIDEO=1 TEST_RUNNER_DEMO_LOG_DIR="$out" \
+            xcodebuild test-without-building -project SundeckPro.xcodeproj -scheme SundeckProUITests \
+            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/dd" \
+            -only-testing:SundeckProUITests/DemoVideoTests -resultBundlePath "$RUNNER_TEMP/demo.xcresult"
+          status=$?
+          set -e
+          kill -INT $rec
+          wait $rec || true
+          ffmpeg -version >/dev/null 2>&1 || brew install ffmpeg
+          ffmpeg -loglevel error -y -i "$out/iphone.mov" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p "$out/iphone.mp4"
+          rm "$out/iphone.mov"
+          ls -la "$out"
+          cat "$out/steps.json" || true
+          exit $status
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-video-iphone
+          path: ${{ runner.temp }}/demo
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: demo-video-iphone-results
+          path: ${{ runner.temp }}/demo.xcresult
+          if-no-files-found: ignore
+          retention-days: 14
