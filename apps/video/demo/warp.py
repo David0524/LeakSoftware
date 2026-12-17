@@ -4,8 +4,8 @@ DemoVideoTests runs the app with its animations five times slower (DEMO_ANIMATIO
 because the CI simulator draws only a few pictures per animation at full speed. This gives each
 of the recording's pictures a new time: where the screen moves (a run of pictures that differ,
 close together), the run lasts a fifth as long, its pictures evenly spaced (the simulator hands
-them over in bursts); a still screen and the pause before a move keep their length. Typing and
-other small changes aren't moves, so they keep their pace.
+them over in bursts, with exact repeats between them); a still screen and the pause before a
+move keep their length, and so does a change on its own (a tap, a keystroke).
 
     python3 demo/warp.py iphone 5      # after demo/prepare.ts; writes build/demo/iphone/warp.json
 
@@ -22,8 +22,8 @@ import sys
 from PIL import Image, ImageChops
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "build", "demo")
-GAP = 0.6  # pictures further apart than this aren't one move
-MOVED = 0.02  # a move changes at least this share of the screen
+GAP = 0.3  # pictures further apart than this aren't one move
+MOVED = 0.002  # a move changes at least this share of the screen (a slowed move changes little per picture)
 
 
 def pts_of(mov):
@@ -41,29 +41,42 @@ def thumb(path):
 
 def moved(a, b):
     hist = ImageChops.difference(a, b).histogram()
-    return sum(hist[20:]) / (150 * 326) >= MOVED
+    return sum(hist[12:]) / (150 * 326) >= MOVED
 
 
 def warp(pts, changed, k):
-    """New times: runs of close, changed pictures shrink k times, evenly spaced."""
+    """New times: a move (changed pictures less than GAP apart; the simulator's exact repeats
+    between them don't end it) lasts k times shorter, its changed pictures evenly spaced."""
     n = len(pts)
     times = [0.0] * n
     times[0] = pts[0]
     i = 1
     while i < n:
-        if changed[i] and pts[i] - pts[i - 1] < GAP and i + 1 < n:
-            # A move from picture i - 1 on: as long as the next picture changed and is close.
-            a = i - 1
-            b = i
-            while b + 1 < n and changed[b + 1] and pts[b + 1] - pts[b] < GAP:
-                b += 1
-            span = (pts[b] - pts[a]) / k
-            for j in range(a + 1, b + 1):
-                times[j] = times[a] + span * (j - a) / (b - a)
-            i = b + 1
-        else:
+        if not changed[i]:
             times[i] = times[i - 1] + (pts[i] - pts[i - 1])
             i += 1
+            continue
+        # A move: from the picture before this change to the last change of the run.
+        moves = [i]
+        j = i + 1
+        while j < n and pts[j] - pts[moves[-1]] < GAP:
+            if changed[j]:
+                moves.append(j)
+            j += 1
+        a, last = i - 1, moves[-1]
+        if len(moves) == 1:
+            # One change on its own (a tap, a keystroke): in its place.
+            times[i] = times[a] + (pts[i] - pts[a])
+            i += 1
+            continue
+        span = (pts[last] - pts[a]) / k
+        for m, c in enumerate(moves, 1):
+            times[c] = times[a] + span * m / len(moves)
+        # A repeat shows what the change before it showed: it keeps that change's time.
+        for c in range(a + 1, last + 1):
+            if not changed[c]:
+                times[c] = times[c - 1]
+        i = last + 1
     return times
 
 

@@ -15,6 +15,8 @@ import sys
 
 from PIL import Image, ImageChops
 
+from warp import film_time
+
 ROOT = os.path.join(os.path.dirname(__file__), "..", "build", "demo")
 NAME = sys.argv[1] if len(sys.argv) > 1 else "iphone"
 IPHONE = os.path.join(ROOT, NAME)
@@ -44,6 +46,9 @@ def changed(a, b, box):
 
 def main():
     start = float(open(os.path.join(IPHONE, "recording-start.txt")).read())
+    # A run recorded with its animations slowed: the frames follow warp.json's times.
+    warp_file = os.path.join(IPHONE, "warp.json")
+    warp = json.load(open(warp_file)) if os.path.exists(warp_file) else None
     total = len([f for f in os.listdir(FRAMES) if f[:6].isdigit()])
     out = []
     for line in open(os.path.join(IPHONE, "taps.txt")):
@@ -51,6 +56,8 @@ def main():
         if len(parts) < 4:
             continue
         printed, x, y = float(parts[1]) - start, int(parts[2]), int(parts[3])
+        if warp:
+            printed = film_time(warp, printed)
         px, py = x * 3 // SCALE, y * 3 // SCALE
         r = 120 // SCALE
         box = (max(0, px - r), max(0, py - r), px + r, py + r)

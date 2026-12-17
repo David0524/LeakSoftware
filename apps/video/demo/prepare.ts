@@ -20,7 +20,7 @@ import {
   statSync,
   writeFileSync,
 } from "node:fs";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
 const build = join(root, "build", "demo");
@@ -98,28 +98,40 @@ function extractMov(name: string, file: string, scale: string) {
       "0",
       join(dir, "u%06d.jpg"),
     ]);
-    const pts = execFileSync(
-      "ffprobe",
-      [
-        "-v",
-        "error",
-        "-select_streams",
-        "v",
-        "-show_entries",
-        "packet=pts_time",
-        "-of",
-        "csv=p=0",
-        file,
-      ],
-      { encoding: "utf8", maxBuffer: 1 << 26 },
-    )
-      .split("\n")
-      .filter(Boolean)
-      .map(Number)
-      .sort((a, b) => a - b);
+    writeFileSync(stampFile, stamp);
+  }
+  // The pictures' times: the recording's own (sorted), or warp.json's when the run recorded its
+  // animations slowed (demo/warp.py plays them back at normal speed).
+  const warpFile = join(dirname(file), "warp.json");
+  const warped = existsSync(warpFile);
+  const linkStamp = `${stamp} ${warped ? statSync(warpFile).mtimeMs : "unwarped"}`;
+  const linkStampFile = join(dir, "links.txt");
+  if (!existsSync(linkStampFile) || readFileSync(linkStampFile, "utf8") !== linkStamp) {
+    const pts: number[] = warped
+      ? JSON.parse(readFileSync(warpFile, "utf8")).times
+      : execFileSync(
+          "ffprobe",
+          [
+            "-v",
+            "error",
+            "-select_streams",
+            "v",
+            "-show_entries",
+            "packet=pts_time",
+            "-of",
+            "csv=p=0",
+            file,
+          ],
+          { encoding: "utf8", maxBuffer: 1 << 26 },
+        )
+          .split("\n")
+          .filter(Boolean)
+          .map(Number)
+          .sort((a, b) => a - b);
     const pictures = readdirSync(dir).filter((f) => f.startsWith("u")).length;
     if (pictures !== pts.length)
       throw new Error(`${name}: ${pictures} pictures for ${pts.length} times`);
+    for (const f of readdirSync(dir)) if (/^\d{6}\.jpg$/.test(f)) rmSync(join(dir, f));
     let j = 0;
     const last = Math.floor(pts.at(-1)! * 60);
     for (let k = 0; k <= last; k++) {
@@ -129,7 +141,12 @@ function extractMov(name: string, file: string, scale: string) {
         join(dir, `${String(k + 1).padStart(6, "0")}.jpg`),
       );
     }
-    writeFileSync(stampFile, stamp);
+    // Finger scrolls weren't slowed with the animations: fill in their steps (demo/tween.py).
+    if (warped)
+      execFileSync("python3", [join(import.meta.dirname, "tween.py"), dir, warpFile], {
+        stdio: "inherit",
+      });
+    writeFileSync(linkStampFile, linkStamp);
   }
   return readdirSync(dir).filter((f) => /^\d{6}\.jpg$/.test(f)).length;
 }
