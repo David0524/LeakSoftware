@@ -10,7 +10,15 @@
 // build/demo/iphone`).
 
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from "node:fs";
 import { basename, join } from "node:path";
 
 const root = join(import.meta.dirname, "..");
@@ -30,12 +38,17 @@ const clips: Record<string, Clip> = {};
 
 function extract(name: string, file: string, scale?: string) {
   const dir = join(frames, name);
-  const done = existsSync(dir) ? readdirSync(dir).filter((f) => f.endsWith(".jpg")).length : 0;
-  if (!done) {
+  // Made again when the recording, the frame rate or the size changed.
+  const stamp = `${file} ${statSync(file).mtimeMs} 60 ${scale ?? ""}`;
+  const stampFile = join(dir, "source.txt");
+  if (!existsSync(stampFile) || readFileSync(stampFile, "utf8") !== stamp) {
+    rmSync(dir, { recursive: true, force: true });
     mkdirSync(dir, { recursive: true });
     execFileSync("ffmpeg", [
       "-loglevel",
       "error",
+      "-threads",
+      "4",
       "-i",
       file,
       "-vf",
@@ -44,6 +57,7 @@ function extract(name: string, file: string, scale?: string) {
       "2",
       join(dir, "%06d.jpg"),
     ]);
+    writeFileSync(stampFile, stamp);
   }
   return readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
 }
@@ -66,6 +80,10 @@ for (const f of existsSync(web) ? readdirSync(web) : []) {
 }
 const iphone = join(build, "iphone", "iphone.mp4");
 if (existsSync(iphone)) clips.iphone = { frames: extract("iphone", iphone, "1206:2622") };
+// The closing shot: the 3D mark's 1080p clip from the logo-3d workflow, its last 8.5 seconds made
+// 60 fps with ffmpeg's minterpolate (docs/plans/demo-video.md).
+const logo = join(build, "logo3d", "logo60.mp4");
+if (existsSync(logo)) clips.logo = { frames: extract("logo", logo) };
 for (const f of existsSync(join(build, "stills")) ? readdirSync(join(build, "stills")) : []) {
   clips[basename(f).replace(/\.\w+$/, "")] = { frames: 1, still: `stills/${f}` };
 }

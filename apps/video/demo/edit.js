@@ -1,17 +1,33 @@
 // The demo film's edit (docs/plans/demo-video.md): every shot in order, how long it holds, which
 // recording it shows and from where, how the camera moves, and the words on screen. Read by the
-// frames page (demo/stage/film.js) and the render script.
+// frames page (demo/stage/film.js) and the render script. Under a minute (owner, 2026-12-17).
 //
-// Shot kinds: "title", "agenda", "chapter" (navy card), "phone" (the iPhone app's recording),
-// "web" (the website's recording in a browser window), "end".
+// Shot kinds: "title", "phone" (the iPhone app's recording, or a customer page on the phone),
+// "web" (the website's recording in a browser window), "logo" (the closing shot).
 // clip: { src, from (seconds into the recording), speed, url (web) }.
-// cam: { from, to } poses: { layout: "right" | "left" | "center", focus: [u, v], zoom }.
-// caption: { step, kicker, title, body, style: "side" | "over", side: "left" | "right" }.
+// cam: { from, to } poses: { layout: "right" | "left" | "center", focus: [u, v], zoom, raw }.
+//   The camera runs one smooth curve through every shot's `to`, so it never stops mid-film.
+// caption: { step, kicker, title, style: "side" | "over", side: "left" | "right" }.
+// say: a line of demo/narration.json, spoken `lead` seconds in; the shot holds until it ends,
+//   unless `free` (the line runs on over the next shots).
 
-const P = (src, from, dur, cam, caption, extra = {}) => ({
+// Where each step of the iPhone walk-through is in its recording (the test prints DEMO-STEP
+// lines; the workflow saves them with the recording's start time).
+const BASE = "/apps/video/build/demo/iphone";
+const text = async (f) => fetch(`${BASE}/${f}`).then((r) => (r.ok ? r.text() : ""));
+const started = Number((await text("recording-start.txt")).trim() || 0);
+const steps = {};
+for (const line of (await text("steps.txt")).split("\n")) {
+  const m = line.match(/DEMO-STEP (\d+(?:\.\d+)?) (\S+)/);
+  if (m && !(m[2] in steps)) steps[m[2]] = Number(m[1]) - started;
+}
+/** Seconds into the iPhone recording: a step's start plus an offset. */
+const at = (step, offset = 0) => Math.max(0, (steps[step] ?? 0) + offset);
+
+const P = (from, dur, cam, caption, extra = {}) => ({
   kind: "phone",
   dur,
-  clip: { src, from },
+  clip: { src: "iphone", from },
   cam,
   caption,
   ...extra,
@@ -28,92 +44,105 @@ const Wb = (src, from, dur, url, cam, caption, extra = {}) => ({
 export const shots = [
   {
     kind: "title",
-    dur: 5,
+    dur: 3,
     say: "title",
     title: "Run the whole job <em>from one app.</em>",
-    sub: "Sundeck Pro for leak detection and pool service companies.",
+    sub: "For leak detection and pool service companies.",
   },
-  {
-    kind: "agenda",
-    dur: 5,
-    say: "agenda",
-    items: ["The tech’s day", "Reports", "Billing", "Customers", "Techs & routes"],
-  },
-  {
-    kind: "chapter",
-    dur: 3.2,
-    n: "01",
-    title: "The tech’s day",
-    sub: "Everything a tech needs, in their pocket.",
-  },
+
+  // 01 The technician's day
   P(
-    "phone-placeholder",
-    0,
-    6,
-    { from: { layout: "center", raw: { dist: 620 } }, to: { layout: "right" } },
+    at("today", 0.6),
+    4,
     {
-      step: "1",
-      kicker: "Today",
-      title: "The day, in order.",
-      body: "Every stop with the drive time, gate codes and notes.",
+      from: { layout: "right", raw: { tx: -40, ty: 300, dist: 560, yaw: -0.6, pitch: -0.3 } },
+      to: { layout: "right" },
+      pre: 0.9,
+      over: 1.5,
     },
+    { step: "01", kicker: "The technician’s day", title: "Every stop, in order." },
+    { say: "today" },
   ),
+  P(at("on-my-way", -0.4), 3.6, { to: { focus: [0.5, 0.62], zoom: 1.5 } }, null, {
+    say: "omw",
+  }),
   P(
-    "phone-placeholder",
-    0,
-    5,
-    { to: { focus: [0.5, 0.3], zoom: 1.8 } },
+    at("checklist", 0.2),
+    2.1,
+    { to: { layout: "left" } },
     {
-      step: "2",
-      kicker: "On My Way",
-      title: "One tap to text the customer.",
-      body: "They get the tech’s name and arrival time.",
+      step: "01",
+      kicker: "The technician’s day",
+      title: "Checklists in a few taps.",
+      side: "right",
     },
+    { say: "checklist", free: true },
   ),
+  P(at("test-result", -1.2), 1.7, { to: { layout: "left", raw: { dist: 370 } } }, null),
+  P(at("add-finding", 7.5), 1.9, { to: { focus: [0.5, 0.45], zoom: 1.35 } }, null),
+
+  // 02 Reports
+  P(
+    at("draft", -0.6),
+    2.4,
+    { to: { layout: "right" } },
+    { step: "02", kicker: "Reports", title: "A written report in seconds." },
+    { say: "report", free: true },
+  ),
+  P(at("sign-report", -1.4), 3.1, { to: { layout: "right", raw: { dist: 360 } } }, null),
   {
-    kind: "chapter",
-    dur: 3.2,
-    n: "05",
-    title: "Techs & routes",
-    sub: "See every truck and move work in seconds.",
+    kind: "phone",
+    dur: 2.6,
+    clip: { src: "customer-report", scrollFrom: 0, scrollTo: 1700 },
+    cam: { to: { layout: "left" } },
+    caption: { step: "02", kicker: "Reports", title: "What the homeowner gets.", side: "right" },
   },
+
+  // 03 Billing
+  P(
+    at("send-quote", -1.6),
+    2.6,
+    { to: { layout: "right" } },
+    { step: "03", kicker: "Billing", title: "Quote, invoice, paid." },
+    { say: "billing", free: true },
+  ),
+  P(at("payment", 1.2), 3, { to: { focus: [0.5, 0.55], zoom: 1.3 } }, null),
+
+  // 04 Customers
+  P(
+    at("messages", 1.5),
+    3.4,
+    { to: { layout: "left" } },
+    { step: "04", kicker: "Customers", title: "Every text in one thread.", side: "right" },
+    { say: "messages" },
+  ),
   Wb(
-    "office-today",
-    0,
-    8,
-    "sundeckpro.com/today",
-    { from: { raw: { dist: 640 } }, to: {} },
-    {
-      step: "1",
-      kicker: "Today",
-      title: "Where every tech is.",
-      body: "Each tech’s current stop, live.",
-    },
+    "office-messages",
+    1,
+    2.6,
+    "sundeckpro.com/messages",
+    { from: { raw: { dist: 560 } }, to: { focus: [0.62, 0.5], zoom: 1.25 } },
+    null,
   ),
+
+  // 05 Techs and routes
   Wb(
     "office-dispatch",
-    1,
-    9,
+    0.8,
+    7.2,
     "sundeckpro.com/schedule",
-    { to: { focus: [0.4, 0.45], zoom: 1.35 } },
-    {
-      step: "2",
-      kicker: "Schedule",
-      title: "Drag a job onto a tech.",
-      body: "Drive times update on the spot.",
-    },
+    { to: { focus: [0.55, 0.5], zoom: 1.2 } },
+    { step: "05", kicker: "Techs & routes", title: "Drag a job onto a day. Optimize." },
+    { say: "routes", lead: 0.8 },
   ),
+
   {
-    kind: "end",
-    dur: 6,
+    kind: "logo",
+    dur: 7.4,
     say: "end",
-    title: "Less paperwork. <em>More pools.</em>",
-    sub: "Try Sundeck Pro free for 14 days.",
+    lead: 2.6,
+    clip: { src: "logo", from: 1.0 },
+    layout: { full: 1.7, shrink: 1.3 },
+    tagline: "Less paperwork. More pools.",
   },
 ];
-
-export function chapterTimes(list) {
-  return list
-    .filter((s) => s.kind === "chapter")
-    .map((s) => ({ n: s.n, title: s.title, at: s.start }));
-}

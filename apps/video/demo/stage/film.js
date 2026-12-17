@@ -9,7 +9,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildPhone, buildWindow } from "./phone.js";
-import { shots, chapterTimes } from "../edit.js";
+import { shots } from "../edit.js";
 
 const FPS = 60;
 const W = 1920;
@@ -23,6 +23,7 @@ const vars = {
   "--navy": brand.navy,
   "--water": brand.water,
   "--safety": brand.safety,
+  "--safety-deep": brand.safetyDeep,
   "--concrete": brand.concrete,
   "--primary": light.primary,
   "--bg": light.bg,
@@ -276,15 +277,16 @@ function drawPointer(g, track, t) {
 const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
+const is3D = (s) => s && (s.kind === "phone" || s.kind === "web");
 
 // Shots that speak hold at least as long as their line: it starts `lead` seconds in and the
 // shot runs `tail` seconds past its end.
 const voice = await fetch(`${ROOT}/voice.json`).then((r) => (r.ok ? r.json() : {}));
-const LEAD = 0.6;
-const TAIL = 0.9;
+const LEAD = 0.5;
+const TAIL = 0.7;
 let start = 0;
 for (const s of shots) {
-  if (s.say && voice[s.say])
+  if (s.say && voice[s.say] && !s.free)
     s.dur = Math.max(s.dur, (s.lead ?? LEAD) + voice[s.say] + (s.tail ?? TAIL));
   s.start = start;
   start += s.dur;
@@ -293,12 +295,10 @@ export const total = start;
 
 /** The film's timing, for the score (demo/score.py). */
 function timeline() {
-  const at = (k) => shots.find((s) => s.kind === k);
   return {
     total,
-    title_end: (at("agenda")?.start ?? 0) + (at("agenda")?.dur ?? 0),
-    end_start: at("end")?.start ?? total - 6,
-    chapters: shots.filter((s) => s.kind === "chapter").map((s) => s.start),
+    title_end: shots.find(is3D)?.start ?? 0,
+    end_start: shots.find((s) => s.kind === "logo")?.start ?? total - 6,
     lines: shots
       .filter((s) => s.say && voice[s.say])
       .map((s) => ({
@@ -312,16 +312,7 @@ function timeline() {
 const BASE_DIST = 400;
 function pose(p = {}, kind) {
   const isWeb = kind === "web";
-  const base = {
-    // Where the camera looks (world mm) and how far it is.
-    tx: 0,
-    ty: 0,
-    dist: isWeb ? 500 : BASE_DIST,
-    // The subject's turn.
-    yaw: 0,
-    pitch: 0,
-    roll: 0,
-  };
+  const base = { tx: 0, ty: 0, dist: isWeb ? 500 : BASE_DIST, yaw: 0, pitch: 0, roll: 0 };
   const layout = p.layout ?? (isWeb ? "center" : "right");
   if (layout === "right") Object.assign(base, { tx: -56, yaw: -0.24, pitch: 0.035 });
   if (layout === "left") Object.assign(base, { tx: 56, yaw: 0.24, pitch: 0.035 });
@@ -329,22 +320,83 @@ function pose(p = {}, kind) {
   if (p.focus) {
     // Push in on a point of the screen (u, v from the top left, 0–1).
     const [u, v] = p.focus;
-    const zoom = p.zoom ?? 1.6;
     const size = isWeb ? winSize : screenSize;
     base.tx = (u - 0.5) * size.w;
-    base.ty = (0.5 - v) * size.h * (isWeb ? 1 : 1);
-    base.dist = base.dist / zoom;
+    base.ty = (0.5 - v) * size.h;
+    base.dist = base.dist / (p.zoom ?? 1.6);
     base.yaw *= 0.4;
     base.pitch *= 0.4;
   }
   return { ...base, ...(p.raw ?? {}) };
 }
 
-function mixPose(a, b, k) {
+// The camera never stops between shots: each run of iPhone (or browser) shots is one smooth
+// curve through every shot's end pose (monotone cubic, so it never overshoots), still only at
+// the run's two ends.
+const runs = [];
+shots.forEach((s, i) => {
+  if (!is3D(s)) return;
+  const last = runs.at(-1);
+  if (last && last.kind === s.kind && last.idx.at(-1) === i - 1) last.idx.push(i);
+  else runs.push({ kind: s.kind, idx: [i] });
+});
+for (const run of runs) {
+  const first = shots[run.idx[0]];
+  let p = pose(first.cam?.from ?? first.cam?.to ?? {}, run.kind);
+  // `pre`: the first shot's camera starts moving that long before the shot (under the title).
+  run.keys = [{ t: first.start - (first.cam?.pre ?? 0), p }];
+  for (const i of run.idx) {
+    const s = shots[i];
+    // `delay`: hold the pose that long first; `over`: arrive that soon, then hold.
+    if (s.cam?.delay) run.keys.push({ t: s.start + s.cam.delay, p });
+    if (s.cam?.to) p = pose(s.cam.to, run.kind);
+    if (s.cam?.over) run.keys.push({ t: s.start + s.cam.over, p });
+    run.keys.push({ t: s.start + s.dur, p });
+  }
+  run.start = run.keys[0].t;
+  run.end = run.keys.at(-1).t;
+  // Fritsch–Carlson tangents, per value.
+  const k = run.keys;
+  run.m = k.map((_, j) => {
+    const m = {};
+    for (const key of Object.keys(k[0].p)) {
+      if (j === 0 || j === k.length - 1) {
+        m[key] = 0;
+        continue;
+      }
+      const d0 = (k[j].p[key] - k[j - 1].p[key]) / (k[j].t - k[j - 1].t || 1);
+      const d1 = (k[j + 1].p[key] - k[j].p[key]) / (k[j + 1].t - k[j].t || 1);
+      // The harmonic mean of the two slopes keeps the curve monotone.
+      m[key] = d0 * d1 <= 0 ? 0 : (2 * d0 * d1) / (d0 + d1);
+    }
+    return m;
+  });
+}
+
+function trackPose(run, t) {
+  const k = run.keys;
+  if (t <= k[0].t) return { ...k[0].p };
+  if (t >= k.at(-1).t) return { ...k.at(-1).p };
+  let j = 0;
+  while (j < k.length - 2 && t > k[j + 1].t) j++;
+  const h = k[j + 1].t - k[j].t || 1;
+  const x = (t - k[j].t) / h;
+  const h00 = 2 * x ** 3 - 3 * x ** 2 + 1;
+  const h10 = x ** 3 - 2 * x ** 2 + x;
+  const h01 = -2 * x ** 3 + 3 * x ** 2;
+  const h11 = x ** 3 - x ** 2;
   const o = {};
-  for (const key of Object.keys(a)) o[key] = lerp(a[key], b[key], k);
+  for (const key of Object.keys(k[j].p))
+    o[key] =
+      h00 * k[j].p[key] +
+      h10 * h * run.m[j][key] +
+      h01 * k[j + 1].p[key] +
+      h11 * h * run.m[j + 1][key];
   return o;
 }
+
+const mixPose = (a, b, k) =>
+  Object.fromEntries(Object.keys(a).map((key) => [key, lerp(a[key], b[key], k)]));
 
 // ---------------------------------------------------------------------------
 // Overlays
@@ -376,54 +428,91 @@ function overlayFor(shot, i) {
       </div>`),
     );
   }
-  if (shot.kind === "chapter") {
-    nodes.push(
-      el(
-        `<div class="chapter"><div class="n">${shot.n}</div><h1>${shot.title}</h1>${
-          shot.sub ? `<p>${shot.sub}</p>` : ""
-        }<div class="rule"></div></div>`,
-      ),
-    );
-  }
   if (shot.kind === "title") {
     nodes.push(
-      el(`<div class="title"><img src="/brand/logo/sundeck-logo.svg" onerror="this.style.display='none'"/>
+      el(`<div class="title"><img src="/brand/logo/sundeck-logo.svg"/>
         <h1>${shot.title}</h1><p>${shot.sub ?? ""}</p></div>`),
     );
   }
-  if (shot.kind === "agenda") {
+  if (shot.kind === "logo") {
+    // The wordmark is the real logo's, with its mark cropped off (the 3D mark is beside it).
     nodes.push(
-      el(
-        `<div class="agenda">${shot.items
-          .map((t, k) => `<div class="item"><b>0${k + 1}</b><span>${t}</span></div>`)
-          .join("")}</div>`,
-      ),
-    );
-  }
-  if (shot.kind === "end") {
-    nodes.push(
-      el(`<div class="title"><img src="/brand/logo/sundeck-logo.svg" onerror="this.style.display='none'"/>
-        <h1>${shot.title}</h1><p>${shot.sub ?? ""}</p>
-        <div class="cta">Start Free Trial</div><div class="url">sundeckpro.com</div></div>`),
+      el(`<div class="end">
+        <div class="wordmark"><img src="/brand/logo/sundeck-logo.svg"/></div>
+        <p class="tag">${shot.tagline}</p>
+        <div class="cta-row"><span class="cta">Start Free Trial</span><span class="url">sundeckpro.com</span></div>
+        <div class="badges"><img src="/apps/web/public/badges/app-store.svg" alt="Download on the App Store"/><img src="/apps/web/public/badges/google-play.png" alt="Get it on Google Play"/></div>
+      </div>`),
     );
   }
   built.set(i, nodes);
   return nodes;
 }
 
-/** Fades and slides an overlay's children in at the start of its shot and out at the end. */
-function animateIn(node, local, dur, { delay = 0.35, out = 0.45 } = {}) {
-  const kids =
-    node.classList.contains("chapter") || node.classList.contains("caption")
-      ? [...node.children]
-      : [node];
+/** Fades and lifts an overlay's children in at the start of its shot and out at its end. */
+function animateIn(node, local, dur, { delay = 0.3, out = 0.4, stagger = 0.1 } = {}) {
+  const kids = node.classList.contains("title") ? [node] : [...node.children];
   kids.forEach((k, j) => {
-    const a = ease(clamp((local - delay - j * 0.12) / 0.7));
+    const a = ease(clamp((local - delay - j * stagger) / 0.6));
     const b = ease(clamp((dur - local) / out));
-    const v = Math.min(a, b);
-    k.style.opacity = v.toFixed(3);
-    k.style.transform = `translateY(${((1 - a) * 26).toFixed(1)}px)`;
+    k.style.opacity = Math.min(a, b).toFixed(3);
+    k.style.transform = `translateY(${((1 - a) * 22 - (1 - b) * 10).toFixed(1)}px)`;
   });
+}
+
+// The closing shot's clip, drawn on a 2D canvas over the studio.
+const logoCanvas = document.createElement("canvas");
+logoCanvas.width = W;
+logoCanvas.height = H;
+logoCanvas.className = "logo-clip";
+const CARD = { x: 210, y: 150, w: 700, h: 780, r: 56 };
+
+async function drawLogo(shot, local) {
+  const g = logoCanvas.getContext("2d");
+  g.clearRect(0, 0, W, H);
+  const L = shot.layout ?? { full: 1.6, shrink: 1.3 };
+  const k = ease(clamp((local - L.full) / L.shrink));
+  const rect = {
+    x: lerp(0, CARD.x, k),
+    y: lerp(0, CARD.y, k),
+    w: lerp(W, CARD.w, k),
+    h: lerp(H, CARD.h, k),
+    r: lerp(0, CARD.r, k),
+  };
+  const bmp = await frameOf(shot.clip.src, Math.floor(((shot.clip.from ?? 0) + local) * FPS));
+  // A soft shadow under the card as it lands.
+  if (k > 0) {
+    g.save();
+    g.shadowColor = `rgba(18,38,58,${0.28 * k})`;
+    g.shadowBlur = 80;
+    g.shadowOffsetY = 30;
+    g.fillStyle = "#fff";
+    g.beginPath();
+    g.roundRect(rect.x, rect.y, rect.w, rect.h, rect.r);
+    g.fill();
+    g.restore();
+  }
+  g.save();
+  g.beginPath();
+  g.roundRect(rect.x, rect.y, rect.w, rect.h, rect.r);
+  g.clip();
+  // Cover the rectangle from the clip's centre (the mark sits in the middle).
+  const scale = Math.max(rect.w / bmp.width, rect.h / bmp.height);
+  const sw = rect.w / scale;
+  const sh = rect.h / scale;
+  g.drawImage(
+    bmp,
+    (bmp.width - sw) / 2,
+    (bmp.height - sh) / 2,
+    sw,
+    sh,
+    rect.x,
+    rect.y,
+    rect.w,
+    rect.h,
+  );
+  g.restore();
+  logoCanvas.style.opacity = ease(clamp(local / 0.7)).toFixed(3);
 }
 
 // ---------------------------------------------------------------------------
@@ -436,111 +525,143 @@ function shotAt(t) {
   return i;
 }
 
-/** The pose a 3D shot starts and ends with (a shot with no `from` starts where the last one ended). */
-function posesOf(i) {
-  const s = shots[i];
-  const to = pose(s.cam?.to ?? s.cam?.from ?? {}, s.kind);
-  let from;
-  if (s.cam?.from) from = pose(s.cam.from, s.kind);
-  else {
-    const prev = shots[i - 1];
-    from = prev && prev.kind === s.kind ? posesOf(i - 1).to : to;
-  }
-  return { from, to };
+/** Where shot i's recording is at film time t (it keeps playing a little past its ends). */
+function clipTime(s, t) {
+  const local = clamp(t - s.start, -0.01, s.dur + 1.5);
+  return Math.max(0, (s.clip.from ?? 0) + local * (s.clip.speed ?? 1));
 }
 
+/** Two shots in a row show one continuous stretch of the same recording. */
+function continuous(a, b) {
+  return (
+    a.clip.src === b.clip.src &&
+    Math.abs((a.clip.from ?? 0) + a.dur * (a.clip.speed ?? 1) - (b.clip.from ?? 0)) < 0.25
+  );
+}
+
+async function paintPhone(s, t) {
+  const g = phoneCanvas.getContext("2d");
+  const clip = s.clip;
+  const bmp = await frameOf(clip.src, Math.floor(clipTime(s, t) * FPS));
+  if (clips[clip.src].still) {
+    // A customer page on the homeowner's phone: one tall picture, scrolled.
+    const local = t - s.start;
+    const scroll = lerp(
+      clip.scrollFrom ?? 0,
+      clip.scrollTo ?? 0,
+      ease(clamp((local - 0.6) / (s.dur - 1.0))),
+    );
+    const h = Math.min(bmp.height - scroll, bmp.width * (phoneCanvas.height / phoneCanvas.width));
+    g.fillStyle = "#fff";
+    g.fillRect(0, 0, phoneCanvas.width, phoneCanvas.height);
+    const top = 162;
+    g.drawImage(
+      bmp,
+      0,
+      scroll,
+      bmp.width,
+      h,
+      0,
+      top,
+      phoneCanvas.width,
+      h * (phoneCanvas.width / bmp.width),
+    );
+    drawStatusBar(g, top);
+  } else g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
+}
+
+async function paintWeb(s, t) {
+  const g = webCanvas.getContext("2d");
+  const clip = s.clip;
+  const srcT = clipTime(s, t);
+  const bmp = await frameOf(clip.src, Math.floor(srcT * FPS));
+  drawToolbar(g, clip.url ?? "sundeckpro.com");
+  if (clips[clip.src].still) {
+    const local = t - s.start;
+    const scroll = lerp(clip.scrollFrom ?? 0, clip.scrollTo ?? 0, ease(clamp(local / s.dur)));
+    g.drawImage(bmp, 0, scroll, bmp.width, bmp.width * (1800 / 2880), 0, TOOLBAR, 2880, 1800);
+  } else {
+    g.drawImage(bmp, 0, TOOLBAR, 2880, 1800);
+    drawPointer(g, clips[clip.src].pointer, srcT);
+  }
+}
+
+/** Paints run's screen at time t, dissolving from the previous shot's picture over a jump. */
+async function paintRun(run, t) {
+  const paint = run.kind === "phone" ? paintPhone : paintWeb;
+  const canvas = run.kind === "phone" ? phoneCanvas : webCanvas;
+  let j = run.idx.findIndex((i) => t < shots[i].start + shots[i].dur);
+  if (j < 0) j = run.idx.length - 1;
+  const s = shots[run.idx[j]];
+  const prev = j > 0 ? shots[run.idx[j - 1]] : null;
+  const X = 0.4;
+  const local = t - s.start;
+  if (prev && local < X && !continuous(prev, s)) {
+    await paint(prev, t);
+    const g = canvas.getContext("2d");
+    const keep = document.createElement("canvas");
+    keep.width = canvas.width;
+    keep.height = canvas.height;
+    keep.getContext("2d").drawImage(canvas, 0, 0);
+    await paint(s, t);
+    g.save();
+    g.globalAlpha = 1 - ease(clamp(local / X));
+    g.drawImage(keep, 0, 0);
+    g.restore();
+  } else await paint(s, t);
+  (run.kind === "phone" ? phoneTex : webTex).needsUpdate = true;
+}
+
+/** Places a rig for pose p, with an extra slide sideways (transitions) and the slow drift. */
+function place(rig, p, t, slide = 0) {
+  const drift = Math.sin(t * 0.55) * 0.012;
+  rig.visible = true;
+  rig.rotation.set(p.pitch + Math.sin(t * 0.4) * 0.006, p.yaw + drift - slide * 0.45, p.roll);
+  rig.position.set(slide * (0.4 * p.dist + 190), Math.sin(t * 0.7) * 0.8, 0);
+}
+
+const TR = 1.1; // seconds a move between the iPhone and the browser takes
 async function frame(t) {
   const i = shotAt(t);
   const shot = shots[i];
   const local = t - shot.start;
+  phoneRig.visible = false;
+  winRig.visible = false;
 
-  // The 3D subject of this moment: this shot's, or for a card, the next 3D shot's opening.
-  let subject = shot;
-  let subjectIndex = i;
-  if (shot.kind !== "chapter" && !["phone", "web"].includes(shot.kind)) {
-    subject = null;
-  } else if (shot.kind === "chapter") {
-    const j = shots.findIndex((s, k) => k > i && ["phone", "web"].includes(s.kind));
-    subjectIndex = j;
-    subject = shots[j];
-  }
-
-  phoneRig.visible = subject?.kind === "phone";
-  winRig.visible = subject?.kind === "web";
-
-  if (subject) {
-    const sLocal = subject === shot ? local : 0;
-    const { from, to } = posesOf(subjectIndex);
-    const k = subject.cam?.hold
-      ? 0
-      : ease(clamp((sLocal - (subject.cam?.delay ?? 0)) / (subject.cam?.over ?? subject.dur)));
-    const p = mixPose(from, to, k);
-    // A slow breath of motion, so nothing is ever frozen.
-    const drift = Math.sin(t * 0.55) * 0.012;
-    const rig = subject.kind === "phone" ? phoneRig : winRig;
-    rig.rotation.set(p.pitch + Math.sin(t * 0.4) * 0.006, p.yaw + drift, p.roll);
-    rig.position.y = Math.sin(t * 0.7) * 0.8;
-    camera.position.set(p.tx, p.ty, p.dist);
-    camera.lookAt(p.tx, p.ty, 0);
-
-    // The screen's picture.
-    const clip = subject.clip;
-    const srcT = (clip.from ?? 0) + sLocal * (clip.speed ?? 1);
-    const bmp = await frameOf(clip.src, Math.floor(srcT * FPS));
-    if (subject.kind === "phone") {
-      const g = phoneCanvas.getContext("2d");
-      if (clips[clip.src].still) {
-        // A customer page on the homeowner's phone: one tall picture, scrolled.
-        const scroll = lerp(
-          clip.scrollFrom ?? 0,
-          clip.scrollTo ?? 0,
-          ease(clamp((sLocal - 0.8) / (subject.dur - 1.6))),
-        );
-        const h = Math.min(
-          bmp.height - scroll,
-          bmp.width * (phoneCanvas.height / phoneCanvas.width),
-        );
-        g.fillStyle = "#fff";
-        g.fillRect(0, 0, phoneCanvas.width, phoneCanvas.height);
-        const top = 162;
-        g.drawImage(
-          bmp,
-          0,
-          scroll,
-          bmp.width,
-          h,
-          0,
-          top,
-          phoneCanvas.width,
-          h * (phoneCanvas.width / bmp.width),
-        );
-        drawStatusBar(g, top);
-      } else g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
-      phoneTex.needsUpdate = true;
-    } else {
-      const g = webCanvas.getContext("2d");
-      drawToolbar(g, clip.url ?? "sundeckpro.com");
-      if (clips[clip.src].still) {
-        // A tall picture scrolled (a customer page).
-        const scroll = lerp(
-          clip.scrollFrom ?? 0,
-          clip.scrollTo ?? 0,
-          ease(clamp(sLocal / subject.dur)),
-        );
-        g.drawImage(bmp, 0, scroll, bmp.width, bmp.width * (1800 / 2880), 0, TOOLBAR, 2880, 1800);
-      } else {
-        g.drawImage(bmp, 0, TOOLBAR, 2880, 1800);
-        drawPointer(g, clips[clip.src].pointer, srcT);
-      }
-      webTex.needsUpdate = true;
+  // Which run (or two, mid-move) is on screen.
+  let a = runs.find((r) => t >= r.start && t < r.end);
+  const boundary = runs.find(
+    (r, j) => j > 0 && runs[j - 1].end === r.start && Math.abs(t - r.start) < TR / 2,
+  );
+  const logo = shot.kind === "logo" ? shot : null;
+  if (boundary) {
+    const from = runs[runs.indexOf(boundary) - 1];
+    const k = ease(clamp((t - (boundary.start - TR / 2)) / TR));
+    const pa = trackPose(from, t);
+    const pb = trackPose(boundary, t);
+    const cam = mixPose(pa, pb, k);
+    camera.position.set(cam.tx, cam.ty, cam.dist);
+    camera.lookAt(cam.tx, cam.ty, 0);
+    const ra = from.kind === "phone" ? phoneRig : winRig;
+    const rb = boundary.kind === "phone" ? phoneRig : winRig;
+    place(ra, pa, t, -k);
+    place(rb, pb, t, 1 - k);
+    await paintRun(from, t);
+    await paintRun(boundary, t);
+  } else {
+    // During the first moments of the closing shot, the last run stays under the dissolve.
+    if (!a && logo && local < 0.8) a = runs.find((r) => r.end === shot.start);
+    if (a) {
+      const p = trackPose(a, t);
+      camera.position.set(p.tx, p.ty, p.dist);
+      camera.lookAt(p.tx, p.ty, 0);
+      place(a.kind === "phone" ? phoneRig : winRig, p, t);
+      await paintRun(a, t);
     }
   }
-
-  // Cards cover the studio with their own backgrounds.
-  scene.background.set(shot.kind === "chapter" ? brand.navy : light.bg);
   renderer.render(scene, camera);
 
-  // The type.
+  // The type, and the closing clip.
   const keep = new Set();
   const show = (nodes, l, d, opts) => {
     for (const n of nodes) {
@@ -549,32 +670,26 @@ async function frame(t) {
       animateIn(n, l, d, opts);
     }
   };
-  show(overlayFor(shot, i), local, shot.dur, shot.kind === "chapter" ? { delay: 0.15 } : {});
-  // A chapter card wipes away over the start of the next shot.
-  const prev = shots[i - 1];
-  if (prev?.kind === "chapter" && local < 0.7) {
-    const nodes = overlayFor(prev, i - 1);
-    for (const n of nodes) {
-      keep.add(n);
-      if (!n.isConnected) overlay.appendChild(n);
-      n.style.clipPath = `inset(0 0 0 ${(ease(local / 0.7) * 100).toFixed(2)}%)`;
-      [...n.children].forEach((c) => (c.style.opacity = "1"));
-    }
-  }
-  if (shot.kind === "chapter") {
-    for (const n of overlayFor(shot, i)) {
-      n.style.clipPath = `inset(0 ${((1 - ease(clamp(local / 0.6))) * 100).toFixed(2)}% 0 0)`;
-      // The card holds to the end; the next shot wipes it away.
-      [...n.children].forEach((c, j) => {
-        const a = ease(clamp((local - 0.3 - j * 0.12) / 0.7));
-        c.style.opacity = a.toFixed(3);
-        c.style.transform = `translateY(${((1 - a) * 26).toFixed(1)}px)`;
-      });
-    }
+  if (logo) {
+    keep.add(logoCanvas);
+    if (!logoCanvas.isConnected) overlay.prepend(logoCanvas);
+    await drawLogo(logo, local);
+    const L = logo.layout ?? { full: 1.6, shrink: 1.3 };
+    show(overlayFor(shot, i), local, shot.dur + 10, {
+      delay: L.full + L.shrink * 0.6,
+      stagger: 0.14,
+    });
+  } else {
+    show(
+      overlayFor(shot, i),
+      local,
+      shot.dur,
+      shot.kind === "title" ? { delay: 0.2, out: 0.6 } : {},
+    );
   }
   for (const n of [...overlay.children]) if (!keep.has(n)) n.remove();
   await document.fonts.ready;
 }
 
-window.film = { frame, total, fps: FPS, timeline, chapterTimes: chapterTimes?.(shots) };
+window.film = { frame, total, fps: FPS, timeline };
 window.filmReady = true;

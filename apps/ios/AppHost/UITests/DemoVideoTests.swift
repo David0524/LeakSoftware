@@ -313,13 +313,23 @@ final class DemoVideoTests: XCTestCase {
             for owner in [springboard, app!] {
                 let notNow = owner.buttons["Not Now"].firstMatch
                 if notNow.waitForExistence(timeout: 3) {
-                    press(notNow)
+                    // The system sheet's button reads as hittable but refuses a normal tap:
+                    // tap the screen where it is.
+                    tapScreen(at: notNow.frame)
                     sleep(2)
                     done = true
                 }
             }
             if !done { break }
         }
+    }
+
+    /// Taps the screen at the middle of a frame (screen points), whichever app owns it.
+    private func tapScreen(at frame: CGRect) {
+        guard !frame.isEmpty else { return }
+        app.coordinate(withNormalizedOffset: .zero)
+            .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
+            .tap()
     }
 
     /// Taps an element, or the point where it is when XCUITest calls it not hittable (another

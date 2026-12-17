@@ -269,3 +269,70 @@ body {
   border: 5px solid var(--safety);
   box-shadow: 0 0 0 9999px rgba(18, 38, 58, 0.08);
 }
+
+/* The closing shot: the 3D mark's clip (a canvas) lands as a card on the left; the wordmark,
+   line, call to action and store badges sit on the right. */
+#overlay > canvas.logo-clip {
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+}
+.end {
+  left: 1010px;
+  top: 0;
+  height: 1080px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+/* The real logo with its flat mark cropped off: 623.9 x 146.3, wordmark from x = 122. */
+.end .wordmark {
+  width: 502px;
+  height: 146px;
+  overflow: hidden;
+}
+.end .wordmark img {
+  height: 146px;
+  margin-left: -122px;
+}
+.end .tag {
+  margin: 34px 0 0;
+  font:
+    700 64px/1.02 "Barlow Semi Condensed",
+    sans-serif;
+  color: var(--navy);
+}
+.end .cta-row {
+  margin-top: 44px;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+}
+/* White on Safety Deep, as the marketing site's Start Free Trial (brand/BRAND.md). */
+.end .cta {
+  display: inline-flex;
+  align-items: center;
+  height: 76px;
+  padding: 0 40px;
+  border-radius: 38px;
+  background: var(--safety-deep);
+  color: #fff;
+  font:
+    700 30px/1 "Public Sans",
+    sans-serif;
+}
+.end .url {
+  font:
+    600 32px/1 "Public Sans",
+    sans-serif;
+  color: var(--primary);
+}
+.end .badges {
+  margin-top: 46px;
+  display: flex;
+  align-items: center;
+  gap: 22px;
+}
+.end .badges img {
+  height: 72px;
+}
