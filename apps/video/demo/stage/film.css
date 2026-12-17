@@ -336,3 +336,71 @@ body {
 .end .badges img {
   height: 72px;
 }
+
+/* The voiceover version: while a line is spoken, the caption is only the chapter's label, and the
+   line's words build under it a phrase at a time (film.js drawSay). */
+.caption.label {
+  justify-content: flex-start;
+  top: 392px;
+  height: auto;
+}
+.caption.over.label {
+  top: 64px;
+  bottom: auto;
+  padding: 20px 28px 4px;
+}
+.say {
+  position: absolute;
+  font:
+    800 64px/1.06 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: -0.005em;
+  color: var(--navy);
+}
+.say .w {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+.say .w.now {
+  color: var(--water);
+}
+.say.side {
+  left: 150px;
+  top: 464px;
+  width: 640px;
+}
+.say.side.right {
+  left: auto;
+  right: 150px;
+}
+/* Over the browser window: one centred line on frosted glass, like the app's tab bar. */
+.say.bottom {
+  left: 50%;
+  bottom: 60px;
+  transform: translateX(-50%);
+  max-width: 1320px;
+  width: max-content;
+  padding: 20px 38px 22px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow:
+    0 24px 60px rgba(18, 38, 58, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  font-size: 52px;
+  text-align: center;
+}
+.say.bottom.plain {
+  bottom: 150px;
+  background: none;
+  backdrop-filter: none;
+  box-shadow: none;
+}
+
+/* The version without a voice: each shot's headline, larger, to read at a glance. */
+.caption.big h2 {
+  font-size: 92px;
+}
+.caption.big.over h2 {
+  font-size: 62px;
+}

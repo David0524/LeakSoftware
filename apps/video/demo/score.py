@@ -12,6 +12,7 @@ on the end card the drums drop out and the last chord rings.
 Under each narration line the music steps back about 9.5 dB and comes back up between lines.
 
     python3 demo/score.py        # reads build/demo/timeline.json, writes build/demo/mix.wav
+                                 # (voice and music) and build/demo/music.wav (music alone)
     python3 demo/score.py --music-only 30   # 30 s of the bed alone, build/demo/music-preview.wav
 
 timeline.json (demo/render.ts --timeline): {"total": s, "title_end": s, "end_start": s,
@@ -395,6 +396,8 @@ def main():
     gain = 10 ** (-9.5 * np.interp(np.arange(n), np.arange(len(g)) * step, g) / 20)
 
     music = np.stack([left, right], axis=1)
+    # The version without a voice: the bed alone, full level (build/demo/music.wav).
+    write(os.path.join(BUILD, "music.wav"), master(music.copy()))
     music *= 0.16 / (np.sqrt(np.mean(music**2)) + 1e-9)  # about -16 dBFS RMS before ducking
     voice *= 0.7 / (np.max(np.abs(voice)) + 1e-9)
     stereo = music * gain[:, None] + voice[:, None]

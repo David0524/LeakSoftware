@@ -7,7 +7,9 @@
 // clip: { src, from (seconds into the recording), speed, url (web) }.
 // cam: { from, to } poses: { layout: "right" | "left" | "center", focus: [u, v], zoom, raw }.
 //   The camera runs one smooth curve through every shot's `to`, so it never stops mid-film.
-// caption: { step, kicker, title, style: "side" | "over", side: "left" | "right" }.
+// caption: { step, kicker, title, style: "side" | "over", side: "left" | "right" }. The version
+//   without a voice shows each shot's title, a short line to read at a glance; the voiceover
+//   version shows the kicker and, while a line is spoken, its words as they're said.
 // say: a line of demo/narration.json, spoken `lead` seconds in; the shot holds until it ends,
 //   unless `free` (the line runs on over the next shots).
 
@@ -41,6 +43,14 @@ const Wb = (src, from, dur, url, cam, caption, extra = {}) => ({
   ...extra,
 });
 
+// A caption: the chapter's number and name, and the shot's headline.
+const C = (step, kicker, title, side) => ({ step, kicker, title, side });
+const DAY = ["01", "The technician’s day"];
+const REPORTS = ["02", "Reports"];
+const BILLING = ["03", "Billing"];
+const CUSTOMERS = ["04", "Customers"];
+const ROUTES = ["05", "Techs & routes"];
+
 export const shots = [
   {
     kind: "title",
@@ -50,7 +60,7 @@ export const shots = [
     sub: "For leak detection and pool service companies.",
   },
 
-  // 01 The technician's day
+  // 01 The technician's day (the phone on the right, words on the left)
   P(
     at("today", 0.6),
     4,
@@ -60,42 +70,56 @@ export const shots = [
       pre: 0.9,
       over: 1.5,
     },
-    { step: "01", kicker: "The technician’s day", title: "Every stop, in order." },
+    C(...DAY, "Every stop, in order."),
     { say: "today" },
   ),
-  P(at("on-my-way", -0.4), 3.6, { to: { focus: [0.5, 0.62], zoom: 1.5 } }, null, {
-    say: "omw",
-  }),
+  P(
+    at("on-my-way", -0.4),
+    3.6,
+    { to: { layout: "right", raw: { dist: 330, ty: -40 } } },
+    C(...DAY, "One tap: On My Way."),
+    { say: "omw" },
+  ),
   P(
     at("checklist", 0.2),
     2.1,
     { to: { layout: "left" } },
-    {
-      step: "01",
-      kicker: "The technician’s day",
-      title: "Checklists in a few taps.",
-      side: "right",
-    },
+    C(...DAY, "Checklists in a few taps.", "right"),
     { say: "checklist", free: true },
   ),
-  P(at("test-result", -1.2), 1.7, { to: { layout: "left", raw: { dist: 370 } } }, null),
-  P(at("add-finding", 7.5), 1.9, { to: { focus: [0.5, 0.45], zoom: 1.35 } }, null),
+  P(
+    at("test-result", -1.2),
+    1.8,
+    { to: { layout: "left", raw: { dist: 360 } } },
+    C(...DAY, "Pressure tests, worked out.", "right"),
+  ),
+  P(
+    at("add-finding", 7.5),
+    2,
+    { to: { layout: "left", raw: { dist: 330, ty: 20 } } },
+    C(...DAY, "Pin the leak on the pool.", "right"),
+  ),
 
   // 02 Reports
   P(
     at("draft", -0.6),
     2.4,
     { to: { layout: "right" } },
-    { step: "02", kicker: "Reports", title: "A written report in seconds." },
+    C(...REPORTS, "A written report in seconds."),
     { say: "report", free: true },
   ),
-  P(at("sign-report", -1.4), 3.1, { to: { layout: "right", raw: { dist: 360 } } }, null),
+  P(
+    at("sign-report", -1.4),
+    3.1,
+    { to: { layout: "right", raw: { dist: 350 } } },
+    C(...REPORTS, "Signed on the spot."),
+  ),
   {
     kind: "phone",
-    dur: 2.6,
+    dur: 2.8,
     clip: { src: "customer-report", scrollFrom: 0, scrollTo: 1700 },
     cam: { to: { layout: "left" } },
-    caption: { step: "02", kicker: "Reports", title: "What the homeowner gets.", side: "right" },
+    caption: C(...REPORTS, "What the homeowner gets.", "right"),
   },
 
   // 03 Billing
@@ -103,37 +127,50 @@ export const shots = [
     at("send-quote", -1.6),
     2.6,
     { to: { layout: "right" } },
-    { step: "03", kicker: "Billing", title: "Quote, invoice, paid." },
+    C(...BILLING, "Quote from your price book."),
     { say: "billing", free: true },
   ),
-  P(at("payment", 1.2), 3, { to: { focus: [0.5, 0.55], zoom: 1.3 } }, null),
+  P(
+    at("payment", 1.2),
+    3,
+    { to: { layout: "right", raw: { dist: 340 } } },
+    C(...BILLING, "Invoiced and paid on site."),
+  ),
 
   // 04 Customers
   P(
     at("messages", 1.5),
     3.4,
     { to: { layout: "left" } },
-    { step: "04", kicker: "Customers", title: "Every text in one thread.", side: "right" },
+    C(...CUSTOMERS, "Every text in one thread.", "right"),
     { say: "messages" },
   ),
   Wb(
     "office-messages",
     1,
-    2.6,
+    2.8,
     "sundeckpro.com/messages",
-    { from: { raw: { dist: 560 } }, to: { focus: [0.62, 0.5], zoom: 1.25 } },
-    null,
+    { from: { raw: { dist: 560 } }, to: { raw: { dist: 470 } } },
+    C(...CUSTOMERS, "The office sees it too."),
   ),
 
   // 05 Techs and routes
   Wb(
     "office-dispatch",
-    0.8,
-    7.2,
+    1.2,
+    4.4,
     "sundeckpro.com/schedule",
-    { to: { focus: [0.55, 0.5], zoom: 1.2 } },
-    { step: "05", kicker: "Techs & routes", title: "Drag a job onto a day. Optimize." },
-    { say: "routes", lead: 0.8 },
+    { to: { raw: { dist: 480 } } },
+    C(...ROUTES, "Drag a job onto a tech’s day."),
+    { say: "routes", lead: 0.6, free: true },
+  ),
+  Wb(
+    "office-dispatch",
+    9.3,
+    4.2,
+    "sundeckpro.com/schedule",
+    { to: { focus: [0.72, 0.3], zoom: 1.45 } },
+    C(...ROUTES, "Optimize: 19 min less driving."),
   ),
 
   {

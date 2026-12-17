@@ -2,8 +2,10 @@
 // own screencast (CDP Page.startScreencast) sends a frame each time the page paints, with its
 // time; `Recording.save` turns that into a steady 60 fps clip (holding each frame until the next
 // paint) and encodes it with ffmpeg. The screencast is drawn at CSS pixels whatever the device
-// scale, so capture-web.ts films a 2880 × 1800 window with the page zoomed 2× (the same layout
-// as 1440 × 900, at twice the pixels). Headless Chromium draws no mouse pointer: `glide` and
+// scale, so capture-web.ts films a 1920 × 1200 window with the page zoomed 4/3 (the same layout
+// as 1440 × 900). Under recording the browser paints only a few frames a second, so a clip can be
+// filmed in slow motion (`slow`): the page's animations, the mouse and every pause run that many
+// times slower, and `save` plays it back at normal speed with that many times the frames. Headless Chromium draws no mouse pointer: `glide` and
 // `press` note where the mouse went, and the film draws the pointer and click rings from that.
 
 import { spawn } from "node:child_process";
@@ -19,6 +21,10 @@ interface Frame {
 }
 
 const ease = (x: number) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
+
+let slow = 1;
+/** Waits `ms` of the film's time (longer while filming in slow motion). */
+export const hold = (page: Page, ms: number) => page.waitForTimeout(ms * slow);
 
 const mouse = new WeakMap<Page, { x: number; y: number }>();
 
@@ -41,6 +47,7 @@ export const pointerTrack = (page: Page) => {
  * moment, and the film draws the pointer from the curve itself (`pointerTrack`), not the steps.
  */
 export async function glide(page: Page, x: number, y: number, ms = 700) {
+  ms *= slow;
   const from = mouse.get(page) ?? { x: x - 300, y: y + 200 };
   const bend = Math.min(90, Math.hypot(x - from.x, y - from.y) * 0.08);
   const track = pointerTrack(page);
@@ -69,7 +76,7 @@ export async function press(page: Page) {
   const p = mouse.get(page) ?? { x: 0, y: 0 };
   pointerTrack(page).push({ t: Date.now(), ...p, down: true });
   await page.mouse.down();
-  await page.waitForTimeout(90);
+  await page.waitForTimeout(90 * slow);
   await page.mouse.up();
 }
 
@@ -83,12 +90,13 @@ export async function clickOn(
   const b = await locator.boundingBox();
   if (!b) throw new Error(`Nothing to click: ${locator}`);
   await glide(page, b.x + b.width / 2, b.y + b.height / 2, ms);
-  await page.waitForTimeout(pause);
+  await hold(page, pause);
   await press(page);
 }
 
 /** Scrolls the page smoothly by `dy` CSS pixels over `ms`. */
 export async function smoothScroll(page: Page, dy: number, ms = 1200, selector?: string) {
+  ms *= slow;
   const steps = Math.max(2, Math.round((ms / 1000) * 60));
   let done = 0;
   for (let i = 1; i <= steps; i++) {
@@ -113,15 +121,28 @@ export class Recording {
   private started = 0;
   private marks: { name: string; t: number }[] = [];
   private page: Page;
+  private slow = 1;
+  private pointerScale = 1;
   readonly name: string;
   private constructor(page: Page, name: string) {
     this.page = page;
     this.name = name;
   }
 
-  static async start(page: Page, name: string, size: { width: number; height: number }) {
+  static async start(
+    page: Page,
+    name: string,
+    size: { width: number; height: number },
+    opts: { slow?: number; pointerScale?: number } = {},
+  ) {
     const r = new Recording(page, name);
+    r.slow = slow = opts.slow ?? 1;
+    r.pointerScale = opts.pointerScale ?? 1;
     r.cdp = await page.context().newCDPSession(page);
+    if (r.slow !== 1) {
+      await r.cdp.send("Animation.enable");
+      await r.cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / r.slow });
+    }
     r.cdp.on("Page.screencastFrame", (f) => {
       r.frames.push({
         t: f.metadata.timestamp ?? Date.now() / 1000,
@@ -147,7 +168,7 @@ export class Recording {
 
   /** Names this moment of the clip (seconds from its start), for the film's timing. */
   mark(name: string) {
-    this.marks.push({ name, t: Date.now() / 1000 - this.started });
+    this.marks.push({ name, t: (Date.now() / 1000 - this.started) / this.slow });
   }
 
   async save(dir: string) {
@@ -158,11 +179,12 @@ export class Recording {
     const tmp = join(dir, `.${this.name}-frames`);
     rmSync(tmp, { recursive: true, force: true });
     mkdirSync(tmp, { recursive: true });
-    const count = Math.ceil((end - this.started) * FPS);
+    // Film time runs `slow` times faster than the clock did.
+    const count = Math.ceil(((end - this.started) / this.slow) * FPS);
     let j = 0;
     const list: string[] = [];
     for (let i = 0; i < count; i++) {
-      const t = this.started + i / FPS;
+      const t = this.started + (i / FPS) * this.slow;
       while (j + 1 < frames.length && frames[j + 1]!.t <= t) j++;
       const file = join(tmp, `${String(j).padStart(6, "0")}.jpg`);
       list.push(file);
@@ -207,11 +229,22 @@ export class Recording {
       "yuv420p",
       out,
     ]);
-    const pointer = pointerTrack(this.page).map((p) => ({ ...p, t: p.t / 1000 - this.started }));
+    const k = this.pointerScale;
+    const pointer = pointerTrack(this.page).map((p) => ({
+      ...p,
+      x: p.x * k,
+      y: p.y * k,
+      t: (p.t / 1000 - this.started) / this.slow,
+    }));
     writeFileSync(
       join(dir, `${this.name}.json`),
-      JSON.stringify({ marks: this.marks, seconds: end - this.started, pointer }, null, 1),
+      JSON.stringify(
+        { marks: this.marks, seconds: (end - this.started) / this.slow, pointer },
+        null,
+        1,
+      ),
     );
+    slow = 1;
     rmSync(tmp, { recursive: true, force: true });
     return out;
   }

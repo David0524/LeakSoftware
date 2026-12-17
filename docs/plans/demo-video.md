@@ -19,7 +19,7 @@ and the Chromium helper.
   (Cindy Barnes, 3275 E Culver St) from On My Way to paid.
 - **Miro, "Master Miro in 3 Minutes"** and **Intercom, "Fin"**: numbered chapters around the
   buyer's workflow make a longer video feel short, and the agenda up front tells the viewer what's
-  coming. Five chapters, numbered 01–05, with an agenda card after the title.
+  coming. Five chapters, numbered 01–05 in each caption (no agenda card: it has to fit a minute).
 - **Stripe, "The New Stripe Connect"** and **Linear, "Intro to Linear"**: clean motion, crisp real
   UI, a calm confident voice, minimal type. One idea per shot; the camera pushes in on what matters
   and holds still while you read.
@@ -32,51 +32,64 @@ and the Chromium helper.
   keep the real recordings (the owner asked for them) and get the polish from the 3D staging, the
   type and the edit.
 - **ServiceTitan's overview video** (the category's best known): office, field and customer in
-  one story. We do the same, in about three minutes rather than a sales call.
+  one story. We do the same, in under a minute rather than a sales call.
 
 ## 2. Shape
 
-About 3 minutes, 16:9, 1920 × 1080 at 30 fps, narrated, with the music under it.
+Under a minute (owner, 2026-12-17: "keep it under a minute long"), about 57 seconds, 16:9,
+1920 × 1080 at 60 fps ("everything should be extremely smooth"). Two versions of the same edit:
+
+- **Voiceover** (`sundeck-pro-demo-voiceover.mp4`): narration and music. Each spoken phrase is
+  captioned word by word beside the phone (or on a glass pill over the browser): the word being
+  said in water blue, the words before it in navy, the ones still to come faint. While a line is
+  spoken the shot shows only its chapter's label.
+- **Music** (`sundeck-pro-demo-music.mp4`): no voice, the music at full level, and one short
+  headline per shot in larger type ("One tap: On My Way."), so a muted viewer isn't reading the
+  whole time (owner: "keep brief lines or punchy phrases").
 
 | | Chapter | Shows |
 |---|---|---|
-| | Title, agenda | The logo, "Run the whole job from one app.", the five chapters |
-| 01 | The technician's day | iPhone: Today, Mark Complete, On My Way, Start, the checklist, a pressure test, a finding pinned on the pool, a photo |
-| 02 | Reports | iPhone: Write Draft, Review with Customer and the signature; the homeowner's report on their phone |
-| 03 | Billing | iPhone: the quote from the price book, signed on the spot, the invoice, the payment; the office's Invoices |
-| 04 | Customers | iPhone: the text thread from the company number; the office's Messages |
-| 05 | Techs and routes | Website: Today with every tech, a job dragged onto a tech's day, Optimize ("18 min less driving"); the iPhone's Schedule |
-| | End | "Less paperwork. More pools.", Start Free Trial, sundeckpro.com |
+| | Title | The logo and "Run the whole job from one app." |
+| 01 | The technician's day | iPhone: Today, On My Way, the checklist, a pressure test, a finding pinned on the pool |
+| 02 | Reports | iPhone: Write Draft and the signature; the homeowner's report on their phone |
+| 03 | Billing | iPhone: the quote, the invoice and the payment |
+| 04 | Customers | iPhone: the text thread; the office's Messages |
+| 05 | Techs and routes | Website: a job dragged onto a tech's day, then Optimize ("19 min less driving") |
+| | End | The 3D mark (the logo-3d clip) lands as a card beside the Sundeck Pro wordmark, "Less paperwork. More pools.", Start Free Trial, sundeckpro.com, and the App Store and Google Play badges |
 
 Deliberately left out (owner: "I don't want to overdo it"): pool service and chemicals, the
-dashboard's charts, mass email, settings, the price book editor, maps and photos markup.
+dashboard, mass email, settings, the price book editor.
 
 ## 3. Look
 
 - **Studio:** the light role's background (`#F2F2F7`), a little brighter behind the subject, a soft
-  shadow. No gradients on brand art.
+  shadow.
 - **The iPhone:** modeled in Three.js (`demo/stage/phone.js`): an aluminum frame close to the
   brand's navy, black glass front, Dynamic Island, cover glass with studio reflections, the
   buttons and the camera plateau. The real recording plays on its screen.
 - **The website:** a floating browser window with a drawn toolbar; the mouse pointer and click
   rings are drawn in the film from where the recording's mouse went.
-- **Type:** Barlow Semi Condensed 800 for titles, Public Sans for the rest. Navy and water blue
-  carry it; safety orange only for chapter numbers, one word of the title and the end card's Start
-  Free Trial.
-- **Captions** teach: a numbered step, a short title in Title-free sentence case, one line of
-  detail. Beside the phone, or on a frosted card over the website.
-- **Pace:** each shot holds at least as long as its narration plus about 1.5 seconds; the camera
-  moves slowly and stops before the viewer has to read.
+- **Motion:** the camera runs one smooth curve (monotone cubic) through every shot's pose, so it
+  never stops between shots; the phone and the browser slide past each other where one hands
+  over to the other; a jump within a recording dissolves on the screen.
+- **Type:** Barlow Semi Condensed 800 for titles and captions, Public Sans for the rest. Navy and
+  water blue carry it; safety orange only for the title's highlight, and Start Free Trial is white
+  on Safety Deep (brand/BRAND.md).
 
 ## 4. Sound
 
-- **Voice:** Kokoro (open weights, Apache 2.0), voice `af_heart`, from `demo/narration.json`. Each
-  line was checked by transcribing it back (faster-whisper); "tech's" was heard as "text", so
-  the script says "technician". The owner can replace any line with an ElevenLabs read of the same
-  text (a .wav of the same name in `build/demo/voice/`).
-- **Music:** made in code (`demo/score.py`): 100 BPM in D major, pad, plucked arpeggio, sub bass,
-  soft kick and hats, a swell and hit into each chapter, a held chord at the end. It steps back
-  about 9.5 dB under each line. The mix is -16 LUFS with peaks under -1 dBFS.
+- **Voice:** Kokoro (open weights, Apache 2.0), voice `af_heart`, from `demo/narration.json`, nine
+  short lines (35 s of speech). Each line was checked by transcribing it back (faster-whisper);
+  `demo/words.py` takes each word's time from the same transcription for the captions.
+- **Music** (`demo/score.py`): a laid-back tropical house groove, the kind of bed SaaS demos use
+  (mid-tempo, instrumental, steady, no drops) with a beach feel (owner: "maybe you could make it a
+  little beachy"; "you tend to include a lot of like chimes and weird things"). 108 BPM in D
+  major: a strummed acoustic guitar on a syncopated island rhythm, a warm pad, a round bass, a
+  soft four-on-the-floor kick, a light clap, a swung shaker and congas; the pad and guitar pump
+  gently with the kick. No chimes, risers or hits. The voiceover mix steps the music back about
+  9.5 dB under each line; both versions are -16 LUFS with peaks under -1 dBFS. References: stock
+  libraries' "tech corporate" beds (90–115 BPM) and tropical house production guides (Splice,
+  Native Instruments: 100–115 BPM, plucks, guitar, shakers, no big drops).
 
 ## 5. How it's made
 
@@ -91,11 +104,17 @@ project):
    simulator (iOS 26), walks his day while `simctl io recordVideo` records, and saves
    `iphone.mp4`, `recording-start.txt` and `steps.txt`. Then `gh run download <id> -n
    demo-video-iphone -D build/demo/iphone`.
-3. The website: `node demo/capture-web.ts` records the office scenes at 2880 × 1800 (the page at
-   2× zoom, recorded with Chromium's screencast) and the customer pages as tall phone pictures.
+3. The website: `node demo/capture-web.ts office-messages office-dispatch customer-report`
+   records the office scenes at 1920 × 1200 (the page at 4/3 zoom, Chromium's screencast) in
+   slow motion (three times slower, played back at speed, for three times the frames) and the
+   customer report as a tall phone picture.
 4. `node demo/seed.mjs --undo` removes the stand-in number.
-5. `python3 -I demo/narrate.py` (the voice), `node demo/prepare.ts` (frames), `node demo/render.ts
-   --timeline`, `python3 demo/score.py` (the mix), then `node demo/render.ts` →
-   `out/sundeck-pro-demo.mp4`. `--stills 12,40` renders single frames to look at.
+5. The closing clip: `gh run download <logo-3d run> -n logo-3d`, then its last 8.5 seconds made
+   60 fps with ffmpeg's `minterpolate` into `build/demo/logo3d/logo60.mp4`.
+6. `python3 -I demo/narrate.py` (the voice), `python3 -I demo/words.py` (word times), `node
+   demo/prepare.ts` (frames), `node demo/render.ts --timeline`, `python3 demo/score.py` (both
+   mixes), then `node demo/render.ts` and `node demo/render.ts --version music` →
+   `out/sundeck-pro-demo-voiceover.mp4` and `out/sundeck-pro-demo-music.mp4`. `--stills 12,40`
+   renders single frames to look at.
 
 Videos stay out of the repository.

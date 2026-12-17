@@ -2,7 +2,9 @@
 // opens the frames page (demo/stage/), draws every frame, and pipes them to ffmpeg. WebGL runs
 // on SwiftShader, so no GPU is needed.
 //
-//   node demo/render.ts                         # the film → out/sundeck-pro-demo.mp4
+//   node demo/render.ts                         # the film → out/sundeck-pro-demo-voiceover.mp4
+//   node demo/render.ts --version music         # without the voice → out/sundeck-pro-demo-music.mp4
+//                                               #   (with build/demo/music.wav)
 //   node demo/render.ts --stills 3,12.5,40      # single frames → build/demo/stills-out/*.png
 //   node demo/render.ts --from 30 --to 60       # a stretch (no sound)
 //   node demo/render.ts --timeline              # only build/demo/timeline.json, for demo/score.py
@@ -29,6 +31,7 @@ const root = join(import.meta.dirname, "..");
 const repo = join(root, "..", "..");
 const args = process.argv.slice(2);
 const opt = (n: string) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
+const VERSION = opt("--version") === "music" ? "music" : "voice";
 const FPS = 60;
 
 const types: Record<string, string> = {
@@ -63,7 +66,7 @@ async function openPage(): Promise<Page> {
   const page = await browser.newPage({ viewport: { width: 1920, height: 1080 } });
   page.on("pageerror", (e) => console.error("page:", e.message));
   page.on("console", (m) => m.type() === "error" && console.error("console:", m.text()));
-  await page.goto(`http://127.0.0.1:${port}/apps/video/demo/stage/index.html`);
+  await page.goto(`http://127.0.0.1:${port}/apps/video/demo/stage/index.html?v=${VERSION}`);
   await page.waitForFunction(() => (window as unknown as { filmReady?: boolean }).filmReady, null, {
     timeout: 60000,
   });
@@ -115,7 +118,7 @@ if (opt("--stills")) {
   const outDir = join(root, "out");
   mkdirSync(outDir, { recursive: true });
   const whole = from === 0 && to === total;
-  const silent = join(root, "build", "demo", "video.mp4");
+  const silent = join(root, "build", "demo", `video-${VERSION}.mp4`);
   const ff = spawn(
     "ffmpeg",
     [
@@ -177,8 +180,10 @@ if (opt("--stills")) {
   await flush();
   ff.stdin.end();
   await new Promise((r) => ff.on("exit", r));
-  const audio = opt("--audio") ?? join(root, "build", "demo", "mix.wav");
-  const out = join(outDir, whole ? "sundeck-pro-demo.mp4" : `demo-${from}-${to}.mp4`);
+  const audio =
+    opt("--audio") ?? join(root, "build", "demo", VERSION === "music" ? "music.wav" : "mix.wav");
+  const name = VERSION === "music" ? "sundeck-pro-demo-music" : "sundeck-pro-demo-voiceover";
+  const out = join(outDir, whole ? `${name}.mp4` : `${name}-${from}-${to}.mp4`);
   if (whole && existsSync(audio)) {
     await new Promise((r, j) =>
       spawn(

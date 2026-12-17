@@ -13,7 +13,7 @@ import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { chromium, type BrowserContext, type Page } from "playwright-core";
 import { chromePath } from "../src/chrome.ts";
-import { Recording, clickOn, glide, pointerTrack, smoothScroll } from "./recorder.ts";
+import { Recording, clickOn, glide, hold, pointerTrack, smoothScroll } from "./recorder.ts";
 
 const root = join(import.meta.dirname, "..");
 const repo = join(root, "..", "..");
@@ -25,8 +25,12 @@ const dev = JSON.parse(readFileSync(join(repo, "config", "supabase-dev.json"), "
 const BASE = process.env.CAPTURE_BASE_URL ?? dev.webUrl;
 const OWNER = { email: "owner@demo.leakbook.test", password: "leakbook-demo" };
 /** The office window: 1440 × 900 CSS pixels, filmed at 2× (see recorder.ts). */
-const Z = 2;
+// The office pages at 1440 × 900 CSS pixels, filmed at 1920 × 1200 (zoom 4/3): about the size the
+// browser window reaches on screen in the film, and light enough to paint smoothly.
+const Z = 4 / 3;
 const DESKTOP = { width: 1440 * Z, height: 900 * Z, scale: 1 };
+// Filmed this many times slower and played back at speed (recorder.ts).
+const SLOW = Number(process.env.DEMO_SLOW ?? 3);
 const PHONE = { width: 402, height: 874, scale: 3 };
 
 interface Scene {
@@ -41,7 +45,7 @@ interface Scene {
 
 const settle = async (page: Page, ms = 1200) => {
   await page.waitForLoadState("networkidle").catch(() => {});
-  await page.waitForTimeout(ms);
+  await hold(page, ms);
 };
 
 async function hideDock(page: Page) {
@@ -51,7 +55,7 @@ async function hideDock(page: Page) {
       .first()
       .click()
       .catch(() => {});
-  await page.waitForTimeout(300);
+  await hold(page, 300);
 }
 
 /** A share link's path for a customer page, read from the database by job number. */
@@ -96,16 +100,16 @@ const scenes: Scene[] = [
     path: "/today",
     play: async (page, rec) => {
       await glide(page, 980 * Z, 400 * Z, 10);
-      await page.waitForTimeout(1200);
+      await hold(page, 1200);
       rec.mark("team");
       for (const name of ["Jake Turner", "Luis Ramirez", "Priya Shah", "Tony Tech"]) {
         const b = await page.getByText(name, { exact: true }).first().boundingBox();
         if (b) await glide(page, b.x + b.width / 2, b.y + b.height / 2, 650);
-        await page.waitForTimeout(450);
+        await hold(page, 450);
       }
       rec.mark("map");
       await glide(page, 1060 * Z, 640 * Z, 900);
-      await page.waitForTimeout(2200);
+      await hold(page, 2200);
     },
   },
   {
@@ -114,11 +118,11 @@ const scenes: Scene[] = [
     signedIn: true,
     path: `/schedule?view=day&date=${tomorrow()}`,
     prepare: async (page) => {
-      await page.waitForTimeout(3000);
+      await hold(page, 3000);
     },
     play: async (page, rec) => {
       await glide(page, 700 * Z, 230 * Z, 10);
-      await page.waitForTimeout(1500);
+      await hold(page, 1500);
       rec.mark("tray");
       const handle = page.getByRole("button", { name: "Drag Julia Hughes" }).first();
       const from = await handle.boundingBox();
@@ -134,7 +138,7 @@ const scenes: Scene[] = [
       if (!from || luis.length < 3) throw new Error("No card or column");
       const target = { x: luis[1]!.x - 420, y: (luis[1]!.y + luis[2]!.y) / 2 + luis[1]!.h / 2 };
       await glide(page, from.x + from.width / 2, from.y + from.height / 2, 900);
-      await page.waitForTimeout(300);
+      await hold(page, 300);
       rec.mark("drag");
       pointerTrack(page).push({
         t: Date.now(),
@@ -145,21 +149,21 @@ const scenes: Scene[] = [
       await page.mouse.down();
       await page.mouse.move(from.x + 28, from.y + 28, { steps: 4 });
       await glide(page, target.x, target.y, 1500);
-      await page.waitForTimeout(400);
+      await hold(page, 400);
       await page.mouse.up();
       rec.mark("dropped");
       await settle(page, 5000);
       rec.mark("optimize");
       await clickOn(page, page.getByRole("button", { name: "Optimize", exact: true }).nth(2));
-      await page.waitForTimeout(1500);
+      await hold(page, 1500);
       const dialog = page.getByRole("dialog");
       if (await dialog.count()) {
         const go = dialog.getByRole("button", { name: /Optimize/ }).last();
         if (await go.count()) await clickOn(page, go);
       }
-      await page.waitForTimeout(9000);
+      await hold(page, 9000);
       rec.mark("optimized");
-      await page.waitForTimeout(3000);
+      await hold(page, 3000);
     },
   },
   {
@@ -169,11 +173,11 @@ const scenes: Scene[] = [
     path: "/schedule?view=week",
     play: async (page) => {
       await glide(page, 760 * Z, 320 * Z, 10);
-      await page.waitForTimeout(1500);
+      await hold(page, 1500);
       await glide(page, 520 * Z, 520 * Z, 1200);
-      await page.waitForTimeout(800);
+      await hold(page, 800);
       await smoothScroll(page, 260, 1600);
-      await page.waitForTimeout(1800);
+      await hold(page, 1800);
     },
   },
   {
@@ -183,16 +187,16 @@ const scenes: Scene[] = [
     path: "/invoices",
     play: async (page, rec) => {
       await glide(page, 600 * Z, 380 * Z, 10);
-      await page.waitForTimeout(1400);
+      await hold(page, 1400);
       const first = page.locator("table a, [role=row] a").first();
       rec.mark("open");
       await clickOn(page, first, { ms: 900 });
       await settle(page, 1500);
       rec.mark("invoice");
       await glide(page, 820 * Z, 420 * Z, 900);
-      await page.waitForTimeout(1200);
+      await hold(page, 1200);
       await smoothScroll(page, 320, 1600);
-      await page.waitForTimeout(2200);
+      await hold(page, 2200);
     },
   },
   {
@@ -201,11 +205,11 @@ const scenes: Scene[] = [
     path: "/dashboard",
     play: async (page) => {
       await glide(page, 300 * Z, 360 * Z, 10);
-      await page.waitForTimeout(1200);
+      await hold(page, 1200);
       await glide(page, 300 * Z, 380 * Z, 800);
-      await page.waitForTimeout(800);
+      await hold(page, 800);
       await smoothScroll(page, 420, 1800);
-      await page.waitForTimeout(2000);
+      await hold(page, 2000);
     },
   },
   {
@@ -214,9 +218,9 @@ const scenes: Scene[] = [
     path: "/messages",
     play: async (page) => {
       await glide(page, 260 * Z, 200 * Z, 10);
-      await page.waitForTimeout(1500);
+      await hold(page, 1500);
       await glide(page, 740 * Z, 520 * Z, 1000);
-      await page.waitForTimeout(3000);
+      await hold(page, 3000);
     },
   },
   // What the homeowner gets, on their own phone.
@@ -251,7 +255,7 @@ async function context(phone: boolean, signedIn: boolean): Promise<BrowserContex
   });
   if (!phone)
     await ctx.addInitScript(() => {
-      const zoom = () => (document.documentElement.style.zoom = "2");
+      const zoom = () => (document.documentElement.style.zoom = String(4 / 3));
       if (document.documentElement) zoom();
       document.addEventListener("DOMContentLoaded", zoom);
     });
@@ -284,10 +288,13 @@ for (const scene of scenes.filter((s) => !wanted.length || wanted.includes(s.nam
     continue;
   }
   const size = scene.phone ? PHONE : DESKTOP;
-  const rec = await Recording.start(page, scene.name, {
-    width: size.width * size.scale,
-    height: size.height * size.scale,
-  });
+  const rec = await Recording.start(
+    page,
+    scene.name,
+    { width: size.width * size.scale, height: size.height * size.scale },
+    // The film draws the window's page at 2880 px wide.
+    { slow: SLOW, pointerScale: scene.phone ? 1 : 2880 / DESKTOP.width },
+  );
   try {
     await scene.play(page, rec);
     const file = await rec.save(out);

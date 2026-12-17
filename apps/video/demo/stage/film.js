@@ -33,6 +33,13 @@ for (const [k, v] of Object.entries(vars)) document.documentElement.style.setPro
 
 const clips = await (await fetch(`${ROOT}/clips.json`)).json();
 
+// Two versions of the film (owner, 2026-12-17): "voice" (narrated, its words captioned as they're
+// spoken) and "music" (no voice; each shot's short headline instead). ?v=music picks the second.
+const VERSION = new URLSearchParams(location.search).get("v") === "music" ? "music" : "voice";
+document.documentElement.dataset.version = VERSION;
+const words =
+  VERSION === "voice" ? await fetch(`${ROOT}/words.json`).then((r) => (r.ok ? r.json() : {})) : {};
+
 // ---------------------------------------------------------------------------
 // The studio
 // ---------------------------------------------------------------------------
@@ -293,6 +300,33 @@ for (const s of shots) {
 }
 export const total = start;
 
+// The spoken lines, with where their captions sit (chosen by the shot each starts in, so a
+// line that runs over a cut stays put).
+const spoken = shots
+  .filter((s) => s.say && voice[s.say])
+  .map((s) => {
+    const begin = s.start + (s.lead ?? LEAD);
+    const place =
+      s.kind === "title"
+        ? "bottom plain"
+        : s.kind === "web"
+          ? "bottom"
+          : s.caption?.side === "right"
+            ? "side right"
+            : "side";
+    return {
+      key: s.say,
+      start: begin,
+      end: begin + voice[s.say],
+      place,
+      silent: s.kind === "logo",
+    };
+  });
+/** A shot that's on screen while a line is spoken shows the line instead of its headline. */
+const speaks = (s) =>
+  VERSION === "voice" &&
+  spoken.some((l) => !l.silent && l.start < s.start + s.dur && l.end > s.start);
+
 /** The film's timing, for the score (demo/score.py). */
 function timeline() {
   return {
@@ -415,15 +449,24 @@ function overlayFor(shot, i) {
   const nodes = [];
   if (shot.caption) {
     const c = shot.caption;
+    // While a line is spoken, the caption is just the chapter's label (the words go under it).
+    const label = speaks(shot);
+    // Over the browser the spoken words have their own glass pill; the label would cover the page.
+    if (label && c.style === "over") {
+      built.set(i, nodes);
+      return nodes;
+    }
     const cls = [
       "caption",
       c.style === "over" ? "over" : "",
       c.side === "right" ? "right" : "",
+      label ? "label" : "",
+      VERSION === "music" ? "big" : "",
     ].join(" ");
     nodes.push(
       el(`<div class="${cls}">
         ${c.step ? `<div class="kicker"><span class="num">${c.step}</span>${c.kicker ?? ""}</div>` : ""}
-        <h2>${c.title}</h2>
+        ${label ? "" : `<h2>${c.title}</h2>`}
         ${c.body ? `<p>${c.body}</p>` : ""}
       </div>`),
     );
@@ -431,7 +474,7 @@ function overlayFor(shot, i) {
   if (shot.kind === "title") {
     nodes.push(
       el(`<div class="title"><img src="/brand/logo/sundeck-logo.svg"/>
-        <h1>${shot.title}</h1><p>${shot.sub ?? ""}</p></div>`),
+        <h1>${shot.title}</h1>${VERSION === "voice" ? "" : `<p>${shot.sub ?? ""}</p>`}</div>`),
     );
   }
   if (shot.kind === "logo") {
@@ -513,6 +556,64 @@ async function drawLogo(shot, local) {
   );
   g.restore();
   logoCanvas.style.opacity = ease(clamp(local / 0.7)).toFixed(3);
+}
+
+// The voiceover's words, a short phrase at a time: the word being said in water blue, the ones
+// before it in navy, the ones still to come faint.
+const say = document.createElement("div");
+say.className = "say";
+let sayKey = "";
+function phrases(list) {
+  const out = [];
+  let cur = [];
+  for (const w of list) {
+    cur.push(w);
+    if (cur.length >= 5 || /[,.:;!?]$/.test(w.w)) {
+      out.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length) out.push(cur);
+  // A one-word tail joins the phrase before it.
+  if (out.length > 1 && out.at(-1).length === 1) out.at(-2).push(...out.pop());
+  return out;
+}
+function drawSay(t, keep) {
+  if (VERSION !== "voice") return;
+  const line = spoken.find((l) => !l.silent && t >= l.start - 0.1 && t < l.end + 0.7);
+  if (!line || !words[line.key]) return;
+  const lt = t - line.start;
+  const groups = phrases(words[line.key]);
+  let g = 0;
+  while (g + 1 < groups.length && groups[g + 1][0].s - 0.05 <= lt) g++;
+  const group = groups[g];
+  const key = `${line.key}:${g}`;
+  if (key !== sayKey) {
+    say.className = `say ${line.place}`;
+    say.innerHTML = `<span class="in">${group.map((w) => `<span class="w">${w.w}</span>`).join(" ")}</span>`;
+    sayKey = key;
+  }
+  const spans = say.querySelectorAll(".w");
+  // The word being said: the last that has started.
+  let now = -1;
+  group.forEach((w, j) => {
+    if (w.s - 0.04 <= lt) now = j;
+  });
+  // The phrase lifts in as a whole (so it never shifts as it fills); words not yet said wait
+  // faint, then turn solid as they're said.
+  const enter = ease(clamp((lt - (group[0].s - 0.18)) / 0.25));
+  say.firstElementChild.style.transform = `translateY(${((1 - enter) * 16).toFixed(1)}px)`;
+  say.firstElementChild.style.opacity = enter.toFixed(3);
+  group.forEach((w, j) => {
+    const k = ease(clamp((lt - (w.s - 0.05)) / 0.14));
+    const span = spans[j];
+    span.style.opacity = (0.28 + 0.72 * k).toFixed(3);
+    span.classList.toggle("now", j === now && lt < w.e + 0.25);
+  });
+  // The whole caption fades out after the line.
+  say.style.opacity = (1 - ease(clamp((lt - (line.end - line.start) - 0.25) / 0.45))).toFixed(3);
+  keep.add(say);
+  if (!say.isConnected) overlay.appendChild(say);
 }
 
 // ---------------------------------------------------------------------------
@@ -687,6 +788,7 @@ async function frame(t) {
       shot.kind === "title" ? { delay: 0.2, out: 0.6 } : {},
     );
   }
+  drawSay(t, keep);
   for (const n of [...overlay.children]) if (!keep.has(n)) n.remove();
   await document.fonts.ready;
 }

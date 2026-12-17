@@ -3,7 +3,10 @@
 Newest first. Each entry: date, decision, reason.
 
 ## 2026-12-16 (owner: "We need to make a demo video … real screenshots and screen recordings … ThreeJS or Blender to model a phone … the tech going through, billing, reports, customer communication, and managing techs and routes")
-- **A narrated demo film of about three minutes, separate from the launch film**, that follows one leak detection job through five numbered chapters: the technician's day, reports, billing, customers, techs and routes (`docs/plans/demo-video.md`). Pool service, the dashboard, mass email and settings are left out (owner: "I don't want to overdo it").
+- **A demo film separate from the launch film**, that follows one leak detection job through five numbered chapters: the technician's day, reports, billing, customers, techs and routes (`docs/plans/demo-video.md`). Pool service, the dashboard, mass email and settings are left out (owner: "I don't want to overdo it").
+- **Under a minute, very smooth** (owner, 2026-12-17: "keep it under a minute long"; "extremely smooth. Like super fluid"): about 57 seconds at 60 fps; the camera never stops between shots.
+- **Two versions** (owner: "Include a voiceover version and a non-voiceover version"): the voiceover's captions follow the voice word by word (the word being said in water blue); the version without a voice has one short headline per shot instead (owner: "we don't want the viewer reading the entire time. So let's keep brief lines or punchy phrases").
+- **Beachy tropical house music, no chimes** (owner: "make the music good … a little beachy"), and **the film ends on the 3D logo clip** with the Sundeck Pro wordmark and the App Store and Google Play badges (owner: "end on some kind of graphic with our logo … that 3D animation").
 - **The footage is real:** the iPhone app recorded in the iOS 26 simulator on GitHub's Mac runner by a UI test (`demo-video-iphone.yml`, so Liquid Glass is the real thing), and the website recorded in Chromium against the demo shop. The phone is a Three.js model; the voice is Kokoro and the music is made in code. Videos stay out of the repository.
 
 ## 2026-12-15 (owner: "Apple migration started")
