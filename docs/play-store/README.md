@@ -164,6 +164,17 @@ service account in step 8 exists), download the `.aab` from the run's summary, t
 release › **Internal testing › Create new release** › upload it › release notes ›
 **Start rollout**, and promote the same release to Production when it's tested.
 
+**1.0.5** (2026-12-17) release notes, en-US (500 characters): everything since 1.0.4, the iPhone 1.0.8 to 1.0.11 changes (Today redesign, videos, Jobs sort, clearer messages, time-locked stops that move):
+
+```text
+Today, redesigned: the stop you're on in a blue header, a card for each stop, and the weather beside the title.
+Owners pick whose day to see from one menu.
+Lock a stop's time, then move it anywhere on the route: its time stays.
+Videos: pick videos from your library, and customers play them in the report.
+Jobs: Scheduled Date sorts newest first.
+Clearer messages that say what to do when something can't sync.
+```
+
 **1.0.4** (2026-11-28) release notes, en-US (500 characters): everything since 1.0.3, including the work merged from `main` (second business, quote deposits, Search Settings):
 
 ```text
