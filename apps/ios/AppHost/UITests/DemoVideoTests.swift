@@ -324,6 +324,24 @@ final class DemoVideoTests: XCTestCase {
         }
     }
 
+    /// Closes the app's Turn On Notifications? alert (and any other alert with a way to say no),
+    /// which can come up late, after the first sync, and would block every tap behind it.
+    private func clearAlerts(includingSystem: Bool = false) {
+        var owners: [XCUIApplication] = [app]
+        if includingSystem { owners.append(XCUIApplication(bundleIdentifier: "com.apple.springboard")) }
+        for owner in owners {
+            let alert = owner.alerts.firstMatch
+            guard alert.exists else { continue }
+            for label in ["Not Now", "Cancel", "Don’t Allow", "Don't Allow"] {
+                let button = alert.buttons[label]
+                guard button.exists else { continue }
+                if button.isHittable { button.tap() } else { tapScreen(at: button.frame) }
+                sleep(1)
+                break
+            }
+        }
+    }
+
     /// Taps the screen at the middle of a frame (screen points), whichever app owns it.
     private func tapScreen(at frame: CGRect) {
         guard !frame.isEmpty else { return }
@@ -335,6 +353,7 @@ final class DemoVideoTests: XCTestCase {
     /// Taps an element, or the point where it is when XCUITest calls it not hittable (another
     /// process's sheet or a glass layer over it), never failing the walk.
     private func press(_ element: XCUIElement) {
+        clearAlerts()
         if element.isHittable {
             element.tap()
         } else if element.exists {
@@ -495,6 +514,7 @@ final class DemoVideoTests: XCTestCase {
     }
 
     private func mark(_ name: String) {
+        clearAlerts(includingSystem: true)
         steps.append(["name": name, "t": Date().timeIntervalSince1970])
         print("DEMO-STEP \(Date().timeIntervalSince1970) \(name)")
         let shot = XCTAttachment(screenshot: app.screenshot())
