@@ -5,6 +5,7 @@
 //   node demo/render.ts                         # the film → out/sundeck-pro-demo.mp4
 //   node demo/render.ts --stills 3,12.5,40      # single frames → build/demo/stills-out/*.png
 //   node demo/render.ts --from 30 --to 60       # a stretch (no sound)
+//   node demo/render.ts --timeline              # only build/demo/timeline.json, for demo/score.py
 //   options: --workers 3 (parallel pages), --audio build/demo/mix.wav
 //
 // Run demo/prepare.ts first.
@@ -80,6 +81,22 @@ const total = await first.evaluate(
   () => (window as unknown as { film: { total: number } }).film.total,
 );
 console.log(`Film: ${total.toFixed(1)} s`);
+// The timing the score is built on.
+writeFileSync(
+  join(root, "build", "demo", "timeline.json"),
+  JSON.stringify(
+    await first.evaluate(() =>
+      (window as unknown as { film: { timeline: () => unknown } }).film.timeline(),
+    ),
+    null,
+    1,
+  ),
+);
+if (args.includes("--timeline")) {
+  await browser.close();
+  server.close();
+  process.exit(0);
+}
 
 if (opt("--stills")) {
   const dir = join(root, "build", "demo", "stills-out");

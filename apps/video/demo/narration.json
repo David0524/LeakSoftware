@@ -1,0 +1,32 @@
+{
+  "$comment": "The demo film's narration (docs/plans/demo-video.md), one line per shot that speaks; edit.js names the line with `say`. demo/narrate.py reads it.",
+  "voice": "af_heart",
+  "speed": 0.98,
+  "lines": {
+    "title": "This is Sundeck Pro: one app for the field and the office of your leak detection or pool service company.",
+    "agenda": "Let's follow one job from start to finish: the technician's day, the report, billing, customer texts, and running your crew and routes.",
+    "today": "A technician's day starts on Today. Every stop is in order, with the drive time, the gate code, and the notes.",
+    "complete": "When a stop is done, Mark Complete moves the day along to the next one.",
+    "omw": "One tap on On My Way sends the customer a text with the technician's name and arrival time.",
+    "start": "At the pool, tap Start, then open the checklist.",
+    "checklist": "Answer each item with one tap, or mark the rest of a section as not leaking all at once.",
+    "test": "Add a pressure test: the line, the starting and ending pressure, and the minutes. Sundeck Pro works out the result.",
+    "finding": "Then log the finding: what it is, how serious it is, and where. Pin it right on the pool diagram.",
+    "photo": "Photos attach to the job, with the time they were taken.",
+    "draft": "On Wrap-Up, Write Draft turns the checklist, tests, and findings into a written report in seconds.",
+    "sign": "Review it with the customer, and they sign right on the phone.",
+    "customerReport": "The homeowner gets a clean report with your logo, the photos, and every finding.",
+    "quote": "Need a repair? Build the quote from your price book, or straight from the findings.",
+    "quoteSign": "Send it, and the customer can approve it and sign on the spot.",
+    "invoice": "Create the invoice with one tap.",
+    "payment": "Record a check or cash, or let the customer pay by card from their link.",
+    "officeInvoices": "Back at the office, every invoice and payment is already there.",
+    "messages": "Every text with a customer lives in one thread, sent from your company number.",
+    "officeMessages": "The office sees the same conversation, so anyone can pick it up.",
+    "officeToday": "On the office Today screen, you see where every technician is at a glance.",
+    "drag": "Need to fit in a new job? Drag it from Needs a Time onto a technician's day.",
+    "optimize": "Then tap Optimize. Sundeck Pro puts the stops in the best order and shows the driving time you saved.",
+    "phoneSchedule": "And technicians see the day's route on the map, right on their phone.",
+    "end": "Sundeck Pro. Less paperwork, more pools. Start your free trial at sundeckpro.com."
+  }
+}

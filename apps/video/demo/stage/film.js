@@ -195,6 +195,35 @@ function drawToolbar(g, url) {
   g.fillText(url, webCanvas.width / 2, TOOLBAR / 2 + 1);
 }
 
+/** An iPhone status bar (9:41, signal, Wi-Fi, battery) over a web page shown on the phone. */
+function drawStatusBar(g, h) {
+  g.fillStyle = "#fff";
+  g.fillRect(0, 0, phoneCanvas.width, h);
+  g.fillStyle = "#000";
+  g.font = "600 52px -apple-system, 'Public Sans', sans-serif";
+  g.textBaseline = "middle";
+  g.textAlign = "center";
+  g.fillText("9:41", 190, 92);
+  const x = 900;
+  for (let i = 0; i < 4; i++) g.fillRect(x + i * 20, 104 - (i + 1) * 9, 13, (i + 1) * 9);
+  g.beginPath();
+  for (const r of [34, 22, 10]) {
+    g.moveTo(1020 + r * Math.cos(-2.3), 104 + r * Math.sin(-2.3));
+    g.arc(1020, 104, r, -2.3, -0.84);
+  }
+  g.lineWidth = 8;
+  g.strokeStyle = "#000";
+  g.stroke();
+  g.beginPath();
+  g.roundRect(1068, 76, 76, 36, 11);
+  g.lineWidth = 3;
+  g.strokeStyle = "rgba(0,0,0,0.45)";
+  g.stroke();
+  g.beginPath();
+  g.roundRect(1073, 81, 66, 26, 7);
+  g.fill();
+}
+
 /** The pointer where the recording's mouse was, and a ring for a recent click. */
 function drawPointer(g, track, t) {
   if (!track?.length) return;
@@ -248,12 +277,36 @@ const ease = (x) => (x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 
+// Shots that speak hold at least as long as their line: it starts `lead` seconds in and the
+// shot runs `tail` seconds past its end.
+const voice = await fetch(`${ROOT}/voice.json`).then((r) => (r.ok ? r.json() : {}));
+const LEAD = 0.6;
+const TAIL = 0.9;
 let start = 0;
 for (const s of shots) {
+  if (s.say && voice[s.say])
+    s.dur = Math.max(s.dur, (s.lead ?? LEAD) + voice[s.say] + (s.tail ?? TAIL));
   s.start = start;
   start += s.dur;
 }
 export const total = start;
+
+/** The film's timing, for the score (demo/score.py). */
+function timeline() {
+  const at = (k) => shots.find((s) => s.kind === k);
+  return {
+    total,
+    title_end: (at("agenda")?.start ?? 0) + (at("agenda")?.dur ?? 0),
+    end_start: at("end")?.start ?? total - 6,
+    chapters: shots.filter((s) => s.kind === "chapter").map((s) => s.start),
+    lines: shots
+      .filter((s) => s.say && voice[s.say])
+      .map((s) => ({
+        start: +(s.start + (s.lead ?? LEAD)).toFixed(3),
+        file: `build/demo/voice/${s.say}.wav`,
+      })),
+  };
+}
 
 /** Camera poses: where the subject sits and how the camera frames it. */
 const BASE_DIST = 400;
@@ -436,7 +489,33 @@ async function frame(t) {
     const bmp = await frameOf(clip.src, Math.floor(srcT * FPS));
     if (subject.kind === "phone") {
       const g = phoneCanvas.getContext("2d");
-      g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
+      if (clips[clip.src].still) {
+        // A customer page on the homeowner's phone: one tall picture, scrolled.
+        const scroll = lerp(
+          clip.scrollFrom ?? 0,
+          clip.scrollTo ?? 0,
+          ease(clamp((sLocal - 0.8) / (subject.dur - 1.6))),
+        );
+        const h = Math.min(
+          bmp.height - scroll,
+          bmp.width * (phoneCanvas.height / phoneCanvas.width),
+        );
+        g.fillStyle = "#fff";
+        g.fillRect(0, 0, phoneCanvas.width, phoneCanvas.height);
+        const top = 162;
+        g.drawImage(
+          bmp,
+          0,
+          scroll,
+          bmp.width,
+          h,
+          0,
+          top,
+          phoneCanvas.width,
+          h * (phoneCanvas.width / bmp.width),
+        );
+        drawStatusBar(g, top);
+      } else g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
       phoneTex.needsUpdate = true;
     } else {
       const g = webCanvas.getContext("2d");
@@ -497,5 +576,5 @@ async function frame(t) {
   await document.fonts.ready;
 }
 
-window.film = { frame, total, fps: FPS, chapterTimes: chapterTimes?.(shots) };
+window.film = { frame, total, fps: FPS, timeline, chapterTimes: chapterTimes?.(shots) };
 window.filmReady = true;

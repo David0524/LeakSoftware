@@ -236,7 +236,19 @@ def main():
     d = int(0.009 * SR)
     stereo[d:, 1] = (music * gain)[:-d] + voice[d:]
     stereo[:d, 1] = voice[:d]
-    stereo = np.clip(stereo, -1, 1)
+    # -16 LUFS (pyloudnorm if installed), peaks held under -1 dBFS by a soft limiter.
+    try:
+        import pyloudnorm
+
+        lufs = pyloudnorm.Meter(SR).integrated_loudness(stereo)
+        stereo *= 10 ** ((-16 - lufs) / 20)
+    except ImportError:
+        pass
+    ceiling = 10 ** (-1 / 20)
+    over = np.abs(stereo) > 0.75 * ceiling
+    stereo[over] = np.sign(stereo[over]) * (
+        0.75 * ceiling + 0.25 * ceiling * np.tanh((np.abs(stereo[over]) - 0.75 * ceiling) / (0.25 * ceiling))
+    )
     with wave.open(out, "w") as w:
         w.setnchannels(2)
         w.setsampwidth(2)

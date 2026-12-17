@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-16 (owner: "We need to make a demo video … real screenshots and screen recordings … ThreeJS or Blender to model a phone … the tech going through, billing, reports, customer communication, and managing techs and routes")
+- **A narrated demo film of about three minutes, separate from the launch film**, that follows one leak detection job through five numbered chapters: the technician's day, reports, billing, customers, techs and routes (`docs/plans/demo-video.md`). Pool service, the dashboard, mass email and settings are left out (owner: "I don't want to overdo it").
+- **The footage is real:** the iPhone app recorded in the iOS 26 simulator on GitHub's Mac runner by a UI test (`demo-video-iphone.yml`, so Liquid Glass is the real thing), and the website recorded in Chromium against the demo shop. The phone is a Three.js model; the voice is Kokoro and the music is made in code. Videos stay out of the repository.
+
 ## 2026-12-15 (owner: "Apple migration started")
 - **Apple is converting the developer membership to Sundeck Pro, LLC** (case 30000005507191; the owner replied to Developer Support with `docs/release/APPLE_MIGRATION_START_HANDOFF.md`).
 - **No iPhone uploads until Apple finishes.** Certificates, Identifiers & Profiles is off during the move, and the TestFlight workflow signs automatically through it, so don't start `testflight.yml` or `app-store.yml`; iPhone changes still merge, and ship once the move is done. App Store Connect and App Review keep working, so 1.0.10 (already on TestFlight) can still be submitted. When Apple confirms, the owner runs `docs/release/APPLE_ORG_HANDOFF.md`.

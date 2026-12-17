@@ -29,12 +29,14 @@ export const shots = [
   {
     kind: "title",
     dur: 5,
+    say: "title",
     title: "Run the whole job <em>from one app.</em>",
     sub: "Sundeck Pro for leak detection and pool service companies.",
   },
   {
     kind: "agenda",
     dur: 5,
+    say: "agenda",
     items: ["The tech’s day", "Reports", "Billing", "Customers", "Techs & routes"],
   },
   {
@@ -104,6 +106,7 @@ export const shots = [
   {
     kind: "end",
     dur: 6,
+    say: "end",
     title: "Less paperwork. <em>More pools.</em>",
     sub: "Try Sundeck Pro free for 14 days.",
   },

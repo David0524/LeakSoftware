@@ -14,3 +14,5 @@ apps/web/e2e/.outbox
 apps/ios/Tests/Fixtures
 apps/video/audio/out
 supabase/templates
+apps/video/build
+apps/video/out
