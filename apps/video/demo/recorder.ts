@@ -148,9 +148,22 @@ export class Recording {
     r.slow = slow = opts.slow ?? 1;
     r.pointerScale = opts.pointerScale ?? 1;
     r.cdp = await page.context().newCDPSession(page);
-    if (r.slow !== 1 && !process.env.DEMO_NO_ANIM_RATE) {
+    if (r.slow !== 1) {
       await r.cdp.send("Animation.enable");
       await r.cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / r.slow });
+      // The page's timers too (a toast's few seconds, a debounce), or they end that many times
+      // too soon in the film.
+      await page.evaluate((k) => {
+        const w = window as unknown as Record<string, unknown> & typeof window;
+        if (w.__demoSlow) return;
+        w.__demoSlow = k;
+        const timeout = window.setTimeout.bind(window);
+        const interval = window.setInterval.bind(window);
+        window.setTimeout = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+          timeout(fn, (ms ?? 0) * k, ...args)) as typeof window.setTimeout;
+        window.setInterval = ((fn: TimerHandler, ms?: number, ...args: unknown[]) =>
+          interval(fn, (ms ?? 0) * k, ...args)) as typeof window.setInterval;
+      }, r.slow);
     }
     r.cdp.on("Page.screencastFrame", (f) => {
       r.frames.push({
