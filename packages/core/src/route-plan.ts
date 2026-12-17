@@ -254,18 +254,49 @@ export function lockReason(job: PlanJob): LockReason | null {
 }
 
 /**
+ * Whether a job's place in its day is the one someone gave it, not its time: a time-locked job
+ * (Time or Both) moved by hand keeps its time and goes where it was put (owner, 2026-12-17:
+ * "the time should stay the same and we optimize manually based on time booked with customer
+ * and location"). A shared job is in two routes, so its time places it.
+ */
+function placedByHand(job: PlanJob): boolean {
+  const lock = jobLock(job);
+  return (lock === "time" || lock === "both") && job.route_order != null && !job.second_tech_id;
+}
+
+/**
  * A day's jobs in route order. Times decide it (they are what techs and customers see, and
  * someone may have changed one by hand); the saved place breaks ties, and jobs without a
- * time go last.
+ * time go last. A time-locked job keeps the place it was given (placedByHand): it goes before
+ * the first other job saved later in the route (with no saved place, or shared, booked later).
  */
 export function inRouteOrder<T extends PlanJob>(jobs: T[]): T[] {
-  return [...jobs].sort(
-    (a, b) =>
-      (Date.parse(a.scheduled_start ?? "") || Infinity) -
-        (Date.parse(b.scheduled_start ?? "") || Infinity) ||
-      (a.route_order ?? Infinity) - (b.route_order ?? Infinity) ||
-      a.id.localeCompare(b.id),
-  );
+  const time = (j: PlanJob) => Date.parse(j.scheduled_start ?? "") || Infinity;
+  const byTime = (a: T, b: T) =>
+    time(a) - time(b) ||
+    (a.route_order ?? Infinity) - (b.route_order ?? Infinity) ||
+    a.id.localeCompare(b.id);
+  const rest = jobs.filter((j) => !placedByHand(j)).sort(byTime);
+  const placed = jobs
+    .filter(placedByHand)
+    .sort((a, b) => a.route_order! - b.route_order! || byTime(a, b));
+  const out: T[] = [];
+  let i = 0;
+  for (const p of placed) {
+    while (i < rest.length) {
+      const r = rest[i]!;
+      // A shared job's saved place is its main tech's, so its time places it.
+      const before =
+        r.route_order != null && !r.second_tech_id
+          ? r.route_order < p.route_order!
+          : time(r) < time(p);
+      if (!before) break;
+      out.push(r);
+      i++;
+    }
+    out.push(p);
+  }
+  return out.concat(rest.slice(i));
 }
 
 export interface PlannedStop extends RouteStop {

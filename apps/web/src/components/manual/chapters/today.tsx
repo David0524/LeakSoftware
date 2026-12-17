@@ -256,8 +256,9 @@ export const today: ChapterDef = {
               drag stops by their handle, then <Ui>Done</Ui>. Each move saves as you make it.
             </p>
             <p>
-              Some stops stay put, and say why with a lock: one you’ve started, one the office
-              locked to a time, one that needs two techs.
+              Some stops stay put, and say why with a lock: one you’ve started, or one that needs
+              two techs. A stop locked to a time moves too, and keeps the time the customer was
+              given.
             </p>
           </Spread>
           <UseIt

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ROUTING_DEFAULTS,
   changeWithUndo,
+  inRouteOrder,
   estimateDriveMinutes,
   moveJobChange,
   todayMoveIndex,
@@ -50,14 +51,17 @@ describe("todayStopLock", () => {
   it("says why a stop can't move", () => {
     expect(todayStopLock(job({ id: "a" }), TZ)).toBeNull();
     expect(todayStopLock(job({ id: "a", status: "in_progress" }), TZ)).toBe("Started");
+    // Locked stops move within their day and keep their times (owner, 2026-12-17).
     expect(
       todayStopLock(job({ id: "a", arrival_fixed: true, scheduled_start: at("09:00") }), TZ),
-    ).toBe("Locked");
-    expect(todayStopLock(job({ id: "a", lock_day: true, lock_time: true }), TZ)).toBe("Locked");
-    expect(todayStopLock(job({ id: "a", lock_time: true }), TZ)).toBe("Time locked");
-    // A day lock stays on its day but may change its place in it.
+    ).toBeNull();
+    expect(todayStopLock(job({ id: "a", lock_day: true, lock_time: true }), TZ)).toBeNull();
+    expect(todayStopLock(job({ id: "a", lock_time: true }), TZ)).toBeNull();
     expect(todayStopLock(job({ id: "a", lock_day: true }), TZ)).toBeNull();
     expect(todayStopLock(job({ id: "a", second_tech_id: "sam" }), TZ)).toBe("Two techs");
+    expect(todayStopLock(job({ id: "a", second_tech_id: "sam", lock_time: true }), TZ)).toBe(
+      "Two techs",
+    );
   });
 });
 
@@ -167,5 +171,51 @@ describe("changeWithUndo", () => {
       estimateDriveMinutes,
     );
     expect(r.error).toMatch(/only your own jobs/);
+  });
+});
+
+// Owner, 2026-12-17 (Nick, All In Pools): "When we move the order of jobs around it changes that
+// schedule job time. There is a way to lock it, but locking it does not allow us to move the
+// position on the route." A time-locked stop moves and keeps its time.
+describe("moving a time-locked stop", () => {
+  const locked = (id: string, start: string, end: string, order: number) =>
+    job({
+      id,
+      scheduled_start: at(start),
+      scheduled_end: at(end),
+      route_order: order,
+      lock_time: true,
+    });
+
+  it("goes where it was put, every booked time unchanged", () => {
+    const jobs = [
+      locked("a", "09:00", "10:00", 1),
+      locked("b", "11:00", "12:00", 2),
+      locked("c", "13:00", "14:00", 3),
+    ];
+    const stops = jobs.map((j) => stop(j.id, { lock: todayStopLock(j, TZ) }));
+    const index = todayMoveIndex(stops, "c", 0)!;
+    expect(index).toBe(0);
+    const move = moveJobChange(
+      ctx,
+      {
+        job: jobs[2]!,
+        tech: "tony",
+        date: "2026-10-20",
+        index,
+        targetDay: jobs,
+        fromDay: jobs,
+        seesAll: true,
+        userId: "tony",
+      },
+      estimateDriveMinutes,
+    );
+    expect(move.error).toBeUndefined();
+    const { updates } = changeWithUndo(move.updates, jobs);
+    // Only places change.
+    for (const u of updates) expect(Object.keys(u).sort()).toEqual(["id", "route_order"]);
+    const saved = jobs.map((j) => ({ ...j, ...updates.find((u) => u.id === j.id) }) as PlanJob);
+    expect(inRouteOrder(saved).map((j) => j.id)).toEqual(["c", "a", "b"]);
+    expect(saved.map((j) => j.scheduled_start)).toEqual(jobs.map((j) => j.scheduled_start));
   });
 });

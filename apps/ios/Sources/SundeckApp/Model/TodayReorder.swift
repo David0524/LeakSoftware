@@ -22,27 +22,22 @@ public enum TodayReorderText {
     public static func moved(_ time: String) -> String { "Moved to \(time)" }
 }
 
-/// Why a stop on Today keeps its place.
+/// Why a stop on Today keeps its place. A locked stop (Day, Time or Both) moves within its day and
+/// keeps its time (owner, 2026-12-17: "the time should stay the same and we optimize manually").
 public enum StopLock: Equatable, Sendable {
     /// Done today (folded into "N done").
     case done
     /// In progress.
     case started
-    /// Locked to its day and time (Both, or a time the customer was told before locks).
-    case locked
-    /// Keeps its clock time (a time lock). A day lock alone may change its place in the day.
-    case timeLocked
     /// On two techs' routes: moving it in one would move the other's (move it on the Schedule).
     case twoTechs
 
     /// Beside the lock, in the lock icons' words (no clock time; owner, 2026-10-21): "Started",
-    /// "Locked", "Time locked".
+    /// "Two techs".
     public var text: String {
         switch self {
         case .done: "Done"
         case .started: TodayReorderText.started
-        case .locked: LockReason.fixed.label
-        case .timeLocked: LockReason.time.label
         case .twoTechs: LockReason.twoTechs.label
         }
     }
@@ -52,13 +47,9 @@ public enum StopLock: Equatable, Sendable {
 /// `todayStopLock` (`timeZone` is kept for callers; the words carry no clock time).
 public func todayStopLock(_ job: ScheduleJob, routeTech: String, today: String, timeZone: String) -> StopLock? {
     if job.doneOn(today) { return .done }
-    switch job.lock {
-    case .started: return .started
-    case .fixed: return .locked
-    case .time: return .timeLocked
-    case .twoTechs: return .twoTechs
-    case nil: return job.assignedUserId == routeTech ? nil : .twoTechs
-    }
+    if job.lock == .started { return .started }
+    if !(job.secondTechId ?? "").isEmpty { return .twoTechs }
+    return job.assignedUserId == routeTech ? nil : .twoTechs
 }
 
 /// Techs reorder only their own day; owners and admins any tech's day they're viewing.

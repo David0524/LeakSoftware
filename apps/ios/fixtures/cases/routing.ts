@@ -632,6 +632,33 @@ export const routing: ModuleCases = {
           planJob("f", { scheduled_start: "not a time", route_order: 0 }),
         ],
       ],
+      // A time-locked job keeps the place it was put in (owner, 2026-12-17); a shared one and one
+      // with no saved place go by time.
+      [
+        [
+          planJob("a", { scheduled_start: "2026-10-20T15:00:00Z", route_order: 2 }),
+          planJob("b", { scheduled_start: "2026-10-20T16:00:00Z", route_order: 3 }),
+          planJob("c", {
+            scheduled_start: "2026-10-20T20:00:00Z",
+            route_order: 1,
+            lock_time: true,
+          }),
+          planJob("d", {
+            scheduled_start: "2026-10-20T14:00:00Z",
+            route_order: 4,
+            arrival_fixed: true,
+          }),
+          planJob("e", { scheduled_start: "2026-10-20T17:00:00Z", lock_time: true }),
+          planJob("f", {
+            scheduled_start: "2026-10-20T13:00:00Z",
+            route_order: 9,
+            lock_time: true,
+            second_tech_id: "p",
+          }),
+          planJob("g", { route_order: 5 }),
+          planJob("h", { route_order: 1, lock_day: true, lock_time: true }),
+        ],
+      ],
     ],
   ),
   jobMinutes: rule(

@@ -3996,6 +3996,115 @@
         "B",
         "e"
       ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-20T15:00:00Z",
+            "scheduled_end": null,
+            "route_order": 2,
+            "arrival_fixed": false,
+            "property": null
+          },
+          {
+            "id": "b",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-20T16:00:00Z",
+            "scheduled_end": null,
+            "route_order": 3,
+            "arrival_fixed": false,
+            "property": null
+          },
+          {
+            "id": "c",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-20T20:00:00Z",
+            "scheduled_end": null,
+            "route_order": 1,
+            "arrival_fixed": false,
+            "property": null,
+            "lock_time": true
+          },
+          {
+            "id": "d",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-20T14:00:00Z",
+            "scheduled_end": null,
+            "route_order": 4,
+            "arrival_fixed": true,
+            "property": null
+          },
+          {
+            "id": "e",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-20T17:00:00Z",
+            "scheduled_end": null,
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": null,
+            "lock_time": true
+          },
+          {
+            "id": "f",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": "p",
+            "scheduled_start": "2026-10-20T13:00:00Z",
+            "scheduled_end": null,
+            "route_order": 9,
+            "arrival_fixed": false,
+            "property": null,
+            "lock_time": true
+          },
+          {
+            "id": "g",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": null,
+            "scheduled_end": null,
+            "route_order": 5,
+            "arrival_fixed": false,
+            "property": null
+          },
+          {
+            "id": "h",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": null,
+            "scheduled_end": null,
+            "route_order": 1,
+            "arrival_fixed": false,
+            "property": null,
+            "lock_day": true,
+            "lock_time": true
+          }
+        ]
+      ],
+      "result": [
+        "f",
+        "c",
+        "h",
+        "a",
+        "b",
+        "d",
+        "e",
+        "g"
+      ]
     }
   ],
   "jobMinutes": [
