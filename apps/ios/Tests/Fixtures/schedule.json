@@ -559,6 +559,183 @@
         {
           "timeZone": "America/Phoenix",
           "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        "t1",
+        "2026-10-21",
+        [
+          {
+            "id": "v1",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T20:00:00Z",
+            "scheduled_end": "2026-10-21T21:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.45,
+              "longitude": -112.07
+            },
+            "arrival_from": "2026-10-21T20:00:00Z",
+            "arrival_to": "2026-10-21T22:00:00Z"
+          },
+          {
+            "id": "v2",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T16:00:00Z",
+            "scheduled_end": "2026-10-21T17:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.6152,
+              "longitude": -111.8315
+            },
+            "arrival_from": "2026-10-21T16:00:00Z",
+            "arrival_to": "2026-10-21T17:00:00Z"
+          },
+          {
+            "id": "j2",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T18:00:00Z",
+            "scheduled_end": "2026-10-21T19:30:00Z",
+            "route_order": 2,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.4252,
+              "longitude": -111.8315
+            }
+          }
+        ]
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "v2",
+            "route_order": 1,
+            "scheduled_start": "2026-10-21T16:00:00.000Z",
+            "scheduled_end": "2026-10-21T17:00:00.000Z"
+          },
+          {
+            "id": "v1",
+            "route_order": 2,
+            "scheduled_start": "2026-10-21T20:00:00.000Z",
+            "scheduled_end": "2026-10-21T21:00:00.000Z"
+          },
+          {
+            "id": "j2",
+            "route_order": 3,
+            "scheduled_start": "2026-10-21T21:34:00.000Z",
+            "scheduled_end": "2026-10-21T23:04:00.000Z"
+          }
+        ],
+        "message": "Optimized · 1 hr 54 min driving",
+        "unchanged": false
+      }
+    },
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        "t1",
+        "2026-10-21",
+        [
+          {
+            "id": "v2",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T16:00:00Z",
+            "scheduled_end": "2026-10-21T17:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.6152,
+              "longitude": -111.8315
+            },
+            "arrival_from": "2026-10-21T16:00:00Z",
+            "arrival_to": "2026-10-21T17:00:00Z"
+          },
+          {
+            "id": "j3",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T15:30:00Z",
+            "scheduled_end": "2026-10-21T18:00:00Z",
+            "route_order": 3,
+            "arrival_fixed": true,
+            "property": {
+              "latitude": 33.4152,
+              "longitude": -111.6315
+            }
+          }
+        ]
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "j3",
+            "route_order": 1
+          },
+          {
+            "id": "v2",
+            "route_order": 2,
+            "scheduled_start": "2026-10-21T18:41:00.000Z",
+            "scheduled_end": "2026-10-21T19:41:00.000Z"
+          }
+        ],
+        "message": "Optimized · 1 hr 45 min driving",
+        "detail": "1 stop stayed: time promised to the customer. 1 stop misses its arrival window.",
+        "unchanged": false
+      }
+    },
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
             "dayStart": "07:40",
             "dayEnd": "17:00",
             "windowMin": 0,
@@ -3701,6 +3878,397 @@
     }
   ],
   "moveJobChange": [
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        {
+          "tech": "t1",
+          "date": "2026-10-22",
+          "index": 0,
+          "targetDay": [],
+          "fromDay": [
+            {
+              "id": "v1",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T20:00:00Z",
+              "scheduled_end": "2026-10-21T21:00:00Z",
+              "route_order": null,
+              "arrival_fixed": false,
+              "property": {
+                "latitude": 33.45,
+                "longitude": -112.07
+              },
+              "arrival_from": "2026-10-21T20:00:00Z",
+              "arrival_to": "2026-10-21T22:00:00Z"
+            }
+          ],
+          "seesAll": true,
+          "userId": "t1",
+          "job": {
+            "id": "v1",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T20:00:00Z",
+            "scheduled_end": "2026-10-21T21:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.45,
+              "longitude": -112.07
+            },
+            "arrival_from": "2026-10-21T20:00:00Z",
+            "arrival_to": "2026-10-21T22:00:00Z"
+          }
+        }
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "v1",
+            "route_order": 1,
+            "scheduled_start": "2026-10-22T20:00:00.000Z",
+            "scheduled_end": "2026-10-22T21:00:00.000Z",
+            "assigned_user_id": "t1",
+            "status": "scheduled",
+            "arrival_from": "2026-10-22T20:00:00.000Z",
+            "arrival_to": "2026-10-22T22:00:00.000Z"
+          }
+        ],
+        "message": "Moved."
+      }
+    },
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        {
+          "tech": "t1",
+          "date": "2026-10-21",
+          "index": 4,
+          "targetDay": [
+            {
+              "id": "j1",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T16:00:00Z",
+              "scheduled_end": "2026-10-21T17:00:00Z",
+              "route_order": 1,
+              "arrival_fixed": false,
+              "property": {
+                "latitude": 33.6152,
+                "longitude": -111.8315
+              }
+            },
+            {
+              "id": "j2",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T18:00:00Z",
+              "scheduled_end": "2026-10-21T19:30:00Z",
+              "route_order": 2,
+              "arrival_fixed": false,
+              "property": {
+                "latitude": 33.4252,
+                "longitude": -111.8315
+              }
+            },
+            {
+              "id": "j3",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T20:00:00Z",
+              "scheduled_end": "2026-10-21T21:00:00Z",
+              "route_order": 3,
+              "arrival_fixed": true,
+              "property": {
+                "latitude": 33.4152,
+                "longitude": -111.6315
+              }
+            },
+            {
+              "id": "j4",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T22:00:00Z",
+              "scheduled_end": "2026-10-21T23:00:00Z",
+              "route_order": 4,
+              "arrival_fixed": false,
+              "property": null
+            }
+          ],
+          "fromDay": [],
+          "seesAll": true,
+          "userId": "t1",
+          "job": {
+            "id": "v2",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T16:00:00Z",
+            "scheduled_end": "2026-10-21T17:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.6152,
+              "longitude": -111.8315
+            },
+            "arrival_from": "2026-10-21T16:00:00Z",
+            "arrival_to": "2026-10-21T17:00:00Z"
+          }
+        }
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "v2",
+            "route_order": 5,
+            "scheduled_start": "2026-10-21T23:41:00.000Z",
+            "scheduled_end": "2026-10-22T00:41:00.000Z",
+            "assigned_user_id": "t1",
+            "status": "scheduled",
+            "arrival_from": "2026-10-21T16:00:00.000Z",
+            "arrival_to": "2026-10-21T17:00:00.000Z"
+          },
+          {
+            "id": "j1",
+            "route_order": 1,
+            "scheduled_start": "2026-10-21T16:00:00.000Z",
+            "scheduled_end": "2026-10-21T17:00:00.000Z"
+          },
+          {
+            "id": "j2",
+            "route_order": 2,
+            "scheduled_start": "2026-10-21T18:00:00.000Z",
+            "scheduled_end": "2026-10-21T19:30:00.000Z"
+          },
+          {
+            "id": "j3",
+            "route_order": 3
+          },
+          {
+            "id": "j4",
+            "route_order": 4,
+            "scheduled_start": "2026-10-21T22:00:00.000Z",
+            "scheduled_end": "2026-10-21T23:00:00.000Z"
+          }
+        ],
+        "message": "Moved. It misses its 9:00–10:00 AM window."
+      }
+    },
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        {
+          "tech": null,
+          "date": null,
+          "index": 0,
+          "targetDay": [],
+          "fromDay": [
+            {
+              "id": "v1",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T20:00:00Z",
+              "scheduled_end": "2026-10-21T21:00:00Z",
+              "route_order": null,
+              "arrival_fixed": false,
+              "property": {
+                "latitude": 33.45,
+                "longitude": -112.07
+              },
+              "arrival_from": "2026-10-21T20:00:00Z",
+              "arrival_to": "2026-10-21T22:00:00Z"
+            }
+          ],
+          "seesAll": true,
+          "userId": "t1",
+          "job": {
+            "id": "v1",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T20:00:00Z",
+            "scheduled_end": "2026-10-21T21:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.45,
+              "longitude": -112.07
+            },
+            "arrival_from": "2026-10-21T20:00:00Z",
+            "arrival_to": "2026-10-21T22:00:00Z"
+          }
+        }
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "v1",
+            "route_order": null,
+            "status": "unscheduled",
+            "scheduled_start": null,
+            "scheduled_end": null,
+            "arrival_fixed": false,
+            "arrival_from": null,
+            "arrival_to": null
+          }
+        ],
+        "message": "Taken off the schedule."
+      }
+    },
+    {
+      "args": [
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "depot": {
+            "lat": 33.4152,
+            "lng": -111.8315
+          },
+          "today": "2026-10-20",
+          "nowMin": 480
+        },
+        {
+          "tech": null,
+          "date": "2026-10-23",
+          "index": 0,
+          "targetDay": [],
+          "fromDay": [
+            {
+              "id": "v1",
+              "status": "scheduled",
+              "assigned_user_id": "t1",
+              "second_tech_id": null,
+              "scheduled_start": "2026-10-21T20:00:00Z",
+              "scheduled_end": "2026-10-21T21:00:00Z",
+              "route_order": null,
+              "arrival_fixed": false,
+              "property": {
+                "latitude": 33.45,
+                "longitude": -112.07
+              },
+              "arrival_from": "2026-10-21T20:00:00Z",
+              "arrival_to": "2026-10-21T22:00:00Z"
+            }
+          ],
+          "seesAll": true,
+          "userId": "t1",
+          "job": {
+            "id": "v1",
+            "status": "scheduled",
+            "assigned_user_id": "t1",
+            "second_tech_id": null,
+            "scheduled_start": "2026-10-21T20:00:00Z",
+            "scheduled_end": "2026-10-21T21:00:00Z",
+            "route_order": null,
+            "arrival_fixed": false,
+            "property": {
+              "latitude": 33.45,
+              "longitude": -112.07
+            },
+            "arrival_from": "2026-10-21T20:00:00Z",
+            "arrival_to": "2026-10-21T22:00:00Z"
+          }
+        }
+      ],
+      "result": {
+        "updates": [
+          {
+            "id": "v1",
+            "route_order": null,
+            "assigned_user_id": null,
+            "status": "scheduled",
+            "scheduled_start": "2026-10-23T20:00:00.000Z",
+            "scheduled_end": "2026-10-23T21:00:00.000Z",
+            "arrival_from": "2026-10-23T20:00:00.000Z",
+            "arrival_to": "2026-10-23T22:00:00.000Z"
+          }
+        ],
+        "message": "No tech yet, so it’s in Needs a Time, still booked for 1:00 PM."
+      }
+    },
     {
       "args": [
         {

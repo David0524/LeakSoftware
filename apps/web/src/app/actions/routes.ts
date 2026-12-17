@@ -237,7 +237,7 @@ async function loadJob(db: Db, office: Office, id: string): Promise<MovedJob | n
   const { data } = await db
     .from("job")
     .select(
-      "id, status, property_id, assigned_user_id, second_tech_id, scheduled_start, scheduled_end, route_order, arrival_fixed, lock_day, lock_time",
+      "id, status, property_id, assigned_user_id, second_tech_id, scheduled_start, scheduled_end, route_order, arrival_fixed, lock_day, lock_time, arrival_from, arrival_to",
     )
     .eq("id", id)
     .eq("company_id", office.company.id)

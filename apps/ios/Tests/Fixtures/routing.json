@@ -861,6 +861,66 @@
               "lat": 33.4252,
               "lng": -111.8315
             },
+            "durationMin": 60,
+            "earliestMin": 600,
+            "latestMin": 720
+          },
+          {
+            "id": "b",
+            "location": {
+              "lat": 33.6152,
+              "lng": -111.8315
+            },
+            "durationMin": 120,
+            "earliestMin": 540,
+            "latestMin": 600
+          }
+        ],
+        {
+          "lat": 33.4152,
+          "lng": -111.8315
+        },
+        {
+          "startMin": 480,
+          "endMin": 1020
+        }
+      ],
+      "result": {
+        "stops": [
+          {
+            "id": "a",
+            "driveMin": 5,
+            "arriveMin": 485,
+            "startMin": 600,
+            "endMin": 660,
+            "lateMin": 0,
+            "unlocated": false
+          },
+          {
+            "id": "b",
+            "driveMin": 33,
+            "arriveMin": 693,
+            "startMin": 693,
+            "endMin": 813,
+            "lateMin": 93,
+            "unlocated": false
+          }
+        ],
+        "driveMin": 72,
+        "backMin": 847,
+        "overtimeMin": 0,
+        "lateMin": 93
+      }
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "location": {
+              "lat": 33.4252,
+              "lng": -111.8315
+            },
             "durationMin": 60
           },
           {
@@ -4592,6 +4652,412 @@
         "movable": true,
         "own": true
       }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "status": "scheduled",
+          "assigned_user_id": "t1",
+          "second_tech_id": null,
+          "scheduled_start": "2026-10-20T17:30:00Z",
+          "scheduled_end": null,
+          "route_order": null,
+          "arrival_fixed": false,
+          "property": {
+            "latitude": 33.4252,
+            "longitude": -111.8315
+          },
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "techId": "t1",
+          "nowMin": 540
+        }
+      ],
+      "result": {
+        "id": "a",
+        "location": {
+          "lat": 33.4252,
+          "lng": -111.8315
+        },
+        "durationMin": 150,
+        "fixedStartMin": null,
+        "earliestMin": 600,
+        "movable": true,
+        "own": true,
+        "latestMin": 720
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "status": "scheduled",
+          "assigned_user_id": "t1",
+          "second_tech_id": null,
+          "scheduled_start": "2026-10-20T17:30:00Z",
+          "scheduled_end": null,
+          "route_order": null,
+          "arrival_fixed": false,
+          "property": {
+            "latitude": 33.4252,
+            "longitude": -111.8315
+          },
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "techId": "t1",
+          "nowMin": 660
+        }
+      ],
+      "result": {
+        "id": "a",
+        "location": {
+          "lat": 33.4252,
+          "lng": -111.8315
+        },
+        "durationMin": 150,
+        "fixedStartMin": null,
+        "earliestMin": 660,
+        "movable": true,
+        "own": true,
+        "latestMin": 720
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "status": "scheduled",
+          "assigned_user_id": "t1",
+          "second_tech_id": null,
+          "scheduled_start": "2026-10-20T17:30:00Z",
+          "scheduled_end": null,
+          "route_order": null,
+          "arrival_fixed": false,
+          "property": {
+            "latitude": 33.4252,
+            "longitude": -111.8315
+          },
+          "lock_time": true,
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        {
+          "timeZone": "America/Phoenix",
+          "settings": {
+            "dayStart": "08:00",
+            "dayEnd": "17:00",
+            "windowMin": 0,
+            "jobMinutes": 150,
+            "workDays": [
+              1,
+              2,
+              3,
+              4,
+              5
+            ]
+          },
+          "techId": "t1",
+          "nowMin": 540
+        }
+      ],
+      "result": {
+        "id": "a",
+        "location": {
+          "lat": 33.4252,
+          "lng": -111.8315
+        },
+        "durationMin": 150,
+        "fixedStartMin": 630,
+        "earliestMin": null,
+        "movable": false,
+        "own": true
+      }
+    }
+  ],
+  "hasWindow": [
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {}
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": null
+        }
+      ],
+      "result": false
+    }
+  ],
+  "windowMinutes": [
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": {
+        "fromMin": 600,
+        "toMin": 720
+      }
+    },
+    {
+      "args": [
+        {},
+        "America/Phoenix"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-21T05:00:00Z",
+          "arrival_to": "2026-10-21T09:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": {
+        "fromMin": 1320,
+        "toMin": 1439
+      }
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T19:00:00Z",
+          "arrival_to": "2026-10-20T17:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": null
+    }
+  ],
+  "windowColumns": [
+    {
+      "args": [
+        "2026-10-20",
+        "09:30",
+        120,
+        "America/Phoenix"
+      ],
+      "result": {
+        "arrival_from": "2026-10-20T16:30:00.000Z",
+        "arrival_to": "2026-10-20T18:30:00.000Z"
+      }
+    },
+    {
+      "args": [
+        "2026-11-01",
+        "00:30",
+        180,
+        "America/New_York"
+      ],
+      "result": {
+        "arrival_from": "2026-11-01T04:30:00.000Z",
+        "arrival_to": "2026-11-01T07:30:00.000Z"
+      }
+    }
+  ],
+  "windowOnDate": [
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "2026-10-23",
+        "America/Phoenix"
+      ],
+      "result": {
+        "arrival_from": "2026-10-23T17:00:00.000Z",
+        "arrival_to": "2026-10-23T19:00:00.000Z"
+      }
+    },
+    {
+      "args": [
+        {},
+        "2026-10-23",
+        "America/Phoenix"
+      ],
+      "result": {
+        "arrival_from": null,
+        "arrival_to": null
+      }
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-30T13:00:00Z",
+          "arrival_to": "2026-10-30T15:00:00Z"
+        },
+        "2026-11-02",
+        "America/New_York"
+      ],
+      "result": {
+        "arrival_from": "2026-11-02T14:00:00.000Z",
+        "arrival_to": "2026-11-02T16:00:00.000Z"
+      }
+    }
+  ],
+  "windowLength": [
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        }
+      ],
+      "result": 120
+    },
+    {
+      "args": [
+        {}
+      ],
+      "result": null
+    }
+  ],
+  "windowLabel": [
+    {
+      "args": [
+        540,
+        660
+      ],
+      "result": "9:00–11:00 AM"
+    },
+    {
+      "args": [
+        690,
+        810
+      ],
+      "result": "11:30 AM–1:30 PM"
+    },
+    {
+      "args": [
+        780,
+        1020
+      ],
+      "result": "1:00–5:00 PM"
+    },
+    {
+      "args": [
+        0,
+        60
+      ],
+      "result": "12:00–1:00 AM"
+    },
+    {
+      "args": [
+        690,
+        720
+      ],
+      "result": "11:30 AM–12:00 PM"
+    }
+  ],
+  "stopTimeLabel": [
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "10:00 AM–12:00 PM"
+    },
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T20:15:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "1:15 PM"
+    },
+    {
+      "args": [
+        {},
+        "America/Phoenix"
+      ],
+      "result": null
+    }
+  ],
+  "windowSummary": [
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "Arrive 10:00 AM–12:00 PM · planned 10:40 AM"
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "Arrive 10:00 AM–12:00 PM"
+    },
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T20:15:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": null
     }
   ],
   "zonedMinutesToIso": [

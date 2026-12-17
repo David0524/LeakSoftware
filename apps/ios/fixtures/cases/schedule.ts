@@ -209,6 +209,22 @@ const waiting = planJob("w1", {
   property: at(NORTH),
 });
 
+/** Arrival windows (owner, 2026-12-17): 1:00–3:00 PM, and 9:00–10:00 AM, on Wednesday. */
+const windowed = planJob("v1", {
+  property: at(WEST),
+  scheduled_start: "2026-10-21T20:00:00Z",
+  scheduled_end: "2026-10-21T21:00:00Z",
+  arrival_from: "2026-10-21T20:00:00Z",
+  arrival_to: "2026-10-21T22:00:00Z",
+});
+const early = planJob("v2", {
+  property: at(FAR),
+  scheduled_start: "2026-10-21T16:00:00Z",
+  scheduled_end: "2026-10-21T17:00:00Z",
+  arrival_from: "2026-10-21T16:00:00Z",
+  arrival_to: "2026-10-21T17:00:00Z",
+});
+
 const route = (techId: string, date: string, jobs: PlanJob[], label = true): SuggestRoute => ({
   techId,
   techName: techId === "t1" ? "Tony" : "Sam",
@@ -308,6 +324,21 @@ export const schedule: ModuleCases = {
       opts?: { partners?: PartnerDay[]; names?: Record<string, string> },
     ) => planDay(c, techId, date, jobs, driveOf(known), opts),
     [
+      // Arrival windows: each stop inside its own; one that can't be says so.
+      [CTX, "t1", "2026-10-21", [windowed, early, DAY_JOBS[1]!]],
+      [
+        CTX,
+        "t1",
+        "2026-10-21",
+        [
+          early,
+          {
+            ...DAY_JOBS[2]!,
+            scheduled_start: "2026-10-21T15:30:00Z",
+            scheduled_end: "2026-10-21T18:00:00Z",
+          },
+        ],
+      ],
       // Shared jobs (owner, 2026-10-24): Jake free, so the 25-minute-better order; Jake busy
       // where Saguaro would land, so Saguaro stays; Jake's day unknown, so nothing moves.
       [
@@ -543,6 +574,12 @@ export const schedule: ModuleCases = {
   moveJobChange: rule(
     (c: PlanContext, input: MoveInput, known?: Known) => moveJobChange(c, input, driveOf(known)),
     [
+      // Arrival windows: the window keeps its clock times on the new day and the stop starts in
+      // it; past its end the move says so; off the schedule it's cleared; Needs a Time keeps it.
+      [CTX, move({ job: windowed, date: "2026-10-22", fromDay: [windowed] })],
+      [CTX, move({ job: early, index: 4, targetDay: DAY_JOBS })],
+      [CTX, move({ job: windowed, tech: null, date: null, fromDay: [windowed] })],
+      [CTX, move({ job: windowed, tech: null, date: "2026-10-23", fromDay: [windowed] })],
       // Refusals.
       [CTX, move({ job: planJob("x", { status: "canceled" }) })],
       [CTX, move({ job: planJob("x", { status: "in_progress" }), date: null })],

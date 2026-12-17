@@ -6,6 +6,7 @@ import { formatAddress, zonedTimeToIso } from "./forms";
 import type { Job, Property } from "./models";
 import {
   clockToMinutes,
+  minutesLabel,
   minutesToClock,
   type LatLng,
   type RouteStop,
@@ -162,7 +163,8 @@ export type PlanJob = Pick<
   | "arrival_fixed"
   | "lock_day"
   | "lock_time"
-> & { property: Located | null };
+> &
+  Partial<Pick<Job, "arrival_from" | "arrival_to">> & { property: Located | null };
 
 export type LockReason = "fixed" | "time" | "started" | "two_techs";
 
@@ -253,6 +255,110 @@ export function lockReason(job: PlanJob): LockReason | null {
   return null;
 }
 
+// ---------------------------------------------------------------------------
+// Arrival windows (owner, 2026-12-17; docs/plans/arrival-windows.md)
+// ---------------------------------------------------------------------------
+
+/** How long a window may be, in minutes: Window's Length choices. */
+export const WINDOW_LENGTHS = [60, 120, 180, 240] as const;
+
+/** "1 hr", "2 hr": a Length segment. */
+export function windowLengthLabel(min: number): string {
+  return `${min / 60} hr`;
+}
+
+/** Whether a job has an arrival window: the customer was told "between … and …". */
+export function hasWindow(job: Partial<Pick<Job, "arrival_from" | "arrival_to">>): boolean {
+  return !!job.arrival_from && !!job.arrival_to;
+}
+
+/**
+ * A job's window as minutes after midnight on its own day, or null without one. A window that
+ * runs past midnight ends at 23:59.
+ */
+export function windowMinutes(
+  job: Partial<Pick<Job, "arrival_from" | "arrival_to">>,
+  timeZone: string,
+): { fromMin: number; toMin: number } | null {
+  if (!job.arrival_from || !job.arrival_to) return null;
+  const from = Date.parse(job.arrival_from);
+  const to = Date.parse(job.arrival_to);
+  if (!(to > from)) return null;
+  const fromMin = localMinutes(job.arrival_from, timeZone);
+  return { fromMin, toMin: Math.min(fromMin + Math.round((to - from) / 60_000), 24 * 60 - 1) };
+}
+
+/** The columns a window starting at `time` ("09:00") on `date` for `lengthMin` sets. */
+export function windowColumns(
+  date: string,
+  time: string,
+  lengthMin: number,
+  timeZone: string,
+): { arrival_from: string; arrival_to: string } {
+  const from = zonedTimeToIso(date, time, timeZone);
+  return {
+    arrival_from: from,
+    arrival_to: new Date(Date.parse(from) + lengthMin * 60_000).toISOString(),
+  };
+}
+
+/** The same window's clock times on another day, or nulls without one. */
+export function windowOnDate(
+  job: Partial<Pick<Job, "arrival_from" | "arrival_to">>,
+  date: string,
+  timeZone: string,
+): { arrival_from: string | null; arrival_to: string | null } {
+  const w = windowMinutes(job, timeZone);
+  if (!w) return { arrival_from: null, arrival_to: null };
+  return {
+    arrival_from: zonedMinutesToIso(date, w.fromMin, timeZone),
+    arrival_to: zonedMinutesToIso(date, w.toMin, timeZone),
+  };
+}
+
+/** A window's length in minutes (for the Length control), or null without one. */
+export function windowLength(job: Partial<Pick<Job, "arrival_from" | "arrival_to">>): number | null {
+  if (!job.arrival_from || !job.arrival_to) return null;
+  const m = Math.round((Date.parse(job.arrival_to) - Date.parse(job.arrival_from)) / 60_000);
+  return m > 0 ? m : null;
+}
+
+/** "9:00–11:00 AM", "11:30 AM–1:30 PM": a window, the AM or PM once when both ends share it. */
+export function windowLabel(fromMin: number, toMin: number): string {
+  const a = minutesLabel(fromMin);
+  const b = minutesLabel(toMin);
+  return a.slice(-2) === b.slice(-2) ? `${a.slice(0, -3)}–${b}` : `${a}–${b}`;
+}
+
+/**
+ * The time a schedule tile, Today card or job row shows: the window when the job has one
+ * (window first: owner, 2026-12-17), else its planned time ("9:00 AM"), or null without a time.
+ */
+export function stopTimeLabel(
+  job: Partial<Pick<Job, "scheduled_start" | "arrival_from" | "arrival_to">>,
+  timeZone: string,
+): string | null {
+  const w = windowMinutes(job, timeZone);
+  if (w) return windowLabel(w.fromMin, w.toMin);
+  return job.scheduled_start ? minutesLabel(localMinutes(job.scheduled_start, timeZone)) : null;
+}
+
+/**
+ * The job page's line for a job with a window: "Arrive 9:00–11:00 AM · planned 9:40 AM", or
+ * null without one (the page shows its time as before).
+ */
+export function windowSummary(
+  job: Partial<Pick<Job, "scheduled_start" | "arrival_from" | "arrival_to">>,
+  timeZone: string,
+): string | null {
+  const w = windowMinutes(job, timeZone);
+  if (!w) return null;
+  const planned = job.scheduled_start
+    ? ` · planned ${minutesLabel(localMinutes(job.scheduled_start, timeZone))}`
+    : "";
+  return `Arrive ${windowLabel(w.fromMin, w.toMin)}${planned}`;
+}
+
 /**
  * Whether a job's place in its day is the one someone gave it, not its time: a time-locked job
  * (Time or Both) moved by hand keeps its time and goes where it was put (owner, 2026-12-17:
@@ -321,16 +427,21 @@ export function stopFor(
   ctx: { timeZone: string; settings: RoutingSettings; techId: string; nowMin?: number | null },
 ): PlannedStop {
   const movable = lockReason(job) === null;
-  return {
+  // An arrival window (owner, 2026-12-17): the stop may start anywhere inside it.
+  const w = movable ? windowMinutes(job, ctx.timeZone) : null;
+  const now = movable ? (ctx.nowMin ?? null) : null;
+  const stop: PlannedStop = {
     id: job.id,
     location: propertyLocation(job.property),
     durationMin: jobMinutes(job, ctx.settings),
     fixedStartMin:
       !movable && job.scheduled_start ? localMinutes(job.scheduled_start, ctx.timeZone) : null,
-    earliestMin: movable ? (ctx.nowMin ?? null) : null,
+    earliestMin: w ? Math.max(w.fromMin, now ?? 0) : now,
     movable,
     own: job.assigned_user_id === ctx.techId,
   };
+  if (w) stop.latestMin = w.toMin;
+  return stop;
 }
 
 export interface JobUpdate {

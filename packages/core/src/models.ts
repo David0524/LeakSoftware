@@ -411,6 +411,12 @@ export interface Job extends Base {
   /** Locks (owner, 2026-10-20): stays on its day / keeps its clock time. Both = arrival_fixed. */
   lock_day?: boolean;
   lock_time?: boolean;
+  /**
+   * The arrival window the customer was told (owner, 2026-12-17): both or neither. The planned
+   * arrival (scheduled_start) moves inside it.
+   */
+  arrival_from?: string | null;
+  arrival_to?: string | null;
   /** A maintenance visit's plan, and the plan's date for it. */
   service_plan_id?: string | null;
   plan_date?: string | null;

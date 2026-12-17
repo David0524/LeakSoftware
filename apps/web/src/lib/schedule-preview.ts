@@ -2,6 +2,7 @@ import {
   canUnschedule,
   durationLabel,
   estimateDriveMinutes,
+  hasWindow,
   jobLock,
   jobMinutes,
   localDate,
@@ -154,6 +155,8 @@ export function previewWeek(input: {
           !j.service_plan_id &&
           lock !== "day" &&
           lock !== "both" &&
+          // A job with an arrival window stays on its day (owner, 2026-12-17).
+          !hasWindow(j) &&
           !!propertyLocation(j.property);
         if (movesDay) {
           durations.set(j.id, jobMinutes(j, settings));
@@ -188,6 +191,8 @@ export function previewWeek(input: {
     const date = j.scheduled_start ? localDate(new Date(j.scheduled_start), ctx.timeZone) : null;
     if (date && !dates.includes(date)) continue;
     if (!canUnschedule(j.status) || j.second_tech_id || !propertyLocation(j.property)) continue;
+    // A job with an arrival window was booked for its day: left for the office to place.
+    if (hasWindow(j)) continue;
     const lock = jobLock(j);
     durations.set(j.id, jobMinutes(j, settings));
     jobs.push({

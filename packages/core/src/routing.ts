@@ -56,8 +56,13 @@ export interface RouteStop {
   durationMin: number;
   /** The customer was told this time: the stop can't move (minutes after midnight). */
   fixedStartMin?: number | null;
-  /** Can't start before this (for example, now on today's route). */
+  /** Can't start before this (for example, now on today's route, or an arrival window's start). */
   earliestMin?: number | null;
+  /**
+   * The end of the arrival window the customer was told (owner, 2026-12-17): starting after it
+   * is late. A stop with a fixed time is late after that time instead.
+   */
+  latestMin?: number | null;
 }
 
 export interface WorkDay {
@@ -110,7 +115,12 @@ export function timeRoute(
     const arrive = clock + d;
     const notBefore = Math.max(s.fixedStartMin ?? 0, s.earliestMin ?? 0);
     const start = Math.max(arrive, notBefore);
-    const late = s.fixedStartMin != null ? Math.max(0, arrive - s.fixedStartMin) : 0;
+    const late =
+      s.fixedStartMin != null
+        ? Math.max(0, arrive - s.fixedStartMin)
+        : s.latestMin != null
+          ? Math.max(0, start - s.latestMin)
+          : 0;
     lateTotal += late;
     clock = start + s.durationMin;
     if (s.location) at = s.location;
@@ -211,7 +221,11 @@ export function optimizeRoute(
       for (const i of left) {
         const s = stops[i]!;
         const score =
-          s.fixedStartMin != null ? s.fixedStartMin - day.startMin : drive(at, s.location);
+          s.fixedStartMin != null
+            ? s.fixedStartMin - day.startMin
+            : s.latestMin != null
+              ? s.latestMin - day.startMin
+              : drive(at, s.location);
         if (score < pickScore) {
           pick = i;
           pickScore = score;

@@ -16,6 +16,7 @@ import {
   daySummary,
   durationLabel,
   estimateDriveMinutes,
+  hasWindow,
   haversineMeters,
   inRouteOrder,
   jobLock,
@@ -32,6 +33,13 @@ import {
   routeCost,
   routeLink,
   routeUpdates,
+  stopTimeLabel,
+  windowColumns,
+  windowLabel,
+  windowLength,
+  windowMinutes,
+  windowOnDate,
+  windowSummary,
   routingSettings,
   stopFor,
   suggestSlots,
@@ -73,6 +81,8 @@ export const NORTH: LatLng = { lat: 33.7, lng: -112.0 };
 export const SOUTH: LatLng = { lat: 33.3, lng: -111.9 };
 export const POINTS = [NEAR, FAR, EAST, WEST, NORTH, SOUTH, { lat: 33.5, lng: -111.75 }];
 
+/** 10:00 AM to noon in Phoenix (UTC-7) on Tuesday 2026-10-20: an arrival window. */
+const WINDOW = { arrival_from: "2026-10-20T17:00:00Z", arrival_to: "2026-10-20T19:00:00Z" };
 const DAY: WorkDay = { startMin: 480, endMin: 1020 };
 const SHORT_DAY: WorkDay = { startMin: 480, endMin: 600 };
 
@@ -268,6 +278,15 @@ export const routing: ModuleCases = {
       ],
       // Overtime.
       [[stop("a", FAR, 120), stop("b", NORTH, 120)], SHOP, SHORT_DAY],
+      // Arrival windows (owner, 2026-12-17): waits for the start, late only past the end.
+      [
+        [
+          stop("a", NEAR, 60, { earliestMin: 600, latestMin: 720 }),
+          stop("b", FAR, 120, { earliestMin: 540, latestMin: 600 }),
+        ],
+        SHOP,
+        DAY,
+      ],
       // Known drive times win over the estimate.
       [
         [stop("a", NEAR), stop("b", FAR)],
@@ -747,6 +766,89 @@ export const routing: ModuleCases = {
         }),
         { timeZone: "America/Phoenix", settings: settings(), techId: "t1", nowMin: 540 },
       ],
+      // An arrival window: anywhere inside it, not before now; a time lock wins over it.
+      [
+        planJob("a", { property: at(NEAR), scheduled_start: "2026-10-20T17:30:00Z", ...WINDOW }),
+        { timeZone: "America/Phoenix", settings: settings(), techId: "t1", nowMin: 540 },
+      ],
+      [
+        planJob("a", { property: at(NEAR), scheduled_start: "2026-10-20T17:30:00Z", ...WINDOW }),
+        { timeZone: "America/Phoenix", settings: settings(), techId: "t1", nowMin: 660 },
+      ],
+      [
+        planJob("a", {
+          property: at(NEAR),
+          lock_time: true,
+          scheduled_start: "2026-10-20T17:30:00Z",
+          ...WINDOW,
+        }),
+        { timeZone: "America/Phoenix", settings: settings(), techId: "t1", nowMin: 540 },
+      ],
+    ],
+  ),
+  hasWindow: rule(
+    (j: Partial<PlanJob>) => hasWindow(j),
+    [[WINDOW], [{}], [{ arrival_from: "2026-10-20T17:00:00Z", arrival_to: null }]],
+  ),
+  windowMinutes: rule(
+    (j: Partial<PlanJob>, tz: string) => windowMinutes(j, tz),
+    [
+      [WINDOW, "America/Phoenix"],
+      [{}, "America/Phoenix"],
+      [
+        { arrival_from: "2026-10-21T05:00:00Z", arrival_to: "2026-10-21T09:00:00Z" },
+        "America/Phoenix",
+      ],
+      [
+        { arrival_from: "2026-10-20T19:00:00Z", arrival_to: "2026-10-20T17:00:00Z" },
+        "America/Phoenix",
+      ],
+    ],
+  ),
+  windowColumns: rule(
+    (date: string, time: string, len: number, tz: string) => windowColumns(date, time, len, tz),
+    [
+      ["2026-10-20", "09:30", 120, "America/Phoenix"],
+      ["2026-11-01", "00:30", 180, "America/New_York"],
+    ],
+  ),
+  windowOnDate: rule(
+    (j: Partial<PlanJob>, date: string, tz: string) => windowOnDate(j, date, tz),
+    [
+      [WINDOW, "2026-10-23", "America/Phoenix"],
+      [{}, "2026-10-23", "America/Phoenix"],
+      [
+        { arrival_from: "2026-10-30T13:00:00Z", arrival_to: "2026-10-30T15:00:00Z" },
+        "2026-11-02",
+        "America/New_York",
+      ],
+    ],
+  ),
+  windowLength: rule((j: Partial<PlanJob>) => windowLength(j), [[WINDOW], [{}]]),
+  windowLabel: rule(
+    (a: number, b: number) => windowLabel(a, b),
+    [
+      [540, 660],
+      [690, 810],
+      [780, 1020],
+      [0, 60],
+      [690, 720],
+    ],
+  ),
+  stopTimeLabel: rule(
+    (j: Partial<PlanJob>, tz: string) => stopTimeLabel(j, tz),
+    [
+      [{ scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW }, "America/Phoenix"],
+      [{ scheduled_start: "2026-10-20T20:15:00Z" }, "America/Phoenix"],
+      [{}, "America/Phoenix"],
+    ],
+  ),
+  windowSummary: rule(
+    (j: Partial<PlanJob>, tz: string) => windowSummary(j, tz),
+    [
+      [{ scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW }, "America/Phoenix"],
+      [WINDOW, "America/Phoenix"],
+      [{ scheduled_start: "2026-10-20T20:15:00Z" }, "America/Phoenix"],
     ],
   ),
   zonedMinutesToIso: rule(

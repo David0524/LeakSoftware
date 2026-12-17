@@ -9,7 +9,11 @@ import { dateFormat } from "./intl";
 import {
   canMoveJob,
   canUnschedule,
+  hasWindow,
   statusAfterMove,
+  windowLabel,
+  windowMinutes,
+  windowOnDate,
   jobLock,
   jobMinutes,
   localMinutes,
@@ -70,6 +74,9 @@ export interface JobChange {
   arrival_fixed?: boolean;
   lock_day?: boolean;
   lock_time?: boolean;
+  /** The arrival window, moved with the job to its new day (or cleared off the schedule). */
+  arrival_from?: string | null;
+  arrival_to?: string | null;
 }
 
 export interface ScheduleChange {
@@ -449,7 +456,14 @@ export function planDay(
   const unchanged = order.every((i, at) => i === at);
   const saved = before.driveMin - route.driveMin;
   const start = startOf(ctx, techId);
+  // Stops the route can't get to inside their arrival windows (owner, 2026-12-17).
+  const missed = planned.filter(
+    (s, at) => s.latestMin != null && route.stops[at]!.startMin > s.latestMin,
+  ).length;
   const notes = [
+    missed
+      ? `${missed === 1 ? "1 stop misses its" : `${missed} stops miss their`} arrival window`
+      : null,
     stops.some((s) => !s.location) ? "driving to pools not on the map isn’t counted" : null,
     !start.at || !start.end.at ? "the shop has no location (Settings › Scheduling)" : null,
   ];
@@ -618,6 +632,8 @@ export function moveJobChange(ctx: PlanContext, input: MoveInput, drive: DriveFn
           scheduled_start: null,
           scheduled_end: null,
           arrival_fixed: false,
+          // The window was for that day.
+          ...(hasWindow(job) ? { arrival_from: null, arrival_to: null } : {}),
         },
         ...leaving(false),
       ],
@@ -648,6 +664,7 @@ export function moveJobChange(ctx: PlanContext, input: MoveInput, drive: DriveFn
           status,
           scheduled_start: start,
           scheduled_end: new Date(Date.parse(start) + duration * 60_000).toISOString(),
+          ...(hasWindow(job) ? windowOnDate(job, date, ctx.timeZone) : {}),
         },
         ...leaving(false),
       ],
@@ -672,6 +689,13 @@ export function moveJobChange(ctx: PlanContext, input: MoveInput, drive: DriveFn
     movable: fixedMin == null,
     own: true,
   };
+  // Its arrival window keeps its clock times on the new day, and the stop starts inside it
+  // (owner, 2026-12-17).
+  const window = fixedMin == null ? windowMinutes(job, ctx.timeZone) : null;
+  if (window) {
+    moved.earliestMin = Math.max(window.fromMin, moved.earliestMin ?? 0);
+    moved.latestMin = window.toMin;
+  }
   const index = Math.max(
     0,
     Math.min(Number.isInteger(input.index) ? input.index : others.length, others.length),
@@ -689,6 +713,12 @@ export function moveJobChange(ctx: PlanContext, input: MoveInput, drive: DriveFn
       Date.parse(mine.scheduled_start) + duration * 60_000,
     ).toISOString();
   }
+  if (hasWindow(job)) Object.assign(mine, windowOnDate(job, date, ctx.timeZone));
+  // Where the route can't reach a window in time, say so (the owner's one warning on times).
+  const missed =
+    window && route.stops[index]!.startMin > window.toMin
+      ? ` It misses its ${windowLabel(window.fromMin, window.toMin)} window.`
+      : "";
   const stayed = from?.tech === tech && from?.date === date;
   // A shared job moves its second tech too: say so, and ask first when it runs into their day.
   const shared = sharedMove(
@@ -707,7 +737,7 @@ export function moveJobChange(ctx: PlanContext, input: MoveInput, drive: DriveFn
   // times are pretty irrelevant in this business").
   const change: ScheduleChange = {
     updates: [mine, ...updates.filter((u) => u !== mine), ...leaving(stayed)],
-    message: shared?.message ?? "Moved.",
+    message: (shared?.message ?? "Moved.") + missed,
   };
   if (shared?.confirm) change.confirm = shared.confirm;
   return change;
@@ -792,10 +822,15 @@ const CHANGE_FIELDS = [
   "arrival_fixed",
   "lock_day",
   "lock_time",
+  "arrival_from",
+  "arrival_to",
 ] as const;
 
 const sameValue = (key: string, a: unknown, b: unknown) =>
-  (key === "scheduled_start" || key === "scheduled_end") &&
+  (key === "scheduled_start" ||
+    key === "scheduled_end" ||
+    key === "arrival_from" ||
+    key === "arrival_to") &&
   typeof a === "string" &&
   typeof b === "string"
     ? Date.parse(a) === Date.parse(b)

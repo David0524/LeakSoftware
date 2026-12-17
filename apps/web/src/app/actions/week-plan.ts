@@ -5,6 +5,7 @@ import {
   canUnschedule,
   durationLabel,
   isDateString,
+  hasWindow,
   jobLock,
   jobMinutes,
   localDate,
@@ -146,6 +147,8 @@ export async function planWeek(input: {
           !j.service_plan_id &&
           lock !== "day" &&
           lock !== "both" &&
+          // A job with an arrival window stays on its day (owner, 2026-12-17).
+          !hasWindow(j) &&
           !!propertyLocation(j.property);
         if (movesDay) {
           remember(j);
@@ -188,6 +191,8 @@ export async function planWeek(input: {
     const date = j.scheduled_start ? localDate(new Date(j.scheduled_start), ctx.timeZone) : null;
     if (date && !dates.includes(date)) continue;
     if (!canUnschedule(j.status) || j.second_tech_id || !propertyLocation(j.property)) continue;
+    // A job with an arrival window was booked for its day: left for the office to place.
+    if (hasWindow(j)) continue;
     const allowed = j.assigned_user_id ? [j.assigned_user_id] : techs;
     const lock = jobLock(j);
     remember(j);
