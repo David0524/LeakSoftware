@@ -226,7 +226,7 @@ final class DemoVideoTests: XCTestCase {
             swipeUp(app.scrollViews.firstMatch, by: 0.3)
             sleep(2)
             mark("send-quote")
-            tap("Send Quote", timeout: 5)
+            tapReached("Send Quote")
             waitForIdle("Sending…", timeout: 60)
             sleep(3)
             mark("quote-sent")
@@ -244,20 +244,26 @@ final class DemoVideoTests: XCTestCase {
             swipeUp(app.scrollViews.firstMatch, by: 0.4)
             sleep(2)
             mark("send-invoice")
-            tap("Send Without Email", timeout: 5)
+            tapReached("Send Without Email")
             sleep(4)
             mark("payment")
             swipeUp(app.scrollViews.firstMatch, by: 0.4)
             sleep(1)
             let paidBy = app.segmentedControls["Paid by"]
-            if paidBy.waitForExistence(timeout: 3) { press(paidBy.buttons["Check"]) }
+            if paidBy.waitForExistence(timeout: 3) {
+                for _ in 0..<6 where !paidBy.isHittable {
+                    swipeUp(app.scrollViews.firstMatch, by: 0.3)
+                    usleep(600_000)
+                }
+                press(paidBy.buttons["Check"])
+            }
             sleep(1)
             if app.textFields["Check number"].exists {
                 type("Check number", "4417")
                 keyboardDone()
             }
             sleep(1)
-            tap("Record Payment", timeout: 5)
+            tapReached("Record Payment")
             waitForIdle("Recording…", timeout: 60)
             sleep(3)
             mark("paid")
@@ -453,6 +459,28 @@ final class DemoVideoTests: XCTestCase {
         let done = app.toolbars.buttons["Done"]
         if done.exists { press(done) } else if app.keyboards.buttons["Done"].exists { press(app.keyboards.buttons["Done"]) }
         usleep(500_000)
+    }
+
+    /// Scrolls until a button of this name can take a tap, then taps it. The job screen's own
+    /// Send Quote sits under the sheet and never can (run 10 tapped below the sheet's, which was
+    /// off screen, and Record Payment was never reached).
+    @discardableResult
+    private func tapReached(_ title: String, timeout: TimeInterval = 5) -> Bool {
+        let query = app.buttons.matching(identifier: title)
+        guard query.firstMatch.waitForExistence(timeout: timeout) else {
+            missed(title)
+            return false
+        }
+        for _ in 0..<8 {
+            if let button = query.allElementsBoundByIndex.first(where: { $0.exists && $0.isHittable }) {
+                press(button)
+                return true
+            }
+            swipeUp(app.scrollViews.firstMatch, by: 0.35)
+            usleep(700_000)
+        }
+        missed("reach \(title)")
+        return false
     }
 
     /// The sheet's own save button: the bottom bar's, which has the sheet's title.
