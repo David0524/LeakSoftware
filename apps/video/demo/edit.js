@@ -13,27 +13,15 @@
 // say: a line of demo/narration.json, spoken `lead` seconds in; the shot holds until it ends,
 //   unless `free` (the line runs on over the next shots).
 
-// Where each step of the iPhone walk-through is in its recording (the test prints DEMO-STEP
-// lines; the workflow saves them with the recording's start time).
-const BASE = "/apps/video/build/demo/iphone";
-const text = async (f) => fetch(`${BASE}/${f}`).then((r) => (r.ok ? r.text() : ""));
-const started = Number((await text("recording-start.txt")).trim() || 0);
-const steps = {};
-for (const line of (await text("steps.txt")).split("\n")) {
-  const m = line.match(/DEMO-STEP (\d+(?:\.\d+)?) (\S+)/);
-  if (m && !(m[2] in steps)) steps[m[2]] = Number(m[1]) - started;
-}
-// The recording starts writing a little after the test notes its start, by a different amount
-// each run: how far its picture runs ahead of the step marks (run 10: 31 s; run 12: 5 s, found
-// from the On My Way sheet opening and closing against its taps).
-export const SHIFT = -5;
-/** Seconds into the iPhone recording: a step's start plus an offset. */
-const at = (step, offset = 0) => Math.max(0, (steps[step] ?? 0) + SHIFT + offset);
+// Shots of the iPhone walk-through name seconds into its recording, as its frames are numbered
+// (demo/prepare.ts). Find them with the test's step marks (steps.txt) and the timed taps
+// (taps.json, demo/taps.py): the picture answers a mark a few seconds after it's printed.
+const rec = (t) => t;
 
-const P = (from, dur, cam, caption, extra = {}) => ({
+const P = (from, dur, cam, caption, { speed, ...extra } = {}) => ({
   kind: "phone",
   dur,
-  clip: { src: "iphone", from },
+  clip: { src: "iphone", from, speed },
   cam,
   caption,
   ...extra,
@@ -64,10 +52,12 @@ export const shots = [
     sub: "For leak detection and pool service companies.",
   },
 
-  // 01 The technician's day (the phone on the right, words on the left)
+  // 01 The technician's day (the phone on the right, words on the left). Times are seconds into
+  // the iPhone recording (run 13); `taps.json` has where each tap landed.
   P(
-    at("mark-complete", -1.2),
-    3.8,
+    // Mark Complete on the first stop (tap at 1.3 s): the card moves on to the next.
+    rec(277.6),
+    3.6,
     {
       from: { layout: "right", raw: { tx: -40, ty: 300, dist: 560, yaw: -0.6, pitch: -0.3 } },
       to: { layout: "right" },
@@ -78,57 +68,74 @@ export const shots = [
     { say: "today" },
   ),
   P(
-    at("on-my-way-sheet", -10.6),
+    // The text button (0.5 s), the On My Way sheet up by 1.6 s.
+    rec(288.9),
     3.4,
     { to: { layout: "right", focus: [0.5, 0.3], zoom: 1.12 } },
     C(...DAY, "One tap: On My Way."),
     {
       say: "omw",
       pop: [
-        { rect: [0.041, 0.191, 0.959, 0.326], at: 1.4, hold: 1.1, lift: 9, r: 2.3 },
-        { rect: [0.041, 0.355, 0.959, 0.405], at: 1.52, hold: 1.0, lift: 15, r: 3.6 },
+        { rect: [0.041, 0.191, 0.959, 0.326], at: 1.75, hold: 1.0, lift: 9, r: 2.3 },
+        { rect: [0.041, 0.355, 0.959, 0.405], at: 1.87, hold: 0.9, lift: 15, r: 3.6 },
       ],
     },
   ),
   P(
-    at("checklist", 0.2),
-    2.6,
+    // One answer by hand (0.6 s)...
+    rec(333.3),
+    1.5,
     { to: { layout: "right" } },
     C(...DAY, "Checklists in a few taps."),
-    { say: "checklist", pop: [{ rect: [0.015, 0.4, 0.985, 0.62], at: 0.5, hold: 1.0 }] },
+    { say: "checklist" },
   ),
   P(
-    // The worked-out result. Framed low: the sheet's fields above still show the stale errors
-    // from an early save.
-    at("test-result", -1),
-    2.4,
-    { to: { layout: "right", focus: [0.5, 0.62], zoom: 1.5 } },
-    C(...DAY, "Pressure tests, worked out."),
-    { pop: [{ rect: [0.041, 0.575, 0.959, 0.69], at: 0.5, hold: 1.2, lift: 10, r: 2.3 }] },
+    // ...then the rest of the section at once: it folds to "All clear".
+    rec(342.5),
+    2.3,
+    { to: { layout: "right", raw: { dist: 370 } } },
+    C(...DAY, "Checklists in a few taps."),
+    { pop: [{ rect: [0.041, 0.395, 0.959, 0.448], at: 1.0, hold: 0.6, lift: 10, r: 2.3 }] },
   ),
   P(
-    // The finding typed, then its severity picked.
-    at("add-finding", 26.4),
-    2.2,
-    { to: { layout: "right", raw: { dist: 330, ty: 20 } } },
+    // The finding typed; Major picked from the menu (0.8 s).
+    rec(539.9),
+    2.0,
+    { to: { layout: "right", raw: { dist: 340, ty: 22 } } },
     C(...DAY, "Log each finding."),
   ),
   P(
-    // Both findings pinned on the pool as it's drawn (demo/seed.mjs).
-    at("diagram", 0.4),
-    3,
-    { to: { layout: "right", focus: [0.5, 0.48], zoom: 1.2 } },
-    C(...DAY, "Pinned on the pool."),
-    { pop: [{ rect: [0.041, 0.349, 0.959, 0.613], at: 0.5, hold: 1.6, lift: 12, r: 2.8 }] },
+    // A tap on the pool drops its pin (0.6 s).
+    rec(560.0),
+    1.8,
+    { to: { layout: "right", focus: [0.5, 0.55], zoom: 1.2 } },
+    C(...DAY, "Pin it on the pool."),
+  ),
+  P(
+    // The second finding saved (0.4 s): the sheet slides away from the pool with both pins.
+    rec(620.8),
+    3.0,
+    { to: { layout: "right", focus: [0.5, 0.4], zoom: 1.08 } },
+    C(...DAY, "Every leak, at a glance."),
+    { pop: [{ rect: [0.041, 0.349, 0.959, 0.613], at: 1.2, hold: 1.2, lift: 12, r: 2.8 }] },
   ),
 
   // 02 Reports
   P(
-    at("draft", -0.6),
-    2.6,
+    // Write Draft (tap at 0.3 s) and its steps, quickened...
+    rec(708.2),
+    3.3,
     { to: { layout: "right" } },
     C(...REPORTS, "A written report in seconds."),
-    { say: "report", pop: [{ rect: [0.02, 0.529, 0.98, 0.727], at: 0.9, hold: 1.2, lift: 10 }] },
+    { say: "report", speed: 2.6 },
+  ),
+  P(
+    // ...then the draft, at its own pace.
+    rec(716.8),
+    2.2,
+    { to: { layout: "right", raw: { dist: 370 } } },
+    C(...REPORTS, "A written report in seconds."),
+    { pop: [{ rect: [0.041, 0.737, 0.959, 0.843], at: 0.6, hold: 0.9, lift: 10, r: 2.3 }] },
   ),
   {
     kind: "phone",
@@ -138,16 +145,15 @@ export const shots = [
     caption: C(...REPORTS, "What the homeowner gets."),
   },
 
-  // 03 Billing
-  P(
-    // The repair picked from the price book.
-    at("quote", -8.5),
-    3,
-    { to: { layout: "right" } },
-    C(...BILLING, "Quotes from your price book."),
-    { say: "billing" },
-  ),
-  P(at("payment", 0), 3, { to: { layout: "right" } }, C(...BILLING, "Paid on site.")),
+  // 03 Billing (the quote and payment from the next recording; the receipt page for now)
+  {
+    kind: "phone",
+    dur: 3.4,
+    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 560 },
+    cam: { to: { layout: "right" } },
+    caption: C(...BILLING, "Invoiced and paid on site."),
+    say: "billing",
+  },
 
   // 04 Customers
   Wb(

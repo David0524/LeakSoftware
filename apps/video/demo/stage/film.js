@@ -11,7 +11,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildLaptop, buildPhone } from "./phone.js";
 import { makePops } from "./pop.js";
-import { SHIFT, shots } from "../edit.js";
+import { shots } from "../edit.js";
 
 const FPS = 60;
 const W = 1920;
@@ -266,22 +266,9 @@ function drawStatusBar(g, h) {
   g.fill();
 }
 
-// Where the iPhone walk-through tapped (the test prints DEMO-TAP <unix seconds> <x> <y> in
-// points), as seconds into the recording and pixels of the 3x screen.
-const iphoneText = (f) => fetch(`${ROOT}/iphone/${f}`).then((r) => (r.ok ? r.text() : ""));
-// A printed tap lands a moment later (XCUITest waits for the app to settle first); tuned against
-// buttons lighting up in the recording.
-const TAP_LAG = 0.25;
-const recStart = Number((await iphoneText("recording-start.txt")).trim() || 0);
-const taps = (await iphoneText("taps.txt"))
-  .split("\n")
-  .map((l) => l.match(/DEMO-TAP (\d+(?:\.\d+)?) (-?\d+) (-?\d+)/))
-  .filter(Boolean)
-  .map((m) => ({
-    t: Number(m[1]) - recStart + SHIFT + TAP_LAG,
-    x: Number(m[2]) * 3,
-    y: Number(m[3]) * 3,
-  }));
+// Where the iPhone walk-through tapped, as seconds into the recording and pixels of the 3x
+// screen: build/demo/iphone/taps.json (demo/taps.py times each tap by the picture answering).
+const taps = await fetch(`${ROOT}/iphone/taps.json`).then((r) => (r.ok ? r.json() : []));
 
 /** A soft touch ripple where a finger tapped, as the reference shows taps (iOS draws none). */
 function drawTaps(g, t) {
@@ -379,6 +366,21 @@ for (const s of shots) {
 }
 export const total = start;
 
+// Shots in a row with the same caption share it: it stays up across the cut, and is built once
+// (keyed by its first shot).
+shots.forEach((s, i) => {
+  const prev = shots[i - 1];
+  const same =
+    prev &&
+    s.caption &&
+    prev.caption &&
+    prev.caption.title === s.caption.title &&
+    prev.kind === s.kind;
+  s.capFirst = same ? prev.capFirst : i;
+  const first = shots[s.capFirst];
+  first.capDur = s.start + s.dur - first.start;
+});
+
 // The spoken lines, with where their captions sit (chosen by the shot each starts in, so a
 // line that runs over a cut stays put).
 const spoken = shots
@@ -434,7 +436,8 @@ function pose(p = {}, kind) {
     // Push in on a point of the screen (u, v from the top left, 0–1).
     const [u, v] = p.focus;
     const size = isWeb ? winSize : screenSize;
-    base.tx = (u - 0.5) * size.w;
+    // The layout's sideways offset stays, scaled with the zoom, so the words keep their side.
+    base.tx = (u - 0.5) * size.w + base.tx / (p.zoom ?? 1.6);
     base.ty = (0.5 - v) * size.h;
     base.dist = base.dist / (p.zoom ?? 1.6);
     base.yaw *= 0.4;
@@ -874,10 +877,11 @@ async function frame(t) {
       stagger: 0.14,
     });
   } else {
+    const first = shots[shot.capFirst ?? i];
     show(
-      overlayFor(shot, i),
-      local,
-      shot.dur,
+      overlayFor(first, shot.capFirst ?? i),
+      t - first.start,
+      first.capDur ?? shot.dur,
       shot.kind === "title" ? { delay: 0.2, out: 0.6 } : {},
     );
   }
