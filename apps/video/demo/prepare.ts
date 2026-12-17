@@ -141,6 +141,11 @@ function extractMov(name: string, file: string, scale: string) {
         join(dir, `${String(k + 1).padStart(6, "0")}.jpg`),
       );
     }
+    // Finger scrolls weren't slowed with the animations: fill in their steps (demo/tween.py).
+    if (warped)
+      execFileSync("python3", [join(import.meta.dirname, "tween.py"), dir, warpFile], {
+        stdio: "inherit",
+      });
     writeFileSync(linkStampFile, linkStamp);
   }
   return readdirSync(dir).filter((f) => /^\d{6}\.jpg$/.test(f)).length;
