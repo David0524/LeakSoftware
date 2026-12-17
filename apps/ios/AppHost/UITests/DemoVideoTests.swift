@@ -162,12 +162,14 @@ final class DemoVideoTests: XCTestCase {
                 tap("Review with Customer", timeout: 5)
                 sleep(2)
             }
-            swipeUp(app.scrollViews.firstMatch, by: 0.5)
-            sleep(2)
-            mark("sign-report")
-            sign()
-            sleep(1)
-            if !tap("Sign", timeout: 3) { tap("Finish Report", timeout: 3) }
+            // No signature (owner, 2026-12-17: "Almost no one uses it"): finish it as the tech.
+            let away = app.buttons["Customer Not Here"].firstMatch
+            for _ in 0..<8 where !(away.exists && away.isHittable) {
+                swipeUp(app.scrollViews.firstMatch, by: 0.35)
+                usleep(600_000)
+            }
+            mark("finish-report")
+            if away.exists { press(away) } else { tap("Finish Report", timeout: 3) }
             waitForIdle("Finishing…", timeout: 60)
             sleep(3)
             mark("report-finished")
@@ -179,7 +181,7 @@ final class DemoVideoTests: XCTestCase {
             }
         }
 
-        // The repair quote, from the shop's price book, signed on the spot.
+        // The repair quote, from the shop's price book.
         mark("quote")
         section("Wrap-Up")
         sleep(1)
@@ -212,15 +214,7 @@ final class DemoVideoTests: XCTestCase {
             tap("Send Quote", timeout: 5)
             waitForIdle("Sending…", timeout: 60)
             sleep(3)
-            mark("quote-sign")
-            if tap("Customer Signs Now", timeout: 5) {
-                sleep(2)
-                sign()
-                sleep(1)
-                tap("Sign", timeout: 3)
-                sleep(4)
-            }
-            mark("quote-signed")
+            mark("quote-sent")
             sleep(2)
             tap("Done", timeout: 3)
             sleep(2)
@@ -476,21 +470,6 @@ final class DemoVideoTests: XCTestCase {
     }
 
     /// A signature in a few strokes across the box.
-    private func sign() {
-        let box = app.otherElements.matching(NSPredicate(format: "label BEGINSWITH 'Signature box'")).firstMatch
-        guard box.waitForExistence(timeout: 4) else { return missed("signature box") }
-        let strokes: [(CGFloat, CGFloat, CGFloat, CGFloat)] = [
-            (0.12, 0.65, 0.22, 0.30), (0.22, 0.30, 0.30, 0.70), (0.30, 0.70, 0.42, 0.40),
-            (0.42, 0.40, 0.55, 0.62), (0.55, 0.62, 0.66, 0.35), (0.66, 0.35, 0.80, 0.58),
-            (0.80, 0.58, 0.90, 0.45),
-        ]
-        for (x1, y1, x2, y2) in strokes {
-            let a = box.coordinate(withNormalizedOffset: CGVector(dx: x1, dy: y1))
-            let b = box.coordinate(withNormalizedOffset: CGVector(dx: x2, dy: y2))
-            a.press(forDuration: 0.05, thenDragTo: b, withVelocity: 600, thenHoldForDuration: 0)
-        }
-    }
-
     // MARK: - Helpers
 
     @discardableResult
