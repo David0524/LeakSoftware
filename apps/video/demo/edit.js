@@ -53,11 +53,11 @@ export const shots = [
   },
 
   // 01 The technician's day (the phone on the right, words on the left). Times are seconds into
-  // the iPhone recording (run 15, its slowed animations played back at speed by demo/warp.py);
+  // the iPhone recording (run 15, its slowed animations played back a little slower than the app by demo/warp.py);
   // `taps.json` has where each tap landed.
   P(
     // Mark Complete on the first stop (tap at 1.3 s): the card moves on to the next.
-    rec(221.32),
+    rec(235.89),
     3.6,
     {
       from: { layout: "right", raw: { tx: -40, ty: 300, dist: 560, yaw: -0.6, pitch: -0.3 } },
@@ -70,7 +70,7 @@ export const shots = [
   ),
   P(
     // The text button (0.5 s), the On My Way sheet up by 1.4 s.
-    rec(227.89),
+    rec(244.4),
     3.4,
     { to: { layout: "right", focus: [0.5, 0.3], zoom: 1.12 } },
     C(...DAY, "One tap: On My Way."),
@@ -84,7 +84,7 @@ export const shots = [
   ),
   P(
     // One answer by hand (0.6 s)...
-    rec(249.27),
+    rec(274.78),
     1.5,
     { to: { layout: "right" } },
     C(...DAY, "Checklists in a few taps."),
@@ -93,28 +93,28 @@ export const shots = [
   P(
     // ...then the rest of the section at once (0.4 s): it folds to "All clear". Ends before
     // the Syncing banner comes down and moves the list.
-    rec(255.73),
+    rec(281.01),
     1.0,
     { to: { layout: "right", raw: { dist: 370 } } },
     C(...DAY, "Checklists in a few taps."),
   ),
   P(
     // The finding typed; Major picked from the menu (0.8 s).
-    rec(411.63),
+    rec(444.1),
     2.0,
     { to: { layout: "right", raw: { dist: 340, ty: 22 } } },
     C(...DAY, "Log each finding."),
   ),
   P(
     // A tap on the pool drops its pin (0.6 s).
-    rec(426.65),
+    rec(467.49),
     1.8,
     { to: { layout: "right", focus: [0.5, 0.55], zoom: 1.2 } },
     C(...DAY, "Pin it on the pool."),
   ),
   P(
     // The second finding saved (0.4 s): the sheet slides away from the pool with both pins.
-    rec(477.55),
+    rec(525.91),
     3.0,
     { to: { layout: "right", focus: [0.5, 0.4], zoom: 1.08 } },
     C(...DAY, "Every leak, at a glance."),
@@ -123,20 +123,26 @@ export const shots = [
 
   // 02 Reports
   P(
-    // Write Draft (tap at 0.3 s) and its steps, quickened...
-    rec(530.91),
-    3.3,
+    // Write Draft (tap at 0.6 s) and its steps...
+    rec(592.59),
+    2.0,
     { to: { layout: "right" } },
     C(...REPORTS, "A written report in seconds."),
-    { say: "report", speed: 2.27 },
+    { say: "report" },
   ),
   P(
-    // ...then the draft, at its own pace.
-    rec(538.41),
+    // ...the draft in (0.3 s)...
+    rec(598.64),
+    1.6,
+    { to: { layout: "right", raw: { dist: 370 } } },
+    C(...REPORTS, "A written report in seconds."),
+  ),
+  P(
+    // ...and read down (a real-time finger drag, demo/iphone-realtime.json).
+    rec(602.6),
     2.2,
     { to: { layout: "right", raw: { dist: 370 } } },
     C(...REPORTS, "A written report in seconds."),
-    { pop: [{ rect: [0.041, 0.737, 0.959, 0.843], at: 0.6, hold: 0.9, lift: 10, r: 2.3 }] },
   ),
   {
     kind: "phone",
@@ -149,31 +155,28 @@ export const shots = [
 
   // 03 Billing: a quote from the price book, sent with its link, then a check recorded on the
   // invoice.
-  P(
-    // The price book menu opens (tap at 0.2 s), a line is picked, Add Item (3.5 s).
-    rec(630.77),
-    3.8,
-    { to: { layout: "right" } },
-    C(...BILLING, "Quotes from your price book."),
-    { speed: 2.85, say: "billing" },
-  ),
-  // Send Quote (tap at 0.4 s) and Sending…, then the sent quote with its customer link.
-  P(rec(651.56), 1.4, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign."), {
-    speed: 1.9,
+  // The price book menu opens (tap at 0.2 s), a line is picked, Add Item: cut together, not
+  // sped up.
+  P(rec(700.3), 1.2, { to: { layout: "right" } }, C(...BILLING, "Quotes from your price book."), {
+    say: "billing",
   }),
-  P(rec(658.42), 2.3, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign."), {
+  P(rec(704.48), 1.4, { to: { layout: "right" } }, C(...BILLING, "Quotes from your price book.")),
+  P(rec(710.78), 1.5, { to: { layout: "right" } }, C(...BILLING, "Quotes from your price book.")),
+  // Send Quote (tap at 0.7 s) and Sending…, then the sent quote with its customer link.
+  P(rec(727.45), 1.6, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign.")),
+  P(rec(733.51), 2.3, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign."), {
     pop: [{ rect: [0.041, 0.15, 0.959, 0.478], at: 0.75, hold: 0.2, lift: 11, r: 2.6 }],
   }),
   // The payment recorded: the receipt sheet ("Paid in full."), then Send Receipt (tap at 0.5 s)
   // and the paid invoice.
   P(
-    rec(713.49),
-    1.5,
+    rec(793.11),
+    2.1,
     { to: { focus: [0.5, 0.68], zoom: 1.35 }, over: 0.4 },
     C(...BILLING, "Paid on site, by check."),
   ),
   P(
-    rec(724.44),
+    rec(805.71),
     2.4,
     { to: { focus: [0.5, 0.3], zoom: 1.35 }, over: 0.6 },
     C(...BILLING, "Paid on site, by check."),
