@@ -195,3 +195,150 @@ export function buildWindow(texture, width, aspect) {
   group.add(page);
   return { group, size: { w: width, h } };
 }
+
+/**
+ * A MacBook-style laptop for the website's recordings: a silver aluminum lid and base, a black
+ * glass display with a camera notch, the page (a canvas texture that carries the menu bar and
+ * browser toolbar) on it, black keys and a glass trackpad. Millimeters, like the phone; the
+ * screen's center is the origin and it faces +Z, the base reaching toward the camera and down
+ * (the lid open about 108°).
+ */
+export const LAPTOP = { w: 316, d: 222, base: 10, lid: 4.6, open: (18 * Math.PI) / 180 };
+
+export function buildLaptop(texture, screenW, aspect, keyGeometry) {
+  const group = new THREE.Group();
+  const sw = screenW;
+  const sh = screenW / aspect;
+  const { w: W, d: D, base: T, lid: LT, open } = LAPTOP;
+  const H = sh + 7 + 9; // bezels: 7 mm on top, 9 below
+  const lidY = -1; // the lid's center (the screen's is 0)
+
+  const alu = new THREE.MeshPhysicalMaterial({
+    color: "#dfe2e6",
+    metalness: 0.82,
+    roughness: 0.3,
+    clearcoat: 0.25,
+    clearcoatRoughness: 0.4,
+  });
+
+  // The lid: an aluminum slab, its front black glass edge to edge.
+  const b = 0.8;
+  const lidGeo = new THREE.ExtrudeGeometry(roundedRect(W - 2 * b, H - 2 * b, 9), {
+    depth: LT - 2 * b,
+    bevelEnabled: true,
+    bevelThickness: b,
+    bevelSize: b,
+    bevelSegments: 4,
+    curveSegments: 32,
+  });
+  lidGeo.translate(0, lidY, -(LT - b));
+  group.add(new THREE.Mesh(lidGeo, alu));
+  const front = new THREE.Mesh(
+    roundedPlane(W - 1.2, H - 1.2, 8.6, 32),
+    new THREE.MeshPhysicalMaterial({ color: "#050608", roughness: 0.18, clearcoat: 1 }),
+  );
+  front.position.set(0, lidY, 0.04);
+  group.add(front);
+  const screen = new THREE.Mesh(
+    roundedPlane(sw, sh, 3.2, 24),
+    new THREE.MeshBasicMaterial({ map: texture, toneMapped: false }),
+  );
+  screen.position.z = 0.08;
+  screen.name = "screen";
+  group.add(screen);
+  const notch = new THREE.Mesh(
+    roundedPlane(24, 6.6, 1.8, 12),
+    new THREE.MeshBasicMaterial({ color: "#000000" }),
+  );
+  notch.position.set(0, sh / 2 - 6.6 / 2 + 1.4, 0.11);
+  group.add(notch);
+  const glass = new THREE.Mesh(
+    roundedPlane(W - 1.2, H - 1.2, 8.6, 32),
+    new THREE.MeshPhysicalMaterial({
+      color: "#ffffff",
+      roughness: 0.05,
+      transparent: true,
+      opacity: 0.05,
+      clearcoat: 1,
+      clearcoatRoughness: 0.03,
+      depthWrite: false,
+    }),
+  );
+  glass.position.set(0, lidY, 0.14);
+  group.add(glass);
+
+  // The hinge, dark, under the lid's bottom edge.
+  const bottom = lidY - H / 2;
+  const hinge = new THREE.Mesh(
+    new THREE.CylinderGeometry(3.2, 3.2, W - 64, 24),
+    new THREE.MeshPhysicalMaterial({ color: "#2a2d31", metalness: 0.8, roughness: 0.4 }),
+  );
+  hinge.rotation.z = Math.PI / 2;
+  hinge.position.set(0, bottom - 1.6, -LT / 2);
+  group.add(hinge);
+
+  // The base: its top-back edge just under the lid, tipped down toward the camera.
+  const base = new THREE.Group();
+  base.position.set(0, bottom - 2.2, -LT - 1);
+  base.rotation.x = open;
+  group.add(base);
+  const bb = 1.4;
+  const baseGeo = new THREE.ExtrudeGeometry(roundedRect(W - 2 * bb, D - 2 * bb, 11), {
+    depth: T - 2 * bb,
+    bevelEnabled: true,
+    bevelThickness: bb,
+    bevelSize: bb,
+    bevelSegments: 5,
+    curveSegments: 32,
+  });
+  baseGeo.rotateX(-Math.PI / 2); // the shape lies flat, its extrusion going up
+  baseGeo.translate(0, -(T - bb), D / 2);
+  base.add(new THREE.Mesh(baseGeo, alu));
+
+  // The keys: rows of units (1 = a letter key), one instanced mesh.
+  const rows = [
+    { h: 9.5, units: Array(14).fill(14.5 / 14) },
+    { h: 16.4, units: [...Array(13).fill(1), 1.5] },
+    { h: 16.4, units: [1.5, ...Array(13).fill(1)] },
+    { h: 16.4, units: [1.8, ...Array(11).fill(1), 1.7] },
+    { h: 16.4, units: [2.3, ...Array(10).fill(1), 2.2] },
+    { h: 16.4, units: [1, 1, 1, 1.25, 5.25, 1.25, 1, 1, 1, 1] },
+  ];
+  const KW = 276; // the keyboard's width
+  const unit = KW / 14.5;
+  const gap = 1.6;
+  const keys = new THREE.InstancedMesh(
+    keyGeometry,
+    new THREE.MeshStandardMaterial({ color: "#060607", roughness: 0.78, metalness: 0 }),
+    rows.reduce((n, r) => n + r.units.length, 0),
+  );
+  const m = new THREE.Matrix4();
+  let z = 14;
+  let k = 0;
+  for (const row of rows) {
+    let x = -KW / 2;
+    for (const u of row.units) {
+      const kw = u * unit - gap;
+      m.makeScale(kw, 0.7, row.h);
+      m.setPosition(x + kw / 2 + gap / 2, 0.3, z + row.h / 2);
+      keys.setMatrixAt(k++, m);
+      x += u * unit;
+    }
+    z += row.h + gap;
+  }
+  base.add(keys);
+  const pad = new THREE.Mesh(
+    roundedPlane(132, 82, 6, 16),
+    new THREE.MeshPhysicalMaterial({
+      color: "#bfc3c8",
+      metalness: 0.6,
+      roughness: 0.22,
+      clearcoat: 0.8,
+    }),
+  );
+  pad.rotation.x = -Math.PI / 2;
+  pad.position.set(0, 0.06, z + 10 + 41);
+  base.add(pad);
+
+  return { group, base, size: { w: sw, h: sh } };
+}

@@ -8,7 +8,8 @@
 // build/demo/clips.json says how many each has and where the website's mouse went.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
-import { buildPhone, buildWindow } from "./phone.js";
+import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
+import { buildLaptop, buildPhone } from "./phone.js";
 import { shots } from "../edit.js";
 
 const FPS = 60;
@@ -122,27 +123,35 @@ const phoneShadow = new THREE.Mesh(
 phoneShadow.position.set(18, -22, -60);
 phoneRig.add(phoneShadow);
 
-// The browser window: the page's recording under a drawn toolbar.
-const TOOLBAR = 112;
+// The laptop: the page's recording under a drawn menu bar and browser toolbar (owner,
+// 2026-12-17: the website on a 3D MacBook, like the app on the 3D iPhone).
+const MENU = 60;
+const TOOLBAR = 104;
+const TOP = MENU + TOOLBAR;
 const webCanvas = document.createElement("canvas");
 webCanvas.width = 2880;
-webCanvas.height = 1800 + TOOLBAR;
+webCanvas.height = 1800 + TOP;
 const webTex = new THREE.CanvasTexture(webCanvas);
 webTex.colorSpace = THREE.SRGBColorSpace;
 webTex.anisotropy = 8;
-const WIN_W = 300;
-const { group: win, size: winSize } = buildWindow(
+const {
+  group: laptop,
+  base: laptopBase,
+  size: winSize,
+} = buildLaptop(
   webTex,
-  WIN_W,
+  302,
   webCanvas.width / webCanvas.height,
+  new RoundedBoxGeometry(1, 1, 1, 2, 0.18),
 );
 const winRig = new THREE.Group();
-winRig.add(win);
+winRig.add(laptop);
 const winShadow = new THREE.Mesh(
-  new THREE.PlaneGeometry(480, 340),
+  new THREE.PlaneGeometry(560, 420),
   new THREE.MeshBasicMaterial({
     map: radial(256, [
-      [0, "rgba(18,38,58,0.22)"],
+      [0, "rgba(18,38,58,0.30)"],
+      [0.6, "rgba(18,38,58,0.10)"],
       [1, "rgba(18,38,58,0)"],
     ]),
     transparent: true,
@@ -150,8 +159,10 @@ const winShadow = new THREE.Mesh(
     toneMapped: false,
   }),
 );
-winShadow.position.set(10, -26, -80);
-winRig.add(winShadow);
+// On the table under the base.
+winShadow.rotation.x = -Math.PI / 2;
+winShadow.position.set(0, -11, 105);
+laptopBase.add(winShadow);
 scene.add(winRig);
 
 // ---------------------------------------------------------------------------
@@ -178,29 +189,48 @@ async function frameOf(clip, index) {
   return bmp;
 }
 
+/** The Mac's menu bar (the site added to the Dock as an app) and the browser's toolbar. */
 function drawToolbar(g, url) {
-  g.fillStyle = "#f6f7f9";
-  g.fillRect(0, 0, webCanvas.width, TOOLBAR);
-  g.fillStyle = "#e3e7ec";
-  g.fillRect(0, TOOLBAR - 2, webCanvas.width, 2);
-  const dots = ["#ff5f57", "#febc2e", "#28c840"];
-  dots.forEach((c, i) => {
+  const w = webCanvas.width;
+  g.fillStyle = "#eef0f3";
+  g.fillRect(0, 0, w, MENU);
+  g.fillStyle = "#1d1f22";
+  g.textBaseline = "middle";
+  g.textAlign = "left";
+  g.font = "700 30px -apple-system, 'Public Sans', sans-serif";
+  g.fillText("Sundeck Pro", 48, MENU / 2 + 1);
+  g.font = "400 30px -apple-system, 'Public Sans', sans-serif";
+  let x = 48 + g.measureText("Sundeck Pro").width + 18;
+  g.font = "400 30px -apple-system, 'Public Sans', sans-serif";
+  for (const item of ["File", "Edit", "View", "Window", "Help"]) {
+    x += 30;
+    g.fillText(item, x, MENU / 2 + 1);
+    x += g.measureText(item).width;
+  }
+  g.textAlign = "right";
+  g.fillText("Thu Dec 17  9:41 AM", w - 48, MENU / 2 + 1);
+
+  const y0 = MENU;
+  g.fillStyle = "#f7f8fa";
+  g.fillRect(0, y0, w, TOOLBAR);
+  g.fillStyle = "#e1e5ea";
+  g.fillRect(0, y0 + TOOLBAR - 2, w, 2);
+  ["#ff5f57", "#febc2e", "#28c840"].forEach((c, i) => {
     g.beginPath();
-    g.arc(56 + i * 44, TOOLBAR / 2, 14, 0, Math.PI * 2);
+    g.arc(52 + i * 40, y0 + TOOLBAR / 2, 12, 0, Math.PI * 2);
     g.fillStyle = c;
     g.fill();
   });
-  const bw = 1100;
-  const bx = (webCanvas.width - bw) / 2;
+  const bw = 1040;
+  const bx = (w - bw) / 2;
   g.fillStyle = "#e9ecf0";
   g.beginPath();
-  g.roundRect(bx, 26, bw, TOOLBAR - 52, (TOOLBAR - 52) / 2);
+  g.roundRect(bx, y0 + 22, bw, TOOLBAR - 44, (TOOLBAR - 44) / 2);
   g.fill();
   g.fillStyle = "#46535f";
-  g.font = "500 34px 'Public Sans'";
+  g.font = "500 32px 'Public Sans'";
   g.textAlign = "center";
-  g.textBaseline = "middle";
-  g.fillText(url, webCanvas.width / 2, TOOLBAR / 2 + 1);
+  g.fillText(url, w / 2, y0 + TOOLBAR / 2 + 1);
 }
 
 /** An iPhone status bar (9:41, signal, Wi-Fi, battery) over a web page shown on the phone. */
@@ -253,7 +283,7 @@ function drawPointer(g, track, t) {
     if (!s.down || s.t > t || t - s.t > 0.5) continue;
     const k = (t - s.t) / 0.5;
     g.beginPath();
-    g.arc(s.x, s.y + TOOLBAR, 26 + 34 * k, 0, Math.PI * 2);
+    g.arc(s.x, s.y + TOP, 26 + 34 * k, 0, Math.PI * 2);
     g.fillStyle = `rgba(31,111,174,${0.25 * (1 - k)})`;
     g.fill();
     g.lineWidth = 4;
@@ -261,7 +291,7 @@ function drawPointer(g, track, t) {
     g.stroke();
   }
   g.save();
-  g.translate(x, y + TOOLBAR);
+  g.translate(x, y + TOP);
   g.scale(2.1, 2.1);
   g.shadowColor = "rgba(0,0,0,0.35)";
   g.shadowBlur = 6;
@@ -682,9 +712,9 @@ async function paintWeb(s, t) {
   if (clips[clip.src].still) {
     const local = t - s.start;
     const scroll = lerp(clip.scrollFrom ?? 0, clip.scrollTo ?? 0, ease(clamp(local / s.dur)));
-    g.drawImage(bmp, 0, scroll, bmp.width, bmp.width * (1800 / 2880), 0, TOOLBAR, 2880, 1800);
+    g.drawImage(bmp, 0, scroll, bmp.width, bmp.width * (1800 / 2880), 0, TOP, 2880, 1800);
   } else {
-    g.drawImage(bmp, 0, TOOLBAR, 2880, 1800);
+    g.drawImage(bmp, 0, TOP, 2880, 1800);
     drawPointer(g, clips[clip.src].pointer, srcT);
   }
 }

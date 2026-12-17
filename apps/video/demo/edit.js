@@ -150,7 +150,11 @@ export const shots = [
     1,
     2.8,
     "sundeckpro.com/messages",
-    { from: { raw: { dist: 560 } }, to: { raw: { dist: 470 } } },
+    // Wide on the whole laptop as it arrives, then in to the page.
+    {
+      from: { raw: { dist: 1050, ty: -70, pitch: 0.2, yaw: -0.16 } },
+      to: { raw: { dist: 560, ty: -6, pitch: 0.03 } },
+    },
     C(...CUSTOMERS, "The office sees it too."),
   ),
 
