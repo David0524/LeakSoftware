@@ -412,9 +412,16 @@ final class DemoVideoTests: XCTestCase {
         let input = app.textFields[field].exists ? app.textFields[field] : app.textViews[field]
         guard input.waitForExistence(timeout: 3) else { return missed("field \(field)") }
         // A tap while the sheet still moves can miss focus: tap again until the keyboard is up.
-        for attempt in 0..<4 {
+        for attempt in 0..<2 {
             if attempt == 0 { press(input) } else { tapScreen(at: input.frame) }
             if app.keyboards.firstMatch.waitForExistence(timeout: 2), hasFocus(input) { break }
+        }
+        // In a sheet whose field already has the keyboard, taps on the next field don't take
+        // focus (run 6): step there with the keyboard toolbar's Next, as a person would.
+        let next = app.toolbars.buttons["Next"]
+        for _ in 0..<6 where !hasFocus(input) && next.exists && next.isEnabled {
+            press(next)
+            usleep(600_000)
         }
         guard hasFocus(input) else { return missed("focus \(field)") }
         input.typeText(text)
