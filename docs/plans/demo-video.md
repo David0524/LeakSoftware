@@ -67,10 +67,13 @@ dashboard, mass email, settings, the price book editor.
 - **The iPhone:** modeled in Three.js (`demo/stage/phone.js`): an aluminum frame close to the
   brand's navy, black glass front, Dynamic Island, cover glass with studio reflections, the
   buttons and the camera plateau. The real recording plays on its screen.
-- **The website:** a floating browser window with a drawn toolbar; the mouse pointer and click
-  rings are drawn in the film from where the recording's mouse went.
+- **The website:** on a 3D laptop in the same studio (owner, 2026-12-17): silver aluminum, a
+  black glass display with a notch, a menu bar and browser toolbar drawn over the recording,
+  black keys and a trackpad. The web run opens wide on the whole laptop, then pushes in to the
+  page. The pointer and click rings are drawn from where the recording's mouse went; the office
+  is filmed at 1440 × 900 at 2× (CSS zoom scaled a drag's offset, so the card left the pointer).
 - **Motion:** the camera runs one smooth curve (monotone cubic) through every shot's pose, so it
-  never stops between shots; the phone and the browser slide past each other where one hands
+  never stops between shots; the phone and the laptop slide past each other where one hands
   over to the other; a jump within a recording dissolves on the screen.
 - **Type:** Barlow Semi Condensed 800 for titles and captions, Public Sans for the rest. Navy and
   water blue carry it; safety orange only for the title's highlight, and Start Free Trial is white
