@@ -317,7 +317,9 @@ export function windowOnDate(
 }
 
 /** A window's length in minutes (for the Length control), or null without one. */
-export function windowLength(job: Partial<Pick<Job, "arrival_from" | "arrival_to">>): number | null {
+export function windowLength(
+  job: Partial<Pick<Job, "arrival_from" | "arrival_to">>,
+): number | null {
   if (!job.arrival_from || !job.arrival_to) return null;
   const m = Math.round((Date.parse(job.arrival_to) - Date.parse(job.arrival_from)) / 60_000);
   return m > 0 ? m : null;
