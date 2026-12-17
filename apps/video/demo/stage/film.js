@@ -50,6 +50,8 @@ const renderer = new THREE.WebGLRenderer({
   canvas: document.getElementById("gl"),
   antialias: true,
   preserveDrawingBuffer: true,
+  // The pop-outs' shadows fall only on the iPhone's screen (stencil 1, demo/stage/pop.js).
+  stencil: true,
 });
 renderer.setPixelRatio(1);
 renderer.setSize(W, H, false);
@@ -358,14 +360,15 @@ const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const lerp = (a, b, k) => a + (b - a) * k;
 const is3D = (s) => s && (s.kind === "phone" || s.kind === "web");
 
-// Shots that speak hold at least as long as their line: it starts `lead` seconds in and the
+// In the voiceover version, shots that speak hold at least as long as their line: it starts `lead` seconds in and the
 // shot runs `tail` seconds past its end.
 const voice = await fetch(`${ROOT}/voice.json`).then((r) => (r.ok ? r.json() : {}));
 const LEAD = 0.5;
 const TAIL = 0.7;
 let start = 0;
 for (const s of shots) {
-  if (s.say && voice[s.say] && !s.free)
+  // The music version keeps the edit's own timing (owner, 2026-12-17: focus on that one).
+  if (VERSION === "voice" && s.say && voice[s.say] && !s.free)
     s.dur = Math.max(s.dur, (s.lead ?? LEAD) + voice[s.say] + (s.tail ?? TAIL));
   s.start = start;
   start += s.dur;

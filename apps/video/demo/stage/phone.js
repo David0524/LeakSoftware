@@ -82,7 +82,8 @@ export function buildPhone(screenTexture) {
   // The Dynamic Island.
   const island = new THREE.Mesh(
     roundedPlane(20.5, 6.1, 3.05, 16),
-    new THREE.MeshPhysicalMaterial({ color: "#000000", roughness: 0.2, clearcoat: 1 }),
+    // Matte: a glossy one caught the studio and turned pale as the phone leaned.
+    new THREE.MeshBasicMaterial({ color: "#000000" }),
   );
   island.position.set(0, sh / 2 - 5.4, d / 2 + 0.08);
   phone.add(island);

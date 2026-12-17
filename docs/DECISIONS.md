@@ -10,6 +10,9 @@ Newest first. Each entry: date, decision, reason.
 - **The footage is real:** the iPhone app recorded in the iOS 26 simulator on GitHub's Mac runner by a UI test (`demo-video-iphone.yml`, so Liquid Glass is the real thing), and the website recorded in Chromium against the demo shop. The phone is a Three.js model; the voice is Kokoro and the music is made in code. Videos stay out of the repository.
 - **The website plays on a 3D laptop, like the app on the 3D iPhone** (owner, 2026-12-17: "it's weird that the desktop is full screen and the phone stuff is on a render of a phone"; picked "3D MacBook").
 - **No signature in the demo film** (owner, 2026-12-17: "I don't really care for the signature … Almost no one uses it"): the report is finished without one and the quote is sent, not signed.
+- **The music version comes first** (owner, 2026-12-17: "Let's only focus on the music-only version"): it keeps its own pacing, not the voiceover's.
+- **A filled-out pool diagram in the demo film** (owner, 2026-12-17): the demo pool is drawn as a kidney pool with its spa, fittings and yard, and the job's two findings are pinned on it.
+- **Pop on the iPhone shots** (owner, 2026-12-17, from a reference video, "a little overboard but similar concepts"): key cards lift off the screen with a soft shadow while the phone leans in, then settle back; taps show a soft ripple.
 
 ## 2026-12-15 (owner: "Apple migration started")
 - **Apple is converting the developer membership to Sundeck Pro, LLC** (case 30000005507191; the owner replied to Developer Support with `docs/release/APPLE_MIGRATION_START_HANDOFF.md`).

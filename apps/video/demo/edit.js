@@ -23,8 +23,12 @@ for (const line of (await text("steps.txt")).split("\n")) {
   const m = line.match(/DEMO-STEP (\d+(?:\.\d+)?) (\S+)/);
   if (m && !(m[2] in steps)) steps[m[2]] = Number(m[1]) - started;
 }
+// The recording starts writing a little after the test notes its start, by a different amount
+// each run: how far its picture runs ahead of the step marks (run 10: 31 s, found from the
+// On My Way sheet and the Schedule tab, the same at both ends).
+const SHIFT = -31;
 /** Seconds into the iPhone recording: a step's start plus an offset. */
-const at = (step, offset = 0) => Math.max(0, (steps[step] ?? 0) + offset);
+const at = (step, offset = 0) => Math.max(0, (steps[step] ?? 0) + SHIFT + offset);
 
 const P = (from, dur, cam, caption, extra = {}) => ({
   kind: "phone",
@@ -62,8 +66,8 @@ export const shots = [
 
   // 01 The technician's day (the phone on the right, words on the left)
   P(
-    at("today", 0.6),
-    4,
+    at("mark-complete", -1.2),
+    3.8,
     {
       from: { layout: "right", raw: { tx: -40, ty: 300, dist: 560, yaw: -0.6, pitch: -0.3 } },
       to: { layout: "right" },
@@ -74,77 +78,80 @@ export const shots = [
     { say: "today" },
   ),
   P(
-    // The text sheet slides up about 3 s before the test notes it.
-    at("on-my-way-sheet", -4.3),
-    3.6,
-    { to: { layout: "right", raw: { dist: 370, ty: -10 } } },
+    at("on-my-way-sheet", -10.6),
+    3.4,
+    { to: { layout: "right", focus: [0.5, 0.3], zoom: 1.12 } },
     C(...DAY, "One tap: On My Way."),
     {
       say: "omw",
       pop: [
-        { rect: [0.03, 0.185, 0.97, 0.33], at: 1.9, hold: 1.0, lift: 14 },
-        { rect: [0.03, 0.352, 0.97, 0.41], at: 2.0, hold: 0.9, lift: 22, r: 4 },
+        { rect: [0.041, 0.191, 0.959, 0.326], at: 1.4, hold: 1.1, lift: 9, r: 2.3 },
+        { rect: [0.041, 0.355, 0.959, 0.405], at: 1.52, hold: 1.0, lift: 15, r: 3.6 },
       ],
     },
   ),
   P(
     at("checklist", 0.2),
-    2.1,
+    2.6,
     { to: { layout: "right" } },
     C(...DAY, "Checklists in a few taps."),
-    {
-      say: "checklist",
-      free: true,
-      pop: [{ rect: [0.015, 0.4, 0.985, 0.62], at: 0.3, hold: 1.0, lift: 14 }],
-    },
+    { say: "checklist", pop: [{ rect: [0.015, 0.4, 0.985, 0.62], at: 0.5, hold: 1.0 }] },
   ),
   P(
-    // After the save: the job's test card (the sheet showed stale field errors).
+    // After the save: the job's test card.
     at("add-finding", -3.3),
-    1.8,
+    2.2,
     { to: { layout: "right", raw: { dist: 360 } } },
     C(...DAY, "Pressure tests, worked out."),
   ),
   P(
     // The finding typed, then its severity picked.
     at("add-finding", 26.4),
-    2,
+    2.2,
     { to: { layout: "right", raw: { dist: 330, ty: 20 } } },
     C(...DAY, "Log each finding."),
+  ),
+  P(
+    // Both findings pinned on the pool as it's drawn (demo/seed.mjs).
+    at("diagram", 0.4),
+    3,
+    { to: { layout: "right", focus: [0.5, 0.3], zoom: 1.15 } },
+    C(...DAY, "Pinned on the pool."),
+    { pop: [{ rect: [0.03, 0.22, 0.97, 0.47], at: 0.5, hold: 1.6, lift: 12 }] },
   ),
 
   // 02 Reports
   P(
     at("draft", -0.6),
-    2.4,
+    2.6,
     { to: { layout: "right" } },
     C(...REPORTS, "A written report in seconds."),
-    { say: "report", free: true },
+    { say: "report" },
   ),
   {
     kind: "phone",
-    dur: 2.8,
+    dur: 3,
     clip: { src: "customer-report", scrollFrom: 0, scrollTo: 1700 },
     cam: { to: { layout: "right" } },
     caption: C(...REPORTS, "What the homeowner gets."),
   },
 
-  // 03 Billing (run 8 stopped at the signature: the customer's invoice page for now)
-  {
-    kind: "phone",
-    dur: 4.2,
-    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 560 },
-    cam: { to: { layout: "right" } },
-    caption: C(...BILLING, "Invoiced and paid on site."),
-    say: "billing",
-    free: true,
-  },
+  // 03 Billing
+  P(
+    // The repair picked from the price book.
+    at("quote", -8.5),
+    3,
+    { to: { layout: "right" } },
+    C(...BILLING, "Quotes from your price book."),
+    { say: "billing" },
+  ),
+  P(at("payment", 0), 3, { to: { layout: "right" } }, C(...BILLING, "Paid on site.")),
 
   // 04 Customers
   Wb(
     "office-messages",
     1,
-    2.8,
+    3,
     "sundeckpro.com/messages",
     // Wide on the whole laptop as it arrives, then in to the page.
     {

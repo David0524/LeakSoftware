@@ -49,6 +49,20 @@ function softShadow() {
 
 export function makePops(phone, texture, screen) {
   const shadowTex = softShadow();
+  // The screen marks the stencil, so a shadow never spills past the glass onto the studio.
+  const glass = phone.getObjectByName("screen");
+  Object.assign(glass.material, {
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: THREE.AlwaysStencilFunc,
+    stencilZPass: THREE.ReplaceStencilOp,
+  });
+  const onScreen = {
+    stencilWrite: true,
+    stencilRef: 1,
+    stencilFunc: THREE.EqualStencilFunc,
+    stencilZPass: THREE.KeepStencilOp,
+  };
   // The rest of the screen, dimmed a little while a part is up.
   const scrim = new THREE.Mesh(
     roundedPlane(screen.w, screen.h, PHONE.corner - PHONE.bezel - 0.2, 48),
@@ -74,6 +88,7 @@ export function makePops(phone, texture, screen) {
         opacity: 0,
         depthWrite: false,
         toneMapped: false,
+        ...onScreen,
       }),
     );
     shadow.position.z = Z + 0.09;
@@ -86,7 +101,7 @@ export function makePops(phone, texture, screen) {
     // Its edge: a thin pale slab behind the face, so the part reads as a card from an angle.
     const edge = new THREE.Mesh(
       new THREE.BufferGeometry(),
-      new THREE.MeshStandardMaterial({ color: "#e6ebf1", roughness: 0.5, metalness: 0 }),
+      new THREE.MeshStandardMaterial({ color: "#c3ccd6", roughness: 0.55, metalness: 0 }),
     );
     group.add(edge, card);
     group.visible = false;
@@ -109,10 +124,10 @@ export function makePops(phone, texture, screen) {
     uv.needsUpdate = true;
     slot.card.geometry.dispose();
     slot.card.geometry = face;
-    const slab = roundedPlane(w + 0.5, h + 0.5, Math.min(r, w / 2, h / 2) + 0.25, 16);
+    const slab = roundedPlane(w, h, Math.min(r, w / 2, h / 2), 16);
     slot.edge.geometry.dispose();
     slot.edge.geometry = slab;
-    slot.edge.position.z = -0.45;
+    slot.edge.position.z = -0.6;
     slot.w = w;
     slot.h = h;
     slot.cx = ((u0 + u1) / 2 - 0.5) * screen.w;
@@ -135,16 +150,17 @@ export function makePops(phone, texture, screen) {
       }
       shape(slot, p);
       top = Math.max(top, Math.min(1, k));
-      const lift = (p.lift ?? 12) * k;
-      const scale = 1 + ((p.scale ?? 1.05) - 1) * k;
+      const lift = (p.lift ?? 10) * k;
+      const scale = 1 + ((p.scale ?? 1.04) - 1) * k;
       slot.group.visible = true;
       slot.group.position.set(slot.cx, slot.cy, Z + 0.3 + lift);
       slot.group.scale.setScalar(scale);
       // The shadow spreads and drifts down as the part rises (the key light is above).
-      const spread = 1.12 + lift * 0.02;
-      slot.shadow.scale.set(slot.w * spread * 1.6, slot.h * spread * 1.6, 1);
-      slot.shadow.position.set(slot.cx + lift * 0.12, slot.cy - lift * 0.3, Z + 0.09);
-      slot.shadow.material.opacity = 0.34 * Math.min(1, k);
+      // (The drawn rectangle fills 160 of the texture's 256 pixels; the rest is its blur.)
+      const spread = 1.6 * (1 + lift * 0.012);
+      slot.shadow.scale.set(slot.w * spread, slot.h * spread + lift * 0.6, 1);
+      slot.shadow.position.set(slot.cx + lift * 0.1, slot.cy - lift * 0.35, Z + 0.09);
+      slot.shadow.material.opacity = 0.3 * Math.min(1, k);
     });
     scrim.material.opacity = 0.1 * top;
     return top;
