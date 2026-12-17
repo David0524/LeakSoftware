@@ -18,6 +18,7 @@
             _ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]?
         ) -> Bool {
             UNUserNotificationCenter.current().delegate = self
+            MainActor.assumeIsolated { DemoAnimationSpeed.install() }
             return true
         }
 

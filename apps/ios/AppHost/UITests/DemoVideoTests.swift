@@ -26,6 +26,9 @@ final class DemoVideoTests: XCTestCase {
         app = XCUIApplication()
         // The shop's own time zone, so "today" is the shop's today.
         app.launchEnvironment["TZ"] = "America/Phoenix"
+        // Animations five times slower: the CI simulator draws too few pictures at full speed,
+        // so the film plays them back five times as fast (apps/video/demo/prepare.ts).
+        app.launchEnvironment["DEMO_ANIMATION_SPEED"] = "0.2"
         addUIInterruptionMonitor(withDescription: "System prompt") { alert in
             for title in ["Allow While Using App", "Allow", "Not Now", "Don’t Allow", "Don't Allow", "OK"]
             where alert.buttons[title].exists {
