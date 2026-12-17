@@ -2,7 +2,7 @@
 
 Before you paste this: download the app bundle so it's on this computer (the extension may not
 be able to download or pick files itself):
-AAB_URL
+https://expo.dev/artifacts/eas/qdSDWtsDtjt4lRKov9RKPUQwii1mqh_MAAsxs6SAkeg.aab
 It saves as a `.aab` file in Downloads. Then paste everything below the line into Claude in
 Chrome, signed in with the Google account that owns the Play developer account
 (office@sundeckpro.com).
@@ -13,7 +13,7 @@ You're helping me release an update of my company's Android app, **Sundeck Pro**
 `com.sundeckpro.app`), on Google Play. Work in the Google Play Console
 (https://play.google.com/console). The last update was version 1.0.4 (version code 9, or a later
 1.0.4 build); it may be live in Production or still in review. This update is **version 1.0.5,
-version code CODE**, and includes everything in 1.0.4. I've downloaded its app bundle (`.aab`) to this
+version code 13**, and includes everything in 1.0.4. I've downloaded its app bundle (`.aab`) to this
 computer. I'm here to pick files and confirm.
 
 ## Rules
@@ -39,7 +39,7 @@ computer. I'm here to pick files and confirm.
 1. **Test and release › Testing › Internal testing › Create new release.**
 2. **App bundles › Upload.** The file picker may need me: ask me to choose the `.aab` from
    Downloads. Wait until it finishes processing.
-3. Check it shows **version code CODE** and version name **1.0.5**. If it shows anything else, stop
+3. Check it shows **version code 13** and version name **1.0.5**. If it shows anything else, stop
    and tell me.
 4. **Release name:** `1.0.5`
 5. **Release notes** (en-US), exactly:
@@ -65,7 +65,7 @@ computer. I'm here to pick files and confirm.
 Only after Step 1 is rolled out, and only when I say go:
 
 1. **Test and release › Production › Create new release.**
-2. **Add from library** › pick version code **CODE** (1.0.5) › Add to release.
+2. **Add from library** › pick version code **13** (1.0.5) › Add to release.
 3. Release name `1.0.5`, and the same release notes as above.
 4. **Next** › copy every error and warning word for word.
 5. Ask me before **Save** / **Send changes for review** / **Start rollout to Production**, and
