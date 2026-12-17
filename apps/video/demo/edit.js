@@ -84,8 +84,8 @@ export const shots = [
   P(
     at("checklist", 0.2),
     2.1,
-    { to: { layout: "left" } },
-    C(...DAY, "Checklists in a few taps.", "right"),
+    { to: { layout: "right" } },
+    C(...DAY, "Checklists in a few taps."),
     { say: "checklist", free: true },
   ),
   P(
@@ -121,15 +121,15 @@ export const shots = [
     kind: "phone",
     dur: 2.8,
     clip: { src: "customer-report", scrollFrom: 0, scrollTo: 1700 },
-    cam: { to: { layout: "left" } },
-    caption: C(...REPORTS, "What the homeowner gets.", "right"),
+    cam: { to: { layout: "right" } },
+    caption: C(...REPORTS, "What the homeowner gets."),
   },
 
   // 03 Billing (run 8 stopped at the signature: the customer's invoice page for now)
   {
     kind: "phone",
     dur: 4.2,
-    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 900 },
+    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 560 },
     cam: { to: { layout: "right" } },
     caption: C(...BILLING, "Invoiced and paid on site."),
     say: "billing",
