@@ -98,11 +98,13 @@ export const shots = [
     { say: "checklist", pop: [{ rect: [0.015, 0.4, 0.985, 0.62], at: 0.5, hold: 1.0 }] },
   ),
   P(
-    // After the save: the job's test card.
-    at("add-finding", -3.3),
-    2.2,
-    { to: { layout: "right", raw: { dist: 360 } } },
+    // The worked-out result. Framed low: the sheet's fields above still show the stale errors
+    // from an early save.
+    at("test-result", -1),
+    2.4,
+    { to: { layout: "right", focus: [0.5, 0.62], zoom: 1.5 } },
     C(...DAY, "Pressure tests, worked out."),
+    { pop: [{ rect: [0.041, 0.575, 0.959, 0.69], at: 0.5, hold: 1.2, lift: 10, r: 2.3 }] },
   ),
   P(
     // The finding typed, then its severity picked.
@@ -115,9 +117,9 @@ export const shots = [
     // Both findings pinned on the pool as it's drawn (demo/seed.mjs).
     at("diagram", 0.4),
     3,
-    { to: { layout: "right", focus: [0.5, 0.3], zoom: 1.15 } },
+    { to: { layout: "right", focus: [0.5, 0.48], zoom: 1.2 } },
     C(...DAY, "Pinned on the pool."),
-    { pop: [{ rect: [0.03, 0.22, 0.97, 0.47], at: 0.5, hold: 1.6, lift: 12 }] },
+    { pop: [{ rect: [0.041, 0.349, 0.959, 0.613], at: 0.5, hold: 1.6, lift: 12, r: 2.8 }] },
   ),
 
   // 02 Reports
@@ -126,7 +128,7 @@ export const shots = [
     2.6,
     { to: { layout: "right" } },
     C(...REPORTS, "A written report in seconds."),
-    { say: "report" },
+    { say: "report", pop: [{ rect: [0.02, 0.529, 0.98, 0.727], at: 0.9, hold: 1.2, lift: 10 }] },
   ),
   {
     kind: "phone",
