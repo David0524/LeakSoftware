@@ -9,7 +9,7 @@
 // `press` note where the mouse went, and the film draws the pointer and click rings from that.
 
 import { spawn } from "node:child_process";
-import { mkdirSync, rmSync, writeFileSync } from "node:fs";
+import { linkSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Page } from "playwright-core";
 
@@ -61,13 +61,22 @@ export async function glide(page: Page, x: number, y: number, ms = 700) {
   };
   // The curve, sampled finely for the film.
   for (let i = 0; i <= 60; i++) track.push({ t: t0 + (ms * i) / 60, ...at(i / 60) });
+  let steps = 0;
+  let moving = 0;
   for (;;) {
     const k = (Date.now() - t0) / Math.max(1, ms);
     const p = at(k);
+    const m0 = Date.now();
     await page.mouse.move(p.x, p.y);
+    moving += Date.now() - m0;
+    steps++;
     if (k >= 1) break;
     await page.waitForTimeout(40);
   }
+  if (process.env.DEMO_DEBUG && ms > 300)
+    console.log(
+      `glide ${Math.round(ms)} ms: ${steps} steps, moves ${Math.round(moving / steps)} ms each`,
+    );
   mouse.set(page, { x, y });
 }
 
@@ -139,7 +148,7 @@ export class Recording {
     r.slow = slow = opts.slow ?? 1;
     r.pointerScale = opts.pointerScale ?? 1;
     r.cdp = await page.context().newCDPSession(page);
-    if (r.slow !== 1) {
+    if (r.slow !== 1 && !process.env.DEMO_NO_ANIM_RATE) {
       await r.cdp.send("Animation.enable");
       await r.cdp.send("Animation.setPlaybackRate", { playbackRate: 1 / r.slow });
     }
@@ -176,6 +185,21 @@ export class Recording {
     const end = Date.now() / 1000;
     const frames = this.frames.filter((f) => f.t >= this.started - 1).sort((a, b) => a.t - b.t);
     if (!frames.length) throw new Error(`${this.name}: no frames`);
+    if (process.env.DEMO_DEBUG)
+      for (let m = 0; m + 1 < this.marks.length; m++) {
+        const a = this.started + this.marks[m]!.t * this.slow;
+        const b = this.started + this.marks[m + 1]!.t * this.slow;
+        const n = frames.filter((f) => f.t >= a && f.t < b).length;
+        console.log(
+          `${this.marks[m]!.name}: ${(n / ((b - a) / this.slow)).toFixed(1)} paints a film second`,
+        );
+      }
+    const gaps = frames.slice(1).map((f, i) => f.t - frames[i]!.t);
+    console.log(
+      `${this.name}: ${frames.length} paints in ${(end - this.started).toFixed(1)} s, ` +
+        `${((frames.length / (end - this.started)) * this.slow).toFixed(1)} a film second ` +
+        `(median gap ${(gaps.sort((a, b) => a - b)[gaps.length >> 1]! * 1000).toFixed(0)} ms)`,
+    );
     const tmp = join(dir, `.${this.name}-frames`);
     rmSync(tmp, { recursive: true, force: true });
     mkdirSync(tmp, { recursive: true });
@@ -189,36 +213,28 @@ export class Recording {
       const file = join(tmp, `${String(j).padStart(6, "0")}.jpg`);
       list.push(file);
     }
+    // One numbered picture per film frame (a held frame is the same file, linked), read at 60
+    // fps. The concat demuxer used before put each picture on a 1/25 s grid, so every clip
+    // played at about 25 fps whatever the page drew.
     const written = new Set<string>();
-    for (const file of list) {
-      if (written.has(file)) continue;
-      const idx = Number(file.slice(-10, -4));
-      writeFileSync(file, frames[idx]!.data);
-      written.add(file);
-    }
-    // ffmpeg's concat list: each written frame for as long as it's held.
-    const lines: string[] = [];
-    for (let i = 0; i < list.length;) {
-      let k = i;
-      while (k + 1 < list.length && list[k + 1] === list[i]) k++;
-      lines.push(`file '${list[i]}'`, `duration ${((k - i + 1) / FPS).toFixed(6)}`);
-      i = k + 1;
-    }
-    lines.push(`file '${list[list.length - 1]}'`);
-    writeFileSync(join(tmp, "list.txt"), lines.join("\n"));
+    list.forEach((file, i) => {
+      if (!written.has(file)) {
+        writeFileSync(file, frames[Number(file.slice(-10, -4))]!.data);
+        written.add(file);
+      }
+      linkSync(file, join(tmp, `f${String(i).padStart(6, "0")}.jpg`));
+    });
     const out = join(dir, `${this.name}.mp4`);
     await run("ffmpeg", [
       "-y",
       "-loglevel",
       "error",
-      "-f",
-      "concat",
-      "-safe",
-      "0",
+      "-framerate",
+      String(FPS),
       "-i",
-      join(tmp, "list.txt"),
+      join(tmp, "f%06d.jpg"),
       "-vf",
-      `fps=${FPS},scale=trunc(iw/2)*2:trunc(ih/2)*2`,
+      "scale=trunc(iw/2)*2:trunc(ih/2)*2",
       "-c:v",
       "libx264",
       "-preset",
