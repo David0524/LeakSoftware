@@ -24,11 +24,9 @@ const dev = JSON.parse(readFileSync(join(repo, "config", "supabase-dev.json"), "
 };
 const BASE = process.env.CAPTURE_BASE_URL ?? dev.webUrl;
 const OWNER = { email: "owner@demo.leakbook.test", password: "leakbook-demo" };
-/** The office window: 1440 × 900 CSS pixels, filmed at 2× (see recorder.ts). */
-// The office pages at 1440 × 900 CSS pixels, filmed at 1920 × 1200 (zoom 4/3): about the size the
-// browser window reaches on screen in the film, and light enough to paint smoothly.
-const Z = 4 / 3;
-const DESKTOP = { width: 1440 * Z, height: 900 * Z, scale: 1 };
+// The office pages at 1440 × 900 CSS pixels, filmed at 2× (2880 × 1800). Not CSS zoom: a zoomed
+// page scales a drag's offset, so the dragged card ran ahead of the pointer.
+const DESKTOP = { width: 1440, height: 900, scale: 2 };
 // Filmed this many times slower and played back at speed (recorder.ts).
 const SLOW = Number(process.env.DEMO_SLOW ?? 3);
 const PHONE = { width: 402, height: 874, scale: 3 };
@@ -99,7 +97,7 @@ const scenes: Scene[] = [
     signedIn: true,
     path: "/today",
     play: async (page, rec) => {
-      await glide(page, 980 * Z, 400 * Z, 10);
+      await glide(page, 980, 400, 10);
       await hold(page, 1200);
       rec.mark("team");
       for (const name of ["Jake Turner", "Luis Ramirez", "Priya Shah", "Tony Tech"]) {
@@ -108,7 +106,7 @@ const scenes: Scene[] = [
         await hold(page, 450);
       }
       rec.mark("map");
-      await glide(page, 1060 * Z, 640 * Z, 900);
+      await glide(page, 1060, 640, 900);
       await hold(page, 2200);
     },
   },
@@ -119,24 +117,44 @@ const scenes: Scene[] = [
     path: `/schedule?view=day&date=${tomorrow()}`,
     prepare: async (page) => {
       await hold(page, 3000);
+      // Luis's column to the middle of the board, so the drop never nears the edge (where the
+      // board scrolls by itself).
+      await page.evaluate(() => {
+        const grip = [...document.querySelectorAll('button[aria-label^="Drag "]')].at(-1);
+        let box = grip?.parentElement ?? null;
+        while (box && !(box.scrollWidth > box.clientWidth + 8)) box = box.parentElement;
+        if (!box) return;
+        // Visible ones only, as Playwright counts them for the Optimize click below.
+        const cols = [...box.querySelectorAll("button")].filter(
+          (b) => b.textContent === "Optimize" && b.getBoundingClientRect().width > 0,
+        );
+        const luis = cols[2]?.getBoundingClientRect();
+        if (luis) box.scrollLeft += luis.left + luis.width / 2 - window.innerWidth * 0.45;
+      });
+      await hold(page, 800);
     },
     play: async (page, rec) => {
-      await glide(page, 700 * Z, 230 * Z, 10);
+      await glide(page, 700, 230, 10);
       await hold(page, 1500);
       rec.mark("tray");
       const handle = page.getByRole("button", { name: "Drag Julia Hughes" }).first();
       const from = await handle.boundingBox();
-      // Luis's column is the right-most on screen: aim between his second and third stops.
-      const grips = await page.evaluate(() =>
-        [...document.querySelectorAll('button[aria-label^="Drag "]')]
+      // Luis's column (the third Optimize button's): aim between his second and third stops (the
+      // pointer holds the card by its grip, at its right end).
+      const luis = await page.evaluate(() => {
+        const opt = [...document.querySelectorAll("button")].filter(
+          (b) => b.textContent === "Optimize" && b.getBoundingClientRect().width > 0,
+        )[2];
+        const col = opt?.getBoundingClientRect();
+        if (!col) return [];
+        return [...document.querySelectorAll('button[aria-label^="Drag "]')]
           .map((g) => g.getBoundingClientRect())
-          .filter((r) => r.width > 0 && r.x < window.innerWidth)
-          .map((r) => ({ x: r.x, y: r.y, h: r.height })),
-      );
-      const right = Math.max(...grips.map((g) => g.x));
-      const luis = grips.filter((g) => Math.abs(g.x - right) < 4).sort((p, q) => p.y - q.y);
+          .filter((r) => r.width > 0 && r.x > col.left && r.x < col.left + 400)
+          .map((r) => ({ x: r.x, y: r.y, h: r.height }))
+          .sort((p, q) => p.y - q.y);
+      });
       if (!from || luis.length < 3) throw new Error("No card or column");
-      const target = { x: luis[1]!.x - 420, y: (luis[1]!.y + luis[2]!.y) / 2 + luis[1]!.h / 2 };
+      const target = { x: luis[1]!.x - 24, y: (luis[1]!.y + luis[2]!.y) / 2 + luis[1]!.h / 2 };
       await glide(page, from.x + from.width / 2, from.y + from.height / 2, 900);
       await hold(page, 300);
       rec.mark("drag");
@@ -147,7 +165,8 @@ const scenes: Scene[] = [
         down: true,
       });
       await page.mouse.down();
-      await page.mouse.move(from.x + 28, from.y + 28, { steps: 4 });
+      // A small first move starts the drag (dnd-kit waits for a few pixels).
+      await glide(page, from.x + from.width / 2 + 12, from.y + from.height / 2 + 8, 120);
       await glide(page, target.x, target.y, 1500);
       await hold(page, 400);
       await page.mouse.up();
@@ -172,9 +191,9 @@ const scenes: Scene[] = [
     signedIn: true,
     path: "/schedule?view=week",
     play: async (page) => {
-      await glide(page, 760 * Z, 320 * Z, 10);
+      await glide(page, 760, 320, 10);
       await hold(page, 1500);
-      await glide(page, 520 * Z, 520 * Z, 1200);
+      await glide(page, 520, 520, 1200);
       await hold(page, 800);
       await smoothScroll(page, 260, 1600);
       await hold(page, 1800);
@@ -186,14 +205,14 @@ const scenes: Scene[] = [
     signedIn: true,
     path: "/invoices",
     play: async (page, rec) => {
-      await glide(page, 600 * Z, 380 * Z, 10);
+      await glide(page, 600, 380, 10);
       await hold(page, 1400);
       const first = page.locator("table a, [role=row] a").first();
       rec.mark("open");
       await clickOn(page, first, { ms: 900 });
       await settle(page, 1500);
       rec.mark("invoice");
-      await glide(page, 820 * Z, 420 * Z, 900);
+      await glide(page, 820, 420, 900);
       await hold(page, 1200);
       await smoothScroll(page, 320, 1600);
       await hold(page, 2200);
@@ -204,9 +223,9 @@ const scenes: Scene[] = [
     signedIn: true,
     path: "/dashboard",
     play: async (page) => {
-      await glide(page, 300 * Z, 360 * Z, 10);
+      await glide(page, 300, 360, 10);
       await hold(page, 1200);
-      await glide(page, 300 * Z, 380 * Z, 800);
+      await glide(page, 300, 380, 800);
       await hold(page, 800);
       await smoothScroll(page, 420, 1800);
       await hold(page, 2000);
@@ -217,9 +236,9 @@ const scenes: Scene[] = [
     signedIn: true,
     path: "/messages",
     play: async (page) => {
-      await glide(page, 260 * Z, 200 * Z, 10);
+      await glide(page, 260, 200, 10);
       await hold(page, 1500);
-      await glide(page, 740 * Z, 520 * Z, 1000);
+      await glide(page, 740, 520, 1000);
       await hold(page, 3000);
     },
   },
@@ -253,12 +272,6 @@ async function context(phone: boolean, signedIn: boolean): Promise<BrowserContex
     locale: "en-US",
     ignoreHTTPSErrors: true,
   });
-  if (!phone)
-    await ctx.addInitScript(() => {
-      const zoom = () => (document.documentElement.style.zoom = String(4 / 3));
-      if (document.documentElement) zoom();
-      document.addEventListener("DOMContentLoaded", zoom);
-    });
   if (signedIn) {
     const page = await ctx.newPage();
     await page.goto(`${BASE}/sign-in`);
@@ -293,7 +306,7 @@ for (const scene of scenes.filter((s) => !wanted.length || wanted.includes(s.nam
     scene.name,
     { width: size.width * size.scale, height: size.height * size.scale },
     // The film draws the window's page at 2880 px wide.
-    { slow: SLOW, pointerScale: scene.phone ? 1 : 2880 / DESKTOP.width },
+    { slow: SLOW, pointerScale: scene.phone ? 1 : DESKTOP.scale },
   );
   try {
     await scene.play(page, rec);
