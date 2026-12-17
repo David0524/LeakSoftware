@@ -4,7 +4,7 @@ import {
   autopayFailedNotification,
   formatAddress,
   feedbackNotification,
-  formatSchedule,
+  jobScheduleLabel,
   jobNotification,
   paymentNotification,
   quoteNotification,
@@ -114,7 +114,7 @@ async function notifyJobChangedUnsafe(
   const { data: j } = await db
     .from("job")
     .select(
-      "assigned_user_id, second_tech_id, scheduled_start, customer:customer!job_bill_to_customer_id_company_id_fkey(name), property:property!job_property_id_company_id_fkey(*)",
+      "assigned_user_id, second_tech_id, scheduled_start, arrival_from, arrival_to, customer:customer!job_bill_to_customer_id_company_id_fkey(name), property:property!job_property_id_company_id_fkey(*)",
     )
     .eq("id", input.jobId)
     .maybeSingle();
@@ -123,6 +123,8 @@ async function notifyJobChangedUnsafe(
     assigned_user_id: string | null;
     second_tech_id: string | null;
     scheduled_start: string | null;
+    arrival_from: string | null;
+    arrival_to: string | null;
     customer: { name: string | null } | null;
     property: Parameters<typeof formatAddress>[0] | null;
   };
@@ -137,9 +139,8 @@ async function notifyJobChangedUnsafe(
       moved: input.moved,
       customer: name(job.customer, "A customer"),
       address: job.property ? formatAddress(job.property) : null,
-      when: job.scheduled_start
-        ? formatSchedule(job.scheduled_start, new Date(), input.timeZone)
-        : null,
+      // The window, when the customer was told one (owner, 2026-12-17).
+      when: job.scheduled_start ? jobScheduleLabel(job, new Date(), input.timeZone) : null,
     }),
     data: { job: input.jobId },
   });

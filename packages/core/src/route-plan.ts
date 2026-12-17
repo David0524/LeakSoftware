@@ -3,6 +3,7 @@
 // move, and the rows to save.
 
 import { formatAddress, zonedTimeToIso } from "./forms";
+import { formatSchedule } from "./job-list";
 import type { Job, Property } from "./models";
 import {
   clockToMinutes,
@@ -316,6 +317,15 @@ export function windowOnDate(
   };
 }
 
+/** Where a job's window starts, as a time field holds it ("09:00"), or null without one. */
+export function windowStartClock(
+  job: Partial<Pick<Job, "arrival_from" | "arrival_to">>,
+  timeZone: string,
+): string | null {
+  const w = windowMinutes(job, timeZone);
+  return w ? minutesToClock(w.fromMin) : null;
+}
+
 /** A window's length in minutes (for the Length control), or null without one. */
 export function windowLength(
   job: Partial<Pick<Job, "arrival_from" | "arrival_to">>,
@@ -360,6 +370,47 @@ export function windowSummary(
     : "";
   return `Arrive ${windowLabel(w.fromMin, w.toMin)}${planned}`;
 }
+
+/**
+ * When a job is, for its page, Jobs rows and notifications: formatSchedule with the window in
+ * place of the time ("9:00–11:00 AM" today, "Tue Oct 14, 9:00–11:00 AM" otherwise).
+ */
+export function jobScheduleLabel(
+  job: Partial<Pick<Job, "scheduled_start" | "arrival_from" | "arrival_to">>,
+  now: Date,
+  timeZone: string,
+): string {
+  const when = formatSchedule(job.scheduled_start ?? null, now, timeZone);
+  const w = windowMinutes(job, timeZone);
+  if (!w || !job.scheduled_start) return when;
+  // formatSchedule is "<time>" today, else "<day>, <time>".
+  const comma = when.lastIndexOf(", ");
+  const label = windowLabel(w.fromMin, w.toMin);
+  return comma < 0 ? label : `${when.slice(0, comma)}, ${label}`;
+}
+
+/** "Planned 9:40 AM", under a window, or null for a job without one. */
+export function plannedLabel(
+  job: Partial<Pick<Job, "scheduled_start" | "arrival_from" | "arrival_to">>,
+  timeZone: string,
+): string | null {
+  if (!hasWindow(job) || !job.scheduled_start) return null;
+  return `Planned ${minutesLabel(localMinutes(job.scheduled_start, timeZone))}`;
+}
+
+/** Arrival's words on every platform (owner, 2026-12-17). */
+export const ARRIVAL_WORDS = {
+  label: "Arrival",
+  exact: "Exact Time",
+  window: "Window",
+  length: "Length",
+  start: "Window Starts",
+  /** Under the controls. */
+  help: (window: { fromMin: number; toMin: number } | null) =>
+    window
+      ? `The customer is told ${windowLabel(window.fromMin, window.toMin)}. Optimize picks the arrival inside it, and the job stays on its day.`
+      : "The customer is told an exact time.",
+} as const;
 
 /**
  * Whether a job's place in its day is the one someone gave it, not its time: a time-locked job

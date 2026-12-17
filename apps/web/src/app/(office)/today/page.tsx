@@ -4,6 +4,7 @@ import {
   formatAddress,
   formatDay,
   formatTime,
+  stopTimeLabel,
   propertyLocation,
   onMyWayVia,
   cleaningCountdown,
@@ -295,7 +296,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
             // The card above shows the stop you're on: here it's one row, marked Now.
             startOpen={false}
             done={done}
-            time={j.scheduled_start ? formatTime(j.scheduled_start, ctx.timeZone) : ""}
+            time={stopTimeLabel(j, ctx.timeZone) ?? ""}
             name={j.customer?.name ?? "Customer"}
             href={`/jobs/${j.id}`}
             access={j.property?.access_notes ?? null}
@@ -419,7 +420,7 @@ export default async function TodayPage({ searchParams }: PageProps<"/today">) {
       id: j.id,
       location: propertyLocation(j.property),
       status: stopDone(j, ctx.today) ? "completed" : j.status,
-      time: j.scheduled_start ? formatTime(j.scheduled_start, ctx.timeZone) : null,
+      time: stopTimeLabel(j, ctx.timeZone),
       customer: j.customer?.name ?? "Customer",
     }));
     const map =

@@ -40,6 +40,7 @@ import { Suggestions } from "./route-board";
 import type { RepeatChoice } from "@/lib/plan-repeat";
 import { PlanRepeat } from "./plan-repeat";
 import { Draft } from "./draft-keeper";
+import { ArrivalFields } from "./arrival-fields";
 import { Segmented } from "./segmented";
 import { BusinessField } from "./business-popup";
 import { MoreDetails } from "./more-details";
@@ -115,7 +116,10 @@ function GallonsField({ known }: { known: number | null }) {
 function fillFields(container: HTMLElement | null, values: Record<string, string>) {
   for (const [name, value] of Object.entries(values)) {
     const el = container?.querySelector<HTMLInputElement | HTMLSelectElement>(`[name="${name}"]`);
-    if (el) el.value = value;
+    if (!el) continue;
+    el.value = value;
+    // Controls that follow a field (Arrival's line) hear the change.
+    el.dispatchEvent(new Event("input", { bubbles: true }));
   }
 }
 
@@ -398,6 +402,7 @@ export function NewJobForm({
                 />
               </div>
             ) : null}
+            {!plan && when === "scheduled" ? <ArrivalFields defaultLength={null} /> : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <Select
                 label="Tech"

@@ -8,7 +8,9 @@ import {
   canMoveJob,
   formatAddress,
   formatDay,
-  formatTime,
+  stopTimeLabel,
+  windowLength,
+  windowStartClock,
   addMonths,
   isDateString,
   localDate,
@@ -91,6 +93,9 @@ function scheduleOf(j: JobRow, timeZone: string): BoardStop["schedule"] {
       : "2",
     tech: j.assigned_user_id ?? "",
     lock: jobLock(j),
+    // Its arrival window, so a lock saved from the board keeps it (owner, 2026-12-17).
+    window: windowLength(j),
+    windowStart: windowStartClock(j, timeZone),
   };
 }
 
@@ -111,7 +116,8 @@ function toStop(j: JobRow, ctx: RouteContext, route?: DayRoute, i = 0): BoardSto
     sample: j.sample === true,
     address: j.property ? formatAddress(j.property) : "",
     location: propertyLocation(j.property),
-    time: j.scheduled_start ? formatTime(j.scheduled_start, ctx.timeZone) : null,
+    // The window first, when the customer was told one (owner, 2026-12-17).
+    time: stopTimeLabel(j, ctx.timeZone),
     status: j.status,
     lock: lockTag(j),
     draggable: canMoveJob(j.status),
@@ -145,6 +151,8 @@ function toStop(j: JobRow, ctx: RouteContext, route?: DayRoute, i = 0): BoardSto
       arrival_fixed: !!j.arrival_fixed,
       lock_day: !!j.lock_day,
       lock_time: !!j.lock_time,
+      arrival_from: j.arrival_from ?? null,
+      arrival_to: j.arrival_to ?? null,
       service_plan_id: j.service_plan_id ?? null,
       property: j.property
         ? { latitude: j.property.latitude ?? null, longitude: j.property.longitude ?? null }
@@ -156,7 +164,7 @@ function toStop(j: JobRow, ctx: RouteContext, route?: DayRoute, i = 0): BoardSto
 /** A job in Needs a Time; a booked one without a tech shows when it's booked. */
 function trayStop(j: JobRow, ctx: RouteContext): TrayJob {
   const booked = j.scheduled_start
-    ? `No tech yet · booked ${formatDay(localDate(new Date(j.scheduled_start), ctx.timeZone))} at ${formatTime(j.scheduled_start, ctx.timeZone)}`
+    ? `No tech yet · booked ${formatDay(localDate(new Date(j.scheduled_start), ctx.timeZone))} at ${stopTimeLabel(j, ctx.timeZone)}`
     : null;
   const stop = toStop(j, ctx);
   return { ...stop, note: [booked, stop.note].filter(Boolean).join(" · ") || null, kind: j.type };

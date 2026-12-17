@@ -61,6 +61,7 @@ import {
   type CleaningKind,
   type JobChange,
   type JobLock,
+  hasWindow,
   type JobStatus,
   type JobType,
   type LatLng,
@@ -252,7 +253,16 @@ export interface BoardStop {
    * Its schedule as the job page's Schedule form holds it (null: no time yet), so Lock Day
    * and Lock Time save through that form's action.
    */
-  schedule?: { date: string; time: string; hours: string; tech: string; lock: JobLock } | null;
+  schedule?: {
+    date: string;
+    time: string;
+    hours: string;
+    tech: string;
+    lock: JobLock;
+    /** The arrival window's length in minutes and its start ("09:00"), or nulls. */
+    window?: number | null;
+    windowStart?: string | null;
+  } | null;
   /**
    * A maintenance plan's visit (owner, 2026-10-20): moving it to another day or tech asks
    * Change Schedule or Just This Visit. Its plan, its status as core reads it, and whether a
@@ -326,6 +336,9 @@ interface StopActions {
 const BoardActions = createContext<StopActions | null>(null);
 
 /** A stop's menu: Open, Move…, Lock Day, Lock Time, Take Off Schedule, Directions. */
+/** A stop with an arrival window shows its window, not a new planned time (owner, 2026-12-17). */
+const windowed = (s: BoardStop) => !!s.planJob && hasWindow(s.planJob);
+
 function stopMenu(s: BoardStop, a: StopActions | null): MenuEntry[] {
   const lock = s.schedule?.lock;
   const canLock = !!a && s.draggable && !!s.schedule;
@@ -380,13 +393,15 @@ function applyChange(lists: Lists, m: Move | Layout): Lists {
     next[key] = ids.flatMap((id) => {
       const s = own.get(id) ?? all.get(id);
       if (!s) return [];
-      return id in m.times ? [{ ...s, time: m.times[id] ?? null }] : [s];
+      return id in m.times && !windowed(s) ? [{ ...s, time: m.times[id] ?? null }] : [s];
     });
   }
   // A shared job's new time shows on the other tech's day too (owner, 2026-10-24).
   for (const [key, list] of Object.entries(next)) {
     if (key in m.layout || !list.some((s) => s.id in m.times)) continue;
-    next[key] = list.map((s) => (s.id in m.times ? { ...s, time: m.times[s.id] ?? null } : s));
+    next[key] = list.map((s) =>
+      s.id in m.times && !windowed(s) ? { ...s, time: m.times[s.id] ?? null } : s,
+    );
   }
   return next;
 }
@@ -959,6 +974,9 @@ export function RouteBoard({
           hours: sch.hours,
           tech: sch.tech,
           lock: next,
+          ...(sch.window && sch.windowStart
+            ? { arrival: "window", window: String(sch.window), window_start: sch.windowStart }
+            : {}),
         }),
       );
       const error = r.error ?? Object.values(r.fields ?? {})[0];

@@ -40,6 +40,9 @@ import {
   propertyLocation,
   formatDuration,
   formatSchedule,
+  jobScheduleLabel,
+  plannedLabel,
+  windowLength,
   parseMarkup,
   timeline,
   type CompanySettings,
@@ -284,7 +287,7 @@ export default async function JobPage({ params, searchParams }: PageProps<"/jobs
             <span>
               {job.started_at && job.status === "in_progress"
                 ? `Started ${formatSchedule(job.started_at, new Date(), tz)}`
-                : formatSchedule(job.scheduled_start ?? null, new Date(), tz)}
+                : jobScheduleLabel(job, new Date(), tz)}
             </span>
           </span>
         }
@@ -1276,7 +1279,9 @@ async function Schedule({ detail, tz }: { detail: JobDetail; tz: string }) {
       time: `${get("hour")}:${get("minute")}`,
     };
   };
-  const start = job.scheduled_start ? local(job.scheduled_start) : { date: "", time: "08:00" };
+  // With a window, Start is where the window starts (the planned arrival is inside it).
+  const shown = job.arrival_from ?? job.scheduled_start;
+  const start = shown ? local(shown) : { date: "", time: "08:00" };
   const hours =
     job.scheduled_start && job.scheduled_end
       ? String(
@@ -1287,7 +1292,8 @@ async function Schedule({ detail, tz }: { detail: JobDetail; tz: string }) {
   const seesAll = seesAllJobs(office.company.role, (await getCompany(office)).settings);
   return (
     <JobSchedule
-      when={job.scheduled_start ? formatSchedule(job.scheduled_start, new Date(), tz) : null}
+      when={job.scheduled_start ? jobScheduleLabel(job, new Date(), tz) : null}
+      planned={plannedLabel(job, tz)}
       lock={jobLock(job)}
       jobId={job.id}
       techs={team
@@ -1300,6 +1306,7 @@ async function Schedule({ detail, tz }: { detail: JobDetail; tz: string }) {
         time: start.time,
         hours,
         lock: jobLock(job),
+        window: windowLength(job),
       }}
       canSuggest={job.status === "scheduled" || job.status === "unscheduled"}
     />

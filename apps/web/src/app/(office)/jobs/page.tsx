@@ -9,7 +9,7 @@ import {
   canMoveJob,
   companyServices,
   formatAddress,
-  formatSchedule,
+  jobScheduleLabel,
   jobSort,
   jobTypeFilter,
   jobsEmpty,
@@ -125,7 +125,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
   const when = (j: JobRow) =>
     j.status === "in_progress" && j.started_at
       ? "Started"
-      : formatSchedule(j.scheduled_start ?? null, now, office.company.timezone);
+      : jobScheduleLabel(j, now, office.company.timezone);
 
   return (
     <>

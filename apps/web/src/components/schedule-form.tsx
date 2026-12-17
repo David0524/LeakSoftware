@@ -9,6 +9,7 @@ import { Sheet, useConfirm } from "./sheet";
 import { JOB_LOCKS, JOB_LOCK_HELP, JOB_LOCK_LABELS, type JobLock } from "@leakbook/core";
 import { LockIcon } from "./icons";
 import { Segmented } from "./segmented";
+import { ArrivalFields } from "./arrival-fields";
 import { Button, Field, Notice, Select } from "./ui";
 import { NO_CONNECTION, orOffline, whenOffline } from "@/lib/offline";
 
@@ -20,11 +21,14 @@ type ScheduleFormProps = Parameters<typeof ScheduleForm>[0];
  */
 export function JobSchedule({
   when,
+  planned,
   lock,
   ...form
 }: Omit<ScheduleFormProps, "onSaved"> & {
-  /** Already formatted on the server. */
+  /** Already formatted on the server: the window in place of the time when it has one. */
   when: string | null;
+  /** "Planned 9:40 AM", under a window (owner, 2026-12-17). */
+  planned?: string | null;
   lock: JobLock;
 }) {
   const [open, setOpen] = useState(false);
@@ -42,7 +46,10 @@ export function JobSchedule({
         {/* The tech is under Assigned To, right above; Change Schedule still sets it. */}
         <li className={row}>
           <span className="flex-1">When</span>
-          <span className="text-right text-text-muted">{when ?? "Not scheduled"}</span>
+          <span className="text-right text-text-muted">
+            {when ?? "Not scheduled"}
+            {planned ? <span className="block text-[0.9375rem]">{planned}</span> : null}
+          </span>
         </li>
         {JOB_LOCK_LABELS[lock].tag ? (
           <li className={row}>
@@ -98,7 +105,15 @@ function ScheduleForm({
 }: {
   jobId: string;
   techs: { value: string; label: string }[];
-  defaults: { tech: string; date: string; time: string; hours: string; lock?: JobLock };
+  defaults: {
+    tech: string;
+    date: string;
+    time: string;
+    hours: string;
+    lock?: JobLock;
+    /** The arrival window's length in minutes, or null for an exact time. */
+    window?: number | null;
+  };
   canSuggest?: boolean;
   /** False for a tech who sees only their own jobs: unassigning would hide it from them. */
   allowNobody?: boolean;
@@ -109,6 +124,7 @@ function ScheduleForm({
   const [picked, setPicked] = useState<RouteResult>({});
   const [placing, start] = useTransition();
   const [lock, setLock] = useState<JobLock>(defaults.lock ?? "none");
+  const [time, setTime] = useState(defaults.time);
   const [confirmMove, confirmSheet] = useConfirm();
   /**
    * A picked suggestion. A shared job whose new time runs into its second tech's day isn't
@@ -183,7 +199,8 @@ function ScheduleForm({
             label="Start"
             name="time"
             type="time"
-            defaultValue={defaults.time}
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
             error={state.fields?.time}
           />
           <Field
@@ -194,6 +211,7 @@ function ScheduleForm({
             error={state.fields?.hours}
           />
         </div>
+        <ArrivalFields time={time} defaultLength={defaults.window ?? null} />
         {/* Locks (owner, 2026-10-20): what Optimize and Plan Week leave alone. */}
         <div>
           <Segmented

@@ -1,6 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  ARRIVAL_WORDS,
   ROUTING_DEFAULTS,
+  jobScheduleLabel,
+  plannedLabel,
   estimateDriveMinutes,
   localMinutes,
   moveJobChange,
@@ -200,5 +203,23 @@ describe("moving a stop", () => {
       estimateDriveMinutes,
     );
     expect(r.updates[0]).toMatchObject({ arrival_from: null, arrival_to: null });
+  });
+});
+
+describe("the job page", () => {
+  it("says when with the window in place of the time, and the planned arrival under it", () => {
+    const j = windowed("a", "09:00", 2, { scheduled_start: at("09:40") });
+    const day = new Date(at("12:00"));
+    expect(jobScheduleLabel(j, day, TZ)).toBe("9:00–11:00 AM");
+    expect(jobScheduleLabel(j, new Date(at("12:00", "2026-10-19")), TZ)).toMatch(
+      /^Wed, Oct 21, 9:00–11:00 AM$|^Wed Oct 21, 9:00–11:00 AM$/,
+    );
+    expect(plannedLabel(j, TZ)).toBe("Planned 9:40 AM");
+    const plain = job({ id: "b", scheduled_start: at("13:15") });
+    expect(jobScheduleLabel(plain, day, TZ)).toMatch(/^1:15\sPM$/);
+    expect(plannedLabel(plain, TZ)).toBeNull();
+    expect(ARRIVAL_WORDS.help({ fromMin: 540, toMin: 660 })).toBe(
+      "The customer is told 9:00–11:00 AM. Optimize picks the arrival inside it, and the job stays on its day.",
+    );
   });
 });

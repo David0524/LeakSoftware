@@ -25,6 +25,8 @@ import {
   parseGallons,
   JOB_LOCKS,
   lockColumns,
+  WINDOW_LENGTHS,
+  windowColumns,
   type JobLock,
   parseInvoiceDay,
   SANITIZER_LABELS,
@@ -40,6 +42,25 @@ import { locateProperty } from "@/server/route-days";
 import type { FormState } from "./auth";
 
 const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
+
+/**
+ * The arrival window a form sets: Arrival "window" with a Length from WINDOW_LENGTHS starting at
+ * the form's start time, or no window ("exact", or no Arrival field at all).
+ */
+function arrivalColumns(
+  form: FormData,
+  date: string,
+  time: string,
+  timeZone: string,
+): { arrival_from: string | null; arrival_to: string | null } | { error: string } {
+  if (text(form, "arrival") !== "window") return { arrival_from: null, arrival_to: null };
+  const length = Number(text(form, "window"));
+  if (!(WINDOW_LENGTHS as readonly number[]).includes(length))
+    return { error: "Choose how long the window is." };
+  // The board's Lock Day / Lock Time sends the window's own start, keeping the planned time.
+  const from = text(form, "window_start");
+  return windowColumns(date, /^\d{2}:\d{2}$/.test(from) ? from : time, length, timeZone);
+}
 
 /** Office: assign and schedule a job (for example, a repair created by an accepted quote). */
 export async function scheduleJob(_: FormState, form: FormData): Promise<FormState> {
@@ -61,6 +82,9 @@ export async function scheduleJob(_: FormState, form: FormData): Promise<FormSta
     };
   const start = zonedTimeToIso(date, time, office.company.timezone);
   const end = new Date(new Date(start).getTime() + hours * 3_600_000).toISOString();
+  // Arrival (owner, 2026-12-17): an exact time, or a window starting at Start.
+  const window = arrivalColumns(form, date, time, office.company.timezone);
+  if ("error" in window) return { error: window.error };
   const supabase = await createClient();
   // Read as the signed-in member, in this shop: an id from anywhere else finds nothing, so
   // nobody else's techs are told about it (break testing, 2026-10-20).
@@ -90,6 +114,7 @@ export async function scheduleJob(_: FormState, form: FormData): Promise<FormSta
       scheduled_end: end,
       // The lock picker (owner, 2026-10-20): day, time, both, or none.
       ...lockColumns(lock),
+      ...window,
       // A skipped visit given a new day is back on the schedule (skip-visit.ts).
       ...(status === "unscheduled" || status === "skipped" ? { status: "scheduled" } : {}),
     })
@@ -514,6 +539,10 @@ export async function createJobAction(_: FormState, form: FormData): Promise<For
   const start = scheduled
     ? zonedTimeToIso(input.scheduleDate, input.scheduleTime, office.company.timezone)
     : null;
+  const window = scheduled
+    ? arrivalColumns(form, input.scheduleDate, input.scheduleTime, office.company.timezone)
+    : { arrival_from: null, arrival_to: null };
+  if ("error" in window) return { error: window.error };
   const { data, error } = await supabase.rpc("create_job", {
     target_company: office.company.id,
     new_customer: newCustomer,
@@ -527,6 +556,7 @@ export async function createJobAction(_: FormState, form: FormData): Promise<For
       scheduled_end: start
         ? new Date(new Date(start).getTime() + hours * 3_600_000).toISOString()
         : null,
+      ...window,
       assigned_user_id: tech,
       second_tech_id: second,
       fee_cents: kind === "repair" ? repairsFee(repairs) : fee,
