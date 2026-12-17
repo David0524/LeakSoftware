@@ -29,7 +29,7 @@ const root = join(import.meta.dirname, "..");
 const repo = join(root, "..", "..");
 const args = process.argv.slice(2);
 const opt = (n: string) => (args.includes(n) ? args[args.indexOf(n) + 1] : undefined);
-const FPS = 30;
+const FPS = 60;
 
 const types: Record<string, string> = {
   ".html": "text/html",

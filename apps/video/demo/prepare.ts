@@ -1,5 +1,5 @@
 // Readies the demo film's recordings for the frames page (demo/stage/film.js): each clip's
-// frames as JPEGs at 30 fps in build/demo/frames/<clip>/, and build/demo/clips.json (how many
+// frames as JPEGs at 60 fps in build/demo/frames/<clip>/, and build/demo/clips.json (how many
 // frames each clip has, where the website's mouse went, and the tall customer-page pictures).
 //
 //   node demo/prepare.ts
@@ -39,7 +39,7 @@ function extract(name: string, file: string, scale?: string) {
       "-i",
       file,
       "-vf",
-      `fps=30${scale ? `,scale=${scale}` : ""}`,
+      `fps=60${scale ? `,scale=${scale}` : ""}`,
       "-q:v",
       "2",
       join(dir, "%06d.jpg"),

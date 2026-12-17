@@ -1,14 +1,21 @@
 """The demo film's soundtrack and mix (docs/plans/demo-video.md), made in code from nothing.
 
-A light, warm bed for a product walk-through: 100 BPM in D major (D, A, Bm, G), a soft pad, a
-plucked arpeggio, a round sub bass, a gentle kick and hats once the tour starts, a swell and a
-soft hit into each chapter card, and a ringing chord on the end card. Under each narration line
-the music steps back about 9 dB and comes back up between lines.
+A laid-back tropical house groove, the bed SaaS demos use (mid-tempo, instrumental, steady, no
+drops) with a beach feel for a pool company: 108 BPM in D major (D, A, Bm, G, a bar each).
+  - a strummed acoustic guitar (Karplus-Strong strings) on a syncopated island rhythm,
+  - a warm, low pad, and a round bass on the same rhythm,
+  - a soft four-on-the-floor kick, a light clap on 2 and 4, a swung shaker, a few congas,
+  - pad and guitar pump gently with the kick, the way house records do.
+No chimes, swells, risers or hits (owner, 2026-12-17: "you tend to include a lot of like chimes
+and weird things"). The title plays guitar and pad only; the groove comes in with the first shot;
+on the end card the drums drop out and the last chord rings.
+Under each narration line the music steps back about 9.5 dB and comes back up between lines.
 
     python3 demo/score.py        # reads build/demo/timeline.json, writes build/demo/mix.wav
+    python3 demo/score.py --music-only 30   # 30 s of the bed alone, build/demo/music-preview.wav
 
-timeline.json (demo/narrate.py): {"total": s, "chapters": [s, ...], "title_end": s,
-"end_start": s, "lines": [{"start": s, "file": "build/demo/voice/NN.wav"}, ...]}.
+timeline.json (demo/render.ts --timeline): {"total": s, "title_end": s, "end_start": s,
+"lines": [{"start": s, "file": "build/demo/voice/<line>.wav"}, ...]}.
 """
 
 import json
@@ -19,116 +26,212 @@ import wave
 import numpy as np
 
 SR = 48000
-ROOT = os.path.join(os.path.dirname(__file__), "..")
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 BUILD = os.path.join(ROOT, "build", "demo")
-BPM = 100.0
+BPM = 108.0
 BEAT = 60.0 / BPM
+STEP = BEAT / 4  # a sixteenth
 BAR = BEAT * 4
+SWING = 0.12  # how late the off sixteenths fall, as a share of a sixteenth
 
-rng = np.random.default_rng(7)
+rng = np.random.default_rng(11)
 
 
 def midi(n):
     return 440.0 * 2 ** ((n - 69) / 12)
 
 
-# D, A, Bm, G: chord tones (MIDI), one bar each.
+# Open-position guitar voicings, low string first (MIDI), and the bass root.
 CHORDS = [
-    [50, 57, 62, 66, 69],  # D
-    [45, 57, 61, 64, 69],  # A
-    [47, 54, 59, 62, 66],  # Bm
-    [43, 55, 59, 62, 67],  # G
+    {"guitar": [50, 57, 62, 66], "root": 38},  # D: D3 A3 D4 F#4
+    {"guitar": [45, 52, 57, 61, 64], "root": 33},  # A: A2 E3 A3 C#4 E4
+    {"guitar": [47, 54, 59, 62, 66], "root": 35},  # Bm: B2 F#3 B3 D4 F#4
+    {"guitar": [43, 47, 50, 55, 59, 67], "root": 31},  # G: G2 B2 D3 G3 B3 G4
 ]
+PAD = [[57, 62, 66], [57, 61, 64], [54, 59, 62], [55, 59, 62]]
+
+# The island strum, in sixteenths: hits on 1, the "a" of 1, the "&" of 2 (3-3-2), then 3's "&"
+# and 4. Down strums low to high, up strums high to low and lighter.
+STRUM = [(0, "d", 1.0), (3, "u", 0.6), (6, "d", 0.85), (10, "u", 0.65), (12, "d", 0.8), (14, "u", 0.5)]
+BASS = [(0, 0, 1.0), (6, 0, 0.8), (10, 0, 0.85), (14, 7, 0.6)]  # (step, interval, level)
+CONGA = [(7, "lo"), (11, "hi"), (15, "hi")]
 
 
-def env_adsr(n, a, d, s, r, sr=SR):
-    a, d, r = int(a * sr), int(d * sr), int(r * sr)
-    e = np.full(n, s, dtype=np.float64)
-    a = min(a, n)
-    e[:a] = np.linspace(0, 1, a, endpoint=False)
-    d2 = min(d, max(0, n - a))
-    e[a : a + d2] = np.linspace(1, s, d2, endpoint=False)
-    if r > 0:
-        rr = min(r, n)
-        e[n - rr :] *= np.linspace(1, 0, rr)
-    return e
+def step_time(bar_start, s):
+    t = bar_start + s * STEP
+    return t + (SWING * STEP if s % 2 else 0)
 
 
-def lp_fast(x, cutoff):
-    """A smooth 12 dB/octave low-pass, done in the frequency domain (no scipy)."""
+def lowpass(x, cutoff, order=2):
+    """A gentle low-pass in the frequency domain (no scipy)."""
     n = len(x)
-    f = np.fft.rfftfreq(n * 2, 1 / SR)
-    X = np.fft.rfft(np.concatenate([x, np.zeros(n)]))
-    H = 1 / (1 + (f / cutoff) ** 4) ** 0.5
-    return np.fft.irfft(X * H)[:n]
+    f = np.fft.rfftfreq(n, 1 / SR)
+    h = 1 / np.sqrt(1 + (f / cutoff) ** (2 * order))
+    return np.fft.irfft(np.fft.rfft(x) * h, n)
 
 
-def hp_fast(x, cutoff):
+def highpass(x, cutoff, order=2):
     n = len(x)
-    f = np.fft.rfftfreq(n * 2, 1 / SR)
-    X = np.fft.rfft(np.concatenate([x, np.zeros(n)]))
-    H = (f / cutoff) ** 2 / (1 + (f / cutoff) ** 4) ** 0.5
-    return np.fft.irfft(X * H)[:n]
+    f = np.fft.rfftfreq(n, 1 / SR)
+    f[0] = 1e-9
+    h = 1 / np.sqrt(1 + (cutoff / f) ** (2 * order))
+    return np.fft.irfft(np.fft.rfft(x) * h, n)
 
 
-def saw(freq, n, phase=0.0):
+def eq(x, curve):
+    """A smooth EQ: gains in dB at frequencies, interpolated on a log scale."""
+    n = len(x)
+    f = np.maximum(np.fft.rfftfreq(n, 1 / SR), 10)
+    fs, gs = zip(*sorted(curve.items()))
+    g = np.interp(np.log(f), np.log(fs), gs)
+    return np.fft.irfft(np.fft.rfft(x) * 10 ** (g / 20), n)
+
+
+def string(freq, dur, bright=0.5, damp=0.996):
+    """A plucked steel string: Karplus-Strong, made a little sharp and resampled to pitch."""
+    n = int(dur * SR)
+    length = int(SR / freq)  # the loop's delay; with the averaging filter it sounds at SR/(L+0.5)
+    true = SR / (length + 0.5)
+    m = int(n * true / freq) + 2  # samples to make before resampling down to `freq`
+    burst = rng.uniform(-1, 1, length)
+    # Soften the pick: average neighbours (less bright = rounder, nylon-like).
+    for _ in range(int(6 + (1 - bright) * 8)):
+        burst = 0.5 * (burst + np.roll(burst, 1))
+    burst -= burst.mean()
+    y = np.zeros(m + length + 1)
+    y[1 : length + 1] = burst
+    # y[i] = damp * (y[i-L] + y[i-L-1]) / 2, a period at a time (each block reads the last).
+    i = length + 1
+    while i < len(y):
+        k = min(length, len(y) - i)
+        y[i : i + k] = damp * 0.5 * (y[i - length : i - length + k] + y[i - length - 1 : i - length - 1 + k])
+        i += k
+    y = y[1:]
+    out = np.interp(np.arange(n) * true / freq, np.arange(len(y)), y)
+    # A body: cut the rumble and the fizz.
+    out = highpass(lowpass(out, 1900 + 1200 * bright), 70)
+    fade = min(n, int(0.03 * SR))
+    out[-fade:] *= np.linspace(1, 0, fade)
+    return out
+
+
+_string_cache = {}
+
+
+def strum(notes, direction, level, ring):
+    """One strum: the strings a few milliseconds apart, damped after `ring` seconds."""
+    order = notes if direction == "d" else list(reversed(notes))
+    gap = 0.011 if direction == "d" else 0.008
+    length = ring + 0.08
+    total = int((length + gap * len(order)) * SR)
+    out = np.zeros(total)
+    for k, note in enumerate(order):
+        key = (note, round(ring, 2), direction)
+        if key not in _string_cache:
+            _string_cache[key] = string(midi(note), length, bright=0.45 if direction == "d" else 0.6)
+        s = _string_cache[key]
+        i = int(k * gap * SR)
+        # Up strums catch the top strings harder; down strums the bass.
+        w = (0.75 + 0.25 * k / len(order)) if direction == "u" else (1.0 - 0.15 * k / len(order))
+        out[i : i + len(s)] += s * w
+    # Palm mute: damp the tail after `ring`.
+    d = int(ring * SR)
+    if d < total:
+        out[d:] *= np.exp(-np.arange(total - d) / (0.025 * SR))
+    return out * level / max(1, len(notes) ** 0.5)
+
+
+def pad(notes, dur):
+    """A warm pad: detuned soft saws, low-passed, slow in and out."""
+    n = int(dur * SR)
     t = np.arange(n) / SR
-    return 2 * ((t * freq + phase) % 1.0) - 1
-
-
-def pad_note(freqs, n):
     out = np.zeros(n)
-    for f in freqs:
-        for det in (-0.09, 0.0, 0.08):
-            out += saw(f * 2 ** (det / 12), n, rng.random()) * 0.18
-    out = lp_fast(out, 1400)
-    return out * env_adsr(n, 0.6, 0.4, 0.85, 0.8)
+    for note in notes:
+        for det in (-0.07, 0.07):
+            f = midi(note + det)
+            # A band-limited saw from a few harmonics (soft and dark).
+            for h in range(1, 7):
+                out += np.sin(2 * np.pi * f * h * t + rng.uniform(0, 6.28)) / (h**1.3)
+    out = lowpass(out, 1100)
+    a, r = int(0.35 * SR), int(0.5 * SR)
+    env = np.ones(n)
+    env[:a] = np.linspace(0, 1, a) ** 2
+    env[-r:] *= np.linspace(1, 0, r)
+    return out * env / (len(notes) * 6)
 
 
-def pluck(freq, dur):
+def bass_note(freq, dur, decay=0.55):
     n = int(dur * SR)
     t = np.arange(n) / SR
-    tone = np.sin(2 * np.pi * freq * t) + 0.35 * np.sin(2 * np.pi * freq * 2 * t) + 0.12 * np.sin(2 * np.pi * freq * 3 * t)
-    e = np.exp(-t * 7.0) * np.minimum(1, t / 0.004)
-    return tone * e * 0.5
+    x = np.sin(2 * np.pi * freq * t) + 0.18 * np.sin(4 * np.pi * freq * t) + 0.05 * np.sin(6 * np.pi * freq * t)
+    env = np.minimum(1, t / 0.006) * np.exp(-t / decay)
+    rel = min(n, int(0.04 * SR))
+    env[-rel:] *= np.linspace(1, 0, rel)
+    return np.tanh(1.4 * x * env) / np.tanh(1.4)
 
 
-def kick(n=int(0.35 * SR)):
+def kick():
+    n = int(0.32 * SR)
     t = np.arange(n) / SR
-    f = 50 + 90 * np.exp(-t * 30)
+    f = 48 + 70 * np.exp(-t / 0.035)
     ph = 2 * np.pi * np.cumsum(f) / SR
-    return np.sin(ph) * np.exp(-t * 9) * 0.9
+    body = np.sin(ph) * np.exp(-t / 0.14)
+    click = lowpass(rng.uniform(-1, 1, n) * np.exp(-t / 0.002), 2500) * 0.15
+    return body + click
 
 
-def hat(n=int(0.06 * SR)):
+def clap():
+    n = int(0.25 * SR)
     t = np.arange(n) / SR
-    noise = rng.standard_normal(n)
-    return hp_fast(noise, 7000) * np.exp(-t * 60) * 0.18
+    noise = rng.uniform(-1, 1, n)
+    env = np.zeros(n)
+    for k, d in enumerate((0.0, 0.009, 0.018)):  # three hands
+        i = int(d * SR)
+        env[i:] += np.exp(-(t[: n - i]) / (0.004 if k < 2 else 0.06)) * (0.7 if k < 2 else 1.0)
+    x = highpass(lowpass(noise * env, 3800), 1000)
+    return x / (np.max(np.abs(x)) + 1e-9)
 
 
-def swell(dur):
-    """Filtered noise rising into a chapter card."""
-    n = int(dur * SR)
-    t = np.linspace(0, 1, n)
-    noise = rng.standard_normal(n)
-    lo = lp_fast(noise, 3000) - lp_fast(noise, 300)
-    return lo * (t**2.2) * 0.22
-
-
-def hit(dur=2.5):
-    n = int(dur * SR)
+def shaker(accent):
+    n = int(0.07 * SR)
     t = np.arange(n) / SR
-    body = np.sin(2 * np.pi * 55 * t) * np.exp(-t * 3.5) * 0.6
-    air = lp_fast(rng.standard_normal(n), 2500) * np.exp(-t * 2.2) * 0.12
-    return body + air
+    env = np.minimum(1, t / 0.012) * np.exp(-t / 0.022)
+    x = highpass(lowpass(rng.uniform(-1, 1, n), 11000), 5500) * env
+    return x / (np.max(np.abs(x)) + 1e-9) * (1.0 if accent else 0.55)
 
 
-def add(buf, x, at):
-    i = int(at * SR)
-    if i >= len(buf):
+def conga(kind):
+    n = int(0.4 * SR)
+    t = np.arange(n) / SR
+    f0 = 196 if kind == "lo" else 262
+    f = f0 * (1 + 0.25 * np.exp(-t / 0.01))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    body = np.sin(ph) * np.exp(-t / (0.16 if kind == "lo" else 0.11))
+    slap = highpass(rng.uniform(-1, 1, n) * np.exp(-t / 0.004), 1500) * 0.25
+    return body + slap
+
+
+def add(buf, x, at, gain=1.0):
+    i = int(round(at * SR))
+    if i >= len(buf) or i + len(x) <= 0:
         return
+    if i < 0:
+        x, i = x[-i:], 0
     j = min(len(buf), i + len(x))
-    buf[i:j] += x[: j - i]
+    buf[i:j] += x[: j - i] * gain
+
+
+def reverb(x, seconds=1.4, mix=0.18):
+    """A soft room: convolution with decaying, darkened noise."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    ir = rng.normal(0, 1, n) * np.exp(-t / (seconds / 6.9))
+    ir = lowpass(ir, 4500)
+    ir[: int(0.012 * SR)] = 0  # a little pre-delay
+    ir /= np.sqrt(np.sum(ir**2))
+    size = 1 << int(np.ceil(np.log2(len(x) + n)))
+    wet = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[: len(x)]
+    return x * (1 - mix) + wet * mix * 2.2
 
 
 def read_wav(path):
@@ -144,59 +247,132 @@ def read_wav(path):
     return data
 
 
+def music_bed(total, groove_from, end_start):
+    """The bed as a stereo pair: (left, right)."""
+    n = int((total + 2.5) * SR)
+    gtr, padb, bass, kicks, perc_l, perc_r = (np.zeros(n) for _ in range(6))
+    pump = np.ones(n)
+    kick_s, clap_s = kick(), clap()
+    conga_s = {k: conga(k) for k in ("lo", "hi")}
+    bars = int(np.ceil((end_start + 0.01) / BAR)) + 1
+    # Bars line up so a downbeat lands on the first shot (groove_from).
+    first = groove_from - BAR * np.ceil(groove_from / BAR)
+    b = 0
+    while True:
+        t0 = first + b * BAR
+        if t0 >= end_start:
+            break
+        b += 1
+        chord = CHORDS[(b - 1) % 4]
+        groove = t0 >= groove_from - 1e-6
+        # Pad, every bar (and over the title).
+        add(padb, pad(PAD[(b - 1) % 4], BAR + 0.6), t0 - 0.05, 1.0)
+        # Guitar: in the intro only the downbeats ring; then the full strum.
+        pattern = STRUM if groove else [(0, "d", 0.8), (6, "d", 0.6), (12, "d", 0.55)]
+        for s, d, lv in pattern:
+            ring = 0.16 if groove and s not in (0, 12) else 0.42
+            add(gtr, strum(chord["guitar"], d, lv, ring), step_time(t0, s))
+        if not groove:
+            continue
+        for s, iv, lv in BASS:
+            add(bass, bass_note(midi(chord["root"] + iv), STEP * (3 if s != 14 else 2) * 0.95), step_time(t0, s), lv)
+        for k in range(4):
+            at = t0 + k * BEAT
+            add(kicks, kick_s, at)
+            i = int(at * SR)
+            # The pump: duck pad and guitar 3.5 dB at each kick, back over a beat.
+            seg = min(n - i, int(BEAT * SR))
+            if seg > 0:
+                ts = np.arange(seg) / (BEAT * SR)
+                pump[i : i + seg] = np.minimum(pump[i : i + seg], 1 - 0.33 * (1 - ts) ** 2.2)
+            if k in (1, 3):
+                add(perc_r, clap_s, at, 0.25)
+                add(perc_l, clap_s, at + 0.004, 0.2)
+        for s in range(16):
+            add(perc_r, shaker(s % 2 == 0 and s % 4 == 2), step_time(t0, s), 0.13)
+        for s, kind in CONGA:
+            add(perc_l, conga_s[kind], step_time(t0, s), 0.22)
+
+    # The end: one last D strum that rings, over a held pad.
+    end_len = total - end_start + 2.0
+    add(gtr, strum(CHORDS[0]["guitar"] + [69, 74], "d", 1.0, end_len), end_start)
+    add(padb, pad([57, 62, 66, 69], end_len), end_start, 1.1)
+    add(bass, bass_note(midi(38), end_len, decay=1.2), end_start, 0.7)
+
+    # The guitar and pad open up over the first shot instead of a riser.
+    ramp = np.clip((np.arange(n) / SR - (groove_from - 2.0)) / 2.0, 0, 1)
+    # The guitar's body: warmth under 300 Hz, the pick's edge taken off.
+    gtr = eq(gtr, {80: 0, 150: 5, 300: 3, 700: 0, 1500: -3, 3000: -6, 6000: -10})
+    gtr = gtr * (0.65 + 0.35 * ramp) * pump
+    padb = padb * pump
+    # Balance (by ear-equivalent RMS targets), then the room.
+    def norm(x, rms):
+        r = np.sqrt(np.mean(x[x != 0] ** 2)) if np.any(x) else 1
+        return x * rms / (r + 1e-12)
+
+    gtr = norm(gtr, 0.11)
+    padb = norm(padb, 0.06)
+    bass = norm(bass, 0.055)
+    kicks = norm(kicks, 0.06)
+    perc_l = norm(perc_l, 0.035)
+    perc_r = norm(perc_r, 0.035)
+    # Guitar a little left of centre and wide (a 12 ms copy right); pad wide; bass and kick centre.
+    d = int(0.012 * SR)
+    gtr_r = np.concatenate([np.zeros(d), gtr[:-d]]) * 0.8
+    pad_r = np.concatenate([np.zeros(int(0.017 * SR)), padb[: -int(0.017 * SR)]])
+    left = gtr + padb + bass + kicks + perc_l + perc_r * 0.35
+    right = gtr_r + pad_r + bass + kicks + perc_r + perc_l * 0.35
+    # Room for the voice: a little less 1 kHz, and less air on the shaker.
+    tone = {60: 0, 500: 0, 1000: -4, 1600: -3, 2500: -1, 8000: -1, 14000: -4, 18000: -8}
+    left, right = reverb(eq(left, tone)), reverb(eq(right, tone))
+    # Fade in, and out after the last chord.
+    fi = int(1.0 * SR)
+    for ch in (left, right):
+        ch[:fi] *= np.linspace(0, 1, fi)
+        fo = int(2.5 * SR)
+        e = int((total + 0.3) * SR)
+        ch[e - fo : e] *= np.linspace(1, 0, fo)
+        ch[e:] = 0
+    return left, right
+
+
+def write(path, stereo):
+    with wave.open(path, "w") as w:
+        w.setnchannels(2)
+        w.setsampwidth(2)
+        w.setframerate(SR)
+        w.writeframes((np.clip(stereo, -1, 1) * 32767).astype(np.int16).tobytes())
+
+
+def master(stereo):
+    """-16 LUFS (pyloudnorm), peaks held under -1 dBFS by a soft limiter."""
+    try:
+        import pyloudnorm
+
+        lufs = pyloudnorm.Meter(SR).integrated_loudness(stereo)
+        stereo = stereo * 10 ** ((-16 - lufs) / 20)
+    except ImportError:
+        stereo = stereo * 0.7 / (np.max(np.abs(stereo)) + 1e-9)
+    ceiling = 10 ** (-1 / 20)
+    knee = 0.75 * ceiling
+    over = np.abs(stereo) > knee
+    stereo[over] = np.sign(stereo[over]) * (knee + (ceiling - knee) * np.tanh((np.abs(stereo[over]) - knee) / (ceiling - knee)))
+    return stereo
+
+
 def main():
+    args = sys.argv[1:]
+    if "--music-only" in args:
+        secs = float(args[args.index("--music-only") + 1])
+        l, r = music_bed(secs, 4.0, secs - 4.0)
+        out = os.path.join(BUILD, "music-preview.wav")
+        write(out, master(np.stack([l, r], axis=1)))
+        print(out)
+        return
     tl = json.load(open(os.path.join(BUILD, "timeline.json")))
     total = tl["total"]
-    n = int((total + 1.5) * SR)
-    music = np.zeros(n)
-    groove_from = tl.get("title_end", 10.0)
-    end_start = tl.get("end_start", total - 6)
-
-    bars = int(total / BAR) + 2
-    for b in range(bars):
-        t0 = b * BAR
-        if t0 > end_start + BAR:
-            break
-        chord = CHORDS[b % 4]
-        # The pad, every bar.
-        add(music, pad_note([midi(x) for x in chord[1:4]], int(BAR * SR) + int(0.8 * SR)) * 0.55, t0)
-        # The sub bass, on the root.
-        nb = int(BAR * SR)
-        tb = np.arange(nb) / SR
-        bass = np.sin(2 * np.pi * midi(chord[0] - 12) * tb) * env_adsr(nb, 0.02, 0.2, 0.7, 0.2) * 0.32
-        if t0 >= groove_from:
-            add(music, bass, t0)
-        # The arpeggio: eighths up the chord, from the start (softer in the intro).
-        arp = [chord[1], chord[2], chord[3], chord[4], chord[3] + 12 if chord[3] + 12 < 84 else chord[2], chord[4], chord[3], chord[2]]
-        for k, note in enumerate(arp):
-            at = t0 + k * BEAT / 2
-            level = 0.22 if t0 >= groove_from else 0.14
-            add(music, pluck(midi(note + 12), 0.5) * level, at)
-        # Drums once the tour starts, but not on the end card.
-        if groove_from <= t0 < end_start:
-            for k in range(4):
-                if k in (0, 2):
-                    add(music, kick() * 0.55, t0 + k * BEAT)
-            for k in range(8):
-                if k % 2 == 1:
-                    add(music, hat(), t0 + k * BEAT / 2)
-
-    # Chapter swells and hits.
-    for c in tl.get("chapters", []):
-        add(music, swell(1.6), c - 1.6)
-        add(music, hit(), c)
-    # The end: a held D chord with a hit.
-    add(music, hit(3.5), end_start)
-    end_len = int((total - end_start + 1.5) * SR)
-    add(music, pad_note([midi(x) for x in [62, 66, 69, 74]], end_len) * 0.8, end_start)
-    for k, note in enumerate([62, 66, 69, 74, 78]):
-        add(music, pluck(midi(note + 12), 2.0) * 0.25, end_start + k * 0.12)
-
-    # Fade in and out.
-    fi = int(1.2 * SR)
-    music[:fi] *= np.linspace(0, 1, fi)
-    fo = int(3.0 * SR)
-    music[-fo:] *= np.linspace(1, 0, fo)
+    left, right = music_bed(total, tl.get("title_end", 4.0), tl.get("end_start", total - 6))
+    n = len(left)
 
     # The voice, and the music stepping back under it.
     voice = np.zeros(n)
@@ -206,55 +382,26 @@ def main():
         add(voice, v, line["start"])
         i = int(line["start"] * SR)
         duck[max(0, i - int(0.25 * SR)) : i + len(v) + int(0.15 * SR)] = 1
-    # Smooth the ducking (quick down, slower back up), on a 1 ms grid.
-    acc = 0.0
-    # Blockwise smoothing for speed: compute on a 1 ms grid, then interpolate.
+    # Quick down, slower back up, on a 1 ms grid.
     step = SR // 1000
     grid = duck[::step]
     g = np.empty_like(grid)
-    kd = np.exp(-1 / (0.08 * 1000))
-    ku = np.exp(-1 / (0.18 * 1000))
+    acc = 0.0
+    kd, ku = np.exp(-1 / 80), np.exp(-1 / 220)
     for i, x in enumerate(grid):
         k = kd if x > acc else ku
         acc = k * acc + (1 - k) * x
         g[i] = acc
-    sm = np.interp(np.arange(n), np.arange(len(g)) * step, g)
-    gain = 10 ** (-9.5 * sm / 20)
+    gain = 10 ** (-9.5 * np.interp(np.arange(n), np.arange(len(g)) * step, g) / 20)
 
-    music_rms = np.sqrt(np.mean(music**2)) + 1e-9
-    music *= 0.11 / music_rms  # about -19 dBFS RMS before ducking
-    voice_peak = np.max(np.abs(voice)) + 1e-9
-    voice *= 0.7 / voice_peak
-
-    mix = music * gain + voice
-    peak = np.max(np.abs(mix))
-    if peak > 0.89:
-        mix *= 0.89 / peak
+    music = np.stack([left, right], axis=1)
+    music *= 0.16 / (np.sqrt(np.mean(music**2)) + 1e-9)  # about -16 dBFS RMS before ducking
+    voice *= 0.7 / (np.max(np.abs(voice)) + 1e-9)
+    stereo = music * gain[:, None] + voice[:, None]
+    stereo = master(stereo)
     out = os.path.join(BUILD, "mix.wav")
-    stereo = np.stack([mix, mix], axis=1)
-    # A touch of width on the music: delay the right channel's music by 9 ms.
-    d = int(0.009 * SR)
-    stereo[d:, 1] = (music * gain)[:-d] + voice[d:]
-    stereo[:d, 1] = voice[:d]
-    # -16 LUFS (pyloudnorm if installed), peaks held under -1 dBFS by a soft limiter.
-    try:
-        import pyloudnorm
-
-        lufs = pyloudnorm.Meter(SR).integrated_loudness(stereo)
-        stereo *= 10 ** ((-16 - lufs) / 20)
-    except ImportError:
-        pass
-    ceiling = 10 ** (-1 / 20)
-    over = np.abs(stereo) > 0.75 * ceiling
-    stereo[over] = np.sign(stereo[over]) * (
-        0.75 * ceiling + 0.25 * ceiling * np.tanh((np.abs(stereo[over]) - 0.75 * ceiling) / (0.25 * ceiling))
-    )
-    with wave.open(out, "w") as w:
-        w.setnchannels(2)
-        w.setsampwidth(2)
-        w.setframerate(SR)
-        w.writeframes((stereo * 32767).astype(np.int16).tobytes())
-    print(out, f"{len(mix) / SR:.1f} s")
+    write(out, stereo)
+    print(out, f"{n / SR:.1f} s")
 
 
 if __name__ == "__main__":

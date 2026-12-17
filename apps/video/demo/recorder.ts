@@ -1,6 +1,6 @@
 // Real screen recordings of the website for the demo film (docs/plans/demo-video.md). Chromium's
 // own screencast (CDP Page.startScreencast) sends a frame each time the page paints, with its
-// time; `Recording.save` turns that into a steady 30 fps clip (holding each frame until the next
+// time; `Recording.save` turns that into a steady 60 fps clip (holding each frame until the next
 // paint) and encodes it with ffmpeg. The screencast is drawn at CSS pixels whatever the device
 // scale, so capture-web.ts films a 2880 × 1800 window with the page zoomed 2× (the same layout
 // as 1440 × 900, at twice the pixels). Headless Chromium draws no mouse pointer: `glide` and
@@ -11,7 +11,7 @@ import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CDPSession, Page } from "playwright-core";
 
-export const FPS = 30;
+export const FPS = 60;
 
 interface Frame {
   t: number;
@@ -53,7 +53,7 @@ export async function glide(page: Page, x: number, y: number, ms = 700) {
     };
   };
   // The curve, sampled finely for the film.
-  for (let i = 0; i <= 30; i++) track.push({ t: t0 + (ms * i) / 30, ...at(i / 30) });
+  for (let i = 0; i <= 60; i++) track.push({ t: t0 + (ms * i) / 60, ...at(i / 60) });
   for (;;) {
     const k = (Date.now() - t0) / Math.max(1, ms);
     const p = at(k);

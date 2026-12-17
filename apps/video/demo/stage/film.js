@@ -4,14 +4,14 @@
 // render script (demo/render.ts) steps through every frame and saves each picture.
 //
 // The edit (which recording, which part, the camera and the words) is demo/edit.js. Recordings
-// are JPEG frames at 30 fps in build/demo/frames/<clip>/ (demo/prepare.ts makes them), and
+// are JPEG frames at 60 fps in build/demo/frames/<clip>/ (demo/prepare.ts makes them), and
 // build/demo/clips.json says how many each has and where the website's mouse went.
 import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { buildPhone, buildWindow } from "./phone.js";
 import { shots, chapterTimes } from "../edit.js";
 
-const FPS = 30;
+const FPS = 60;
 const W = 1920;
 const H = 1080;
 const ROOT = "/apps/video/build/demo";

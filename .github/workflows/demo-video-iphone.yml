@@ -64,13 +64,37 @@ jobs:
           for _ in $(seq 1 50); do grep -q "Recording started" "$out/record.log" && break; sleep 0.2; done
           python3 -c 'import time; print(time.time())' > "$out/recording-start.txt"
           cat "$out/record.log"
+          # Run from the .xctestrun the build wrote, with the app's path spelled out: resolving
+          # the scheme again sometimes looks for ".../SundeckPro" without ".app" and stops.
+          run=$(ls "$RUNNER_TEMP"/dd/Build/Products/*.xctestrun | head -1)
+          python3 - "$run" <<'PY'
+          import plistlib, sys
+          path = sys.argv[1]
+          doc = plistlib.load(open(path, "rb"))
+          def fix(t):
+              for key in ("UITargetAppPath", "TestHostPath"):
+                  v = t.get(key)
+                  if v and v.rstrip("/").endswith("/SundeckPro"):
+                      t[key] = v.rstrip("/") + ".app"
+                  print(key, t.get(key))
+          for conf in doc.get("TestConfigurations", []):
+              for t in conf.get("TestTargets", []):
+                  fix(t)
+          for k, t in doc.items():
+              if isinstance(t, dict) and "TestBundlePath" in t:
+                  fix(t)
+          plistlib.dump(doc, open(path, "wb"))
+          PY
           set +e
-          TEST_RUNNER_DEMO_VIDEO=1 TEST_RUNNER_DEMO_LOG_DIR="$out" \
-            xcodebuild test-without-building -project SundeckPro.xcodeproj -scheme SundeckProUITests \
-            -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:SundeckProUITests/DemoVideoTests -resultBundlePath "$RUNNER_TEMP/demo.xcresult" \
-            2>&1 | tee "$out/test.log"
-          status=${PIPESTATUS[0]}
+          for attempt in 1 2; do
+            TEST_RUNNER_DEMO_VIDEO=1 TEST_RUNNER_DEMO_LOG_DIR="$out" \
+              xcodebuild test-without-building -xctestrun "$run" -destination "id=$device" \
+              -only-testing:SundeckProUITests/DemoVideoTests \
+              -resultBundlePath "$RUNNER_TEMP/demo-$attempt.xcresult" 2>&1 | tee -a "$out/test.log"
+            status=${PIPESTATUS[0]}
+            grep -q "couldn’t be read" "$out/test.log" || break
+            echo "The runner couldn't find the app; trying again."
+          done
           set -e
           kill -INT $rec
           wait $rec || true
@@ -94,6 +118,6 @@ jobs:
         if: always()
         with:
           name: demo-video-iphone-results
-          path: ${{ runner.temp }}/demo.xcresult
+          path: ${{ runner.temp }}/demo-*.xcresult
           if-no-files-found: ignore
           retention-days: 14
