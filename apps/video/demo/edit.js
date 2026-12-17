@@ -74,7 +74,8 @@ export const shots = [
     { say: "today" },
   ),
   P(
-    at("on-my-way", -0.4),
+    // The text sheet slides up about 3 s before the test notes it.
+    at("on-my-way-sheet", -4.3),
     3.6,
     { to: { layout: "right", raw: { dist: 330, ty: -40 } } },
     C(...DAY, "One tap: On My Way."),
@@ -88,16 +89,18 @@ export const shots = [
     { say: "checklist", free: true },
   ),
   P(
-    at("test-result", -1.2),
+    // After the save: the job's test card (the sheet showed stale field errors).
+    at("add-finding", -3.3),
     1.8,
     { to: { layout: "left", raw: { dist: 360 } } },
     C(...DAY, "Pressure tests, worked out.", "right"),
   ),
   P(
-    at("add-finding", 7.5),
+    // The finding typed, then its severity picked.
+    at("add-finding", 26.4),
     2,
     { to: { layout: "left", raw: { dist: 330, ty: 20 } } },
-    C(...DAY, "Pin the leak on the pool.", "right"),
+    C(...DAY, "Log each finding.", "right"),
   ),
 
   // 02 Reports
@@ -112,7 +115,7 @@ export const shots = [
     at("sign-report", -1.4),
     3.1,
     { to: { layout: "right", raw: { dist: 350 } } },
-    C(...REPORTS, "Signed on the spot."),
+    C(...REPORTS, "Reviewed with the customer."),
   ),
   {
     kind: "phone",
@@ -122,29 +125,18 @@ export const shots = [
     caption: C(...REPORTS, "What the homeowner gets.", "right"),
   },
 
-  // 03 Billing
-  P(
-    at("send-quote", -1.6),
-    2.6,
-    { to: { layout: "right" } },
-    C(...BILLING, "Quote from your price book."),
-    { say: "billing", free: true },
-  ),
-  P(
-    at("payment", 1.2),
-    3,
-    { to: { layout: "right", raw: { dist: 340 } } },
-    C(...BILLING, "Invoiced and paid on site."),
-  ),
+  // 03 Billing (run 8 stopped at the signature: the customer's invoice page for now)
+  {
+    kind: "phone",
+    dur: 4.2,
+    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 900 },
+    cam: { to: { layout: "right" } },
+    caption: C(...BILLING, "Invoiced and paid on site."),
+    say: "billing",
+    free: true,
+  },
 
   // 04 Customers
-  P(
-    at("messages", 1.5),
-    3.4,
-    { to: { layout: "left" } },
-    C(...CUSTOMERS, "Every text in one thread.", "right"),
-    { say: "messages" },
-  ),
   Wb(
     "office-messages",
     1,
@@ -155,7 +147,8 @@ export const shots = [
       from: { raw: { dist: 1050, ty: -70, pitch: 0.2, yaw: -0.16 } },
       to: { raw: { dist: 560, ty: -6, pitch: 0.03 } },
     },
-    C(...CUSTOMERS, "The office sees it too."),
+    C(...CUSTOMERS, "Every text in one thread."),
+    { say: "messages" },
   ),
 
   // 05 Techs and routes
