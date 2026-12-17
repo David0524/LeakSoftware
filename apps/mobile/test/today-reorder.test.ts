@@ -92,13 +92,13 @@ const move = (
   );
 
 describe("which stops can move (the shared rule, core todayStopLock and todayMoves)", () => {
-  it("locks started stops, promised times, done stops, and two-tech jobs on every day", () => {
+  it("locks started stops, done stops, and two-tech jobs on every day", () => {
     const lock = (over: Partial<ReorderStop>) =>
       reorderRows([stop("a", "09:00", over)], today, TZ)[0]!.lock;
     expect(lock({ status: "in_progress" })).toBe("Started");
-    expect(lock({ arrival_fixed: true })).toBe("Locked");
-    expect(lock({ lock_time: true })).toBe("Time locked");
-    // A day lock stays on its day but may change its place in it.
+    // A locked stop moves within its day and keeps its time (owner, 2026-12-17).
+    expect(lock({ arrival_fixed: true })).toBeNull();
+    expect(lock({ lock_time: true })).toBeNull();
     expect(lock({ lock_day: true })).toBeNull();
     expect(lock({ stop_done_on: today })).toBe("Done");
     expect(lock({ status: "done" })).toBe("Done");
@@ -130,8 +130,7 @@ describe("which stops can move (the shared rule, core todayStopLock and todayMov
     expect(by.s).toMatchObject({ canUp: false, canDown: false, canLater: false });
     // Right after the started stop: nowhere to go up to.
     expect(by.a).toMatchObject({ lock: null, canUp: false, canDown: true, canLater: true });
-    expect(by.p?.lock).toBe("Locked");
-    expect(by.p).toMatchObject({ canUp: false, canDown: false });
+    expect(by.p).toMatchObject({ lock: null, canUp: true, canDown: true, canLater: true });
     // The last stop still to do: up only (it can go above a promised one), no Do Later.
     expect(by.b).toMatchObject({ canUp: true, canDown: false, canLater: false });
   });
@@ -182,7 +181,7 @@ describe("the move", () => {
     expect(orderAfter(stops, move(stops, "d", 0).updates)).toEqual(["d", "a", "b", "c"]);
   });
 
-  it("keeps promised and started stops where they are", () => {
+  it("keeps promised times and started stops where they are", () => {
     const stops = [
       stop("s", "08:00", { status: "in_progress" }),
       stop("a", "09:30"),
@@ -194,7 +193,11 @@ describe("the move", () => {
     expect(change.updates.find((u) => u.id === "p")?.scheduled_start).toBeUndefined();
     expect(orderAfter(stops, change.updates)).toEqual(["s", "p", "b", "a"]);
     expect(move(stops, "s", "later").error).toBe("Started, so it stays where it is.");
-    expect(move(stops, "p", "later").error).toBe("Locked, so it stays where it is.");
+    // A promised stop moves and keeps its time (owner, 2026-12-17).
+    const late = move(stops, "p", "later");
+    expect(late.error).toBeUndefined();
+    expect(late.updates.find((u) => u.id === "p")?.scheduled_start).toBeUndefined();
+    expect(orderAfter(stops, late.updates)).toEqual(["s", "a", "b", "p"]);
     expect(move(stops, "b", 0).updates.length).toBeGreaterThan(0);
     // Nothing goes above the started stop: place 0 is right after it.
     expect(orderAfter(stops, move(stops, "b", 0).updates)[0]).toBe("s");

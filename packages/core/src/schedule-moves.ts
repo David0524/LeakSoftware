@@ -722,7 +722,7 @@ export interface TodayMoveStop {
   id: string;
   /** Done for the day (folded away): stays where it is, and nothing moves above it. */
   done: boolean;
-  /** Why it can't move ("Started", "Locked", "Time locked"), or null. */
+  /** Why it can't move ("Started", "Two techs"), or null. */
   lock: string | null;
   /** In progress: nothing moves above it. */
   started: boolean;
@@ -730,14 +730,15 @@ export interface TodayMoveStop {
 
 /**
  * Why a stop on Today can't move, in Reorder's words, or null when it can: a started job is in
- * progress, a time lock (Time or Both) keeps its clock time, and a two-tech job is in two routes.
- * A day lock alone stays on its day but may change its place in it (owner, 2026-10-20: locks by
- * day, time, or both), so it can move here. The words are the lock icons' ("Locked", "Time
- * locked"), with no clock time (owner, 2026-10-21).
+ * progress, and a two-tech job is in two routes. A locked stop (Day, Time or Both) moves within
+ * its day and keeps its time (owner, 2026-12-17: "the time should stay the same and we optimize
+ * manually"; Time locks used to hold a stop in place). The words are the lock icons' ("Started",
+ * "Two techs"), with no clock time (owner, 2026-10-21).
  */
 export function todayStopLock(job: PlanJob, _timeZone?: string): string | null {
-  const lock = lockReason(job);
-  return lock ? LOCK_LABELS[lock] : null;
+  if (lockReason(job) === "started") return LOCK_LABELS.started;
+  if (job.second_tech_id) return LOCK_LABELS.two_techs;
+  return null;
 }
 
 /** Do Later (last of the stops still to do), Move Up, Move Down, or a place (0 = first to do). */

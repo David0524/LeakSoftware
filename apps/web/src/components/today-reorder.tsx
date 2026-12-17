@@ -28,7 +28,7 @@ import { buttonClass, cx } from "./ui";
 export interface StopMoves {
   jobId: string;
   customer: string;
-  /** "Started", "Locked", "Time locked", or null when it can move. */
+  /** "Started", "Two techs", or null when it can move. */
   lock: string | null;
   up: boolean;
   down: boolean;

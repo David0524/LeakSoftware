@@ -905,9 +905,18 @@ public func lockReason<J: PlanJobFields>(_ job: J) -> LockReason? {
     return nil
 }
 
+/// Whether a job's place in its day is the one someone gave it, not its time: a time-locked job
+/// (Time or Both) moved by hand keeps its time and goes where it was put (owner, 2026-12-17). A
+/// shared job is in two routes, so its time places it. Core `placedByHand`.
+private func placedByHand<J: PlanJobFields>(_ job: J) -> Bool {
+    let lock = jobLock(job)
+    return (lock == .time || lock == .both) && job.routeOrder != nil && !present(job.secondTechId)
+}
+
 /// A day's jobs in route order. Times decide it (they are what techs and customers see, and
 /// someone may have changed one by hand); the saved place breaks ties, and jobs without a time
-/// go last.
+/// go last. A time-locked job keeps the place it was given (`placedByHand`): it goes before the
+/// first other job saved later in the route (with no saved place, or shared, booked later).
 public func inRouteOrder<J: PlanJobFields>(_ jobs: [J]) -> [J] {
     // `Date.parse(…) || Infinity`, then `a - b || …`: NaN and 0 fall through to the next key.
     let time = { (s: String?) -> Double in
@@ -915,13 +924,33 @@ public func inRouteOrder<J: PlanJobFields>(_ jobs: [J]) -> [J] {
         return t == 0 ? .infinity : t
     }
     let order = { (o: Int?) in o.map(Double.init) ?? .infinity }
-    return ECMA.sort(jobs) { a, b in
+    let byTime = { (a: J, b: J) -> Double in
         let t = time(a.scheduledStart) - time(b.scheduledStart)
         if t != 0 && !t.isNaN { return t }
         let o = order(a.routeOrder) - order(b.routeOrder)
         if o != 0 && !o.isNaN { return o }
         return Double(ECMA.localeCompare(a.id, b.id))
     }
+    let rest = ECMA.sort(jobs.filter { !placedByHand($0) }, byTime)
+    let placed = ECMA.sort(jobs.filter { placedByHand($0) }) { a, b in
+        let o = Double(a.routeOrder!) - Double(b.routeOrder!)
+        return o != 0 ? o : byTime(a, b)
+    }
+    var out: [J] = []
+    var i = 0
+    for p in placed {
+        while i < rest.count {
+            let r = rest[i]
+            // A shared job's saved place is its main tech's, so its time places it.
+            let byPlace = r.routeOrder != nil && !present(r.secondTechId)
+            let before = byPlace ? r.routeOrder! < p.routeOrder! : time(r.scheduledStart) < time(p.scheduledStart)
+            if !before { break }
+            out.append(r)
+            i += 1
+        }
+        out.append(p)
+    }
+    return out + rest[i...]
 }
 
 /// How long a job takes: its saved times, else the shop's default.

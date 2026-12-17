@@ -132,6 +132,28 @@ describe("jobs as stops", () => {
     expect(tie.map((j) => j.id)).toEqual(["y", "x"]);
   });
 
+  it("keeps a time-locked job where it was put, not where its time falls", () => {
+    const t = (h: number) => `2026-10-13T${h}:00:00Z`;
+    const list = inRouteOrder([
+      job({ id: "a", scheduled_start: t(15), route_order: 2 }),
+      job({ id: "b", scheduled_start: t(16), route_order: 3 }),
+      // Booked last, put first.
+      job({ id: "c", scheduled_start: t(20), route_order: 1, lock_time: true }),
+      // Booked early, put after b. With no saved place, e's time places it.
+      job({ id: "d", scheduled_start: t(14), route_order: 4, arrival_fixed: true }),
+      job({ id: "e", scheduled_start: t(17), lock_time: true }),
+      // Shared: its time places it.
+      job({
+        id: "f",
+        scheduled_start: t(13),
+        route_order: 9,
+        lock_time: true,
+        second_tech_id: "p",
+      }),
+    ]);
+    expect(list.map((j) => j.id)).toEqual(["f", "c", "a", "b", "d", "e"]);
+  });
+
   it("makes stops with durations, fixed times, and today's earliest start", () => {
     const ctx = { timeZone: TZ, settings: ROUTING_DEFAULTS, techId: "tony", nowMin: 600 };
     const free = stopFor(

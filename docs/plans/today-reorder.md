@@ -31,7 +31,8 @@ and behavior.
 - Both use the Schedule's existing move (`moveJobChange` in packages/core/src/schedule-moves.ts,
   ported in apps/ios/Sources/SundeckCore/ScheduleMoves.swift): same tech, same day, a new place in
   the route. Do Later is the place after the last stop; Move Up and Move Down are one place up or
-  down. Its rules apply unchanged: time-locked stops (Time or Both) never move, started jobs stay on the schedule,
+  down. Its rules apply unchanged: time-locked stops (Time or Both) keep their times wherever they go
+  (owner, 2026-12-17; they used to stay in place), started jobs stay on the schedule,
   stops after a moved one move later only when they must, and techs move only their own jobs.
   Its messages are shown as they are.
 - Can't move: done stops (folded away already) and started jobs (in progress). Owners and admins
@@ -48,4 +49,4 @@ and behavior.
 - Do Later, Reorder, Done, Move Up, Move Down, Undo (Title Case buttons).
 - After Do Later: "Moved" (the move's own message; no clock times since the owner's 2026-10-21
   decision).
-- A stop that can't move, in Reorder: "Started", "Locked", "Time locked" or "Two techs" beside the lock (the lock icons' words, no clock time; a Day lock alone can move within its day).
+- A stop that can't move, in Reorder: "Started" or "Two techs" beside the lock (the lock icons' words, no clock time). Locked stops (Day, Time or Both) move within their day; a Time or Both lock keeps its time and the place it was put (owner, 2026-12-17).

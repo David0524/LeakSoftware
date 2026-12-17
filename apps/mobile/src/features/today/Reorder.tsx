@@ -223,7 +223,7 @@ export function useRowPlaces() {
 /**
  * A stop in Reorder's edit mode: its number, time and customer, then the drag handle (≡) at the
  * trailing edge with Move Up and Move Down under the name, or a lock and why it can't move
- * ("Started", "Locked", "Time locked"). `drive` is the drive into it, a chip before the handle
+ * ("Started", "Two techs"). `drive` is the drive into it, a chip before the handle
  * (docs/design/2026-10-21-schedule-tile.md: no drive lines between stops).
  */
 export function ReorderStopRow({

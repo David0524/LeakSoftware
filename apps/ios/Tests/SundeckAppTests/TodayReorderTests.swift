@@ -113,7 +113,7 @@ import Testing
         #expect(day(Self.me).map(\.id) == shown)
     }
 
-    @Test func startedPromisedAndDoneStopsKeepTheirPlace() throws {
+    @Test func startedAndDoneStopsKeepTheirPlace() throws {
         try sync.write("job", id: id(2), companyId: Self.company, ["status": "in_progress"])
         try sync.write("job", id: id(1), companyId: Self.company, ["arrival_fixed": true])
         let stops = day(Self.me)
@@ -123,9 +123,10 @@ import Testing
             }
         }
         #expect(lock(2) == .started && lock(2)?.text == "Started")
-        #expect(lock(1) == .locked && lock(1)?.text == "Locked")
+        // A stop locked to its day and time moves within the day (owner, 2026-12-17).
+        #expect(lock(1) == nil)
         #expect(lock(5) == nil)
-        #expect(index(2, .later) == nil && index(1, .down) == nil)
+        #expect(index(2, .later) == nil)
         // Noah can't go in front of the started stop, only after it.
         #expect(index(5, .place(0)) == 1)
         #expect(index(5, .up) == 1)
@@ -135,7 +136,7 @@ import Testing
         let done = try #require(day(Self.me).first { $0.id == id(2) })
         #expect(todayStopLock(done, routeTech: Self.me, today: "2026-10-20", timeZone: "America/Phoenix") == .done)
 
-        // A day lock may change its place in the day; a time lock keeps its clock time.
+        // A day lock and a time lock both may change their place in the day.
         let noahLock = {
             self.day(Self.me).first { $0.id == self.id(5) }.flatMap {
                 todayStopLock($0, routeTech: Self.me, today: "2026-10-20", timeZone: "America/Phoenix")
@@ -144,7 +145,22 @@ import Testing
         try sync.write("job", id: id(5), companyId: Self.company, ["lock_day": true])
         #expect(noahLock() == nil)
         try sync.write("job", id: id(5), companyId: Self.company, ["lock_day": false, "lock_time": true])
-        #expect(noahLock() == .timeLocked)
+        #expect(noahLock() == nil)
+    }
+
+    /// Owner, 2026-12-17 (Nick, All In Pools): "When we move the order of jobs around it changes
+    /// that schedule job time. There is a way to lock it, but locking it does not allow us to move
+    /// the position on the route." A time-locked stop goes where it's put and keeps its time.
+    @Test func aTimeLockedStopMovesAndKeepsItsTime() throws {
+        for n in [1, 2, 5] { try sync.write("job", id: id(n), companyId: Self.company, ["lock_time": true]) }
+        // The instant to the second (the move may write ".000Z").
+        let times = {
+            self.day(Self.me).map { "\($0.customerName) \(($0.scheduledStart ?? "").prefix(19))" }.sorted()
+        }
+        let before = times()
+        _ = try #require(try move(5, .place(0)))
+        #expect(names(Self.me) == ["Noah Tech", "Grace Holloway", "Riley Rivera"])
+        #expect(times() == before)
     }
 
     @Test func placesCountTheStopsStillToDo() throws {
@@ -200,6 +216,6 @@ import Testing
                 TodayReorderText.moveDown, TodayReorderText.undo,
             ] == ["Do Later", "Reorder", "Done", "Move Up", "Move Down", "Undo"])
         #expect(TodayReorderText.moved("2:15 PM") == "Moved to 2:15 PM")
-        #expect(StopLock.locked.text == "Locked" && StopLock.timeLocked.text == "Time locked")
+        #expect(StopLock.started.text == "Started" && StopLock.twoTechs.text == "Two techs")
     }
 }
