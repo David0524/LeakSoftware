@@ -5028,6 +5028,216 @@
       "result": null
     }
   ],
+  "windowStartClock": [
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "10:00"
+    },
+    {
+      "args": [
+        {},
+        "America/Phoenix"
+      ],
+      "result": null
+    }
+  ],
+  "jobScheduleLabel": [
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "2026-10-20T15:00:00Z",
+        "America/Phoenix"
+      ],
+      "result": "10:00 AM–12:00 PM"
+    },
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "2026-10-18T15:00:00Z",
+        "America/Phoenix"
+      ],
+      "result": "Tue, Oct 20, 10:00 AM–12:00 PM"
+    },
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z"
+        },
+        "2026-10-18T15:00:00Z",
+        "America/Phoenix"
+      ],
+      "result": "Tue, Oct 20, 10:40 AM"
+    },
+    {
+      "args": [
+        {},
+        "2026-10-18T15:00:00Z",
+        "America/Phoenix"
+      ],
+      "result": "Not scheduled"
+    }
+  ],
+  "plannedLabel": [
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": "Planned 10:40 AM"
+    },
+    {
+      "args": [
+        {
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "scheduled_start": "2026-10-20T17:40:00Z"
+        },
+        "America/Phoenix"
+      ],
+      "result": null
+    }
+  ],
+  "arrivalHelp": [
+    {
+      "args": [
+        {
+          "fromMin": 540,
+          "toMin": 660
+        }
+      ],
+      "result": "The customer is told 9:00–11:00 AM. Optimize picks the arrival inside it, and the job stays on its day."
+    },
+    {
+      "args": [
+        null
+      ],
+      "result": "The customer is told an exact time."
+    }
+  ],
+  "arrivalChange": [
+    {
+      "args": [
+        {
+          "id": "a",
+          "scheduled_start": "2026-10-20T21:00:00Z",
+          "scheduled_end": "2026-10-20T22:30:00Z"
+        },
+        {
+          "time": "09:00",
+          "lengthMin": 120
+        },
+        "America/Phoenix"
+      ],
+      "result": {
+        "id": "a",
+        "arrival_from": "2026-10-20T16:00:00.000Z",
+        "arrival_to": "2026-10-20T18:00:00.000Z",
+        "scheduled_start": "2026-10-20T16:00:00.000Z",
+        "scheduled_end": "2026-10-20T17:30:00.000Z"
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "scheduled_start": "2026-10-20T21:00:00Z"
+        },
+        {
+          "time": "13:00",
+          "lengthMin": 180
+        },
+        "America/Phoenix"
+      ],
+      "result": {
+        "id": "a",
+        "arrival_from": "2026-10-20T20:00:00.000Z",
+        "arrival_to": "2026-10-20T23:00:00.000Z"
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "scheduled_start": "2026-10-20T17:00:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        null,
+        "America/Phoenix"
+      ],
+      "result": {
+        "id": "a",
+        "arrival_from": null,
+        "arrival_to": null
+      }
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "scheduled_start": "2026-10-20T17:00:00Z",
+          "arrival_from": "2026-10-20T17:00:00Z",
+          "arrival_to": "2026-10-20T19:00:00Z"
+        },
+        {
+          "time": "10:00",
+          "lengthMin": 120
+        },
+        "America/Phoenix"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "a",
+          "scheduled_start": "2026-10-20T17:00:00Z"
+        },
+        null,
+        "America/Phoenix"
+      ],
+      "result": null
+    },
+    {
+      "args": [
+        {
+          "id": "a"
+        },
+        {
+          "time": "09:00",
+          "lengthMin": 60
+        },
+        "America/Phoenix"
+      ],
+      "result": null
+    }
+  ],
   "windowSummary": [
     {
       "args": [

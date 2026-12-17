@@ -79,7 +79,7 @@ export function ArrivalFields({
         />
       ) : null}
       <p aria-live="polite" className="text-[0.9375rem] text-text-muted">
-        {mode === "window" && !window ? "Pick a start time." : ARRIVAL_WORDS.help(window)}
+        {mode === "window" && !window ? ARRIVAL_WORDS.pickStart : ARRIVAL_WORDS.help(window)}
       </p>
     </div>
   );

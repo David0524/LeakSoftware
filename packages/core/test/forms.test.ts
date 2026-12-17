@@ -115,6 +115,27 @@ describe("newJobRecords", () => {
     });
   });
 
+  it("books an arrival window from the start time", () => {
+    const r = newJobRecords(input, {
+      poolType: null,
+      hasSpa: false,
+      accessNotes: "",
+      timing: {
+        kind: "scheduled",
+        date: "2026-10-14",
+        time: "09:00",
+        timeZone: "America/Phoenix",
+        windowMin: 120,
+      },
+      assignedUserId: null,
+    });
+    expect(r.job).toMatchObject({
+      scheduled_start: "2026-10-14T16:00:00.000Z",
+      arrival_from: "2026-10-14T16:00:00.000Z",
+      arrival_to: "2026-10-14T18:00:00.000Z",
+    });
+  });
+
   it("reuses existing rows and schedules in the shop's time zone", () => {
     const r = newJobRecords(
       { ...input, customerId: "c", propertyId: "p" },

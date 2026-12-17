@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import {
+  stopTimeLabel,
   addDays,
   addMonths,
   canMakeJobs,
@@ -23,7 +24,6 @@ import {
   daySummary,
   formatAddress,
   formatDay,
-  formatTime,
   isManagerRole,
   JOB_LOCK_LABELS,
   JOB_LOCKS,
@@ -328,7 +328,7 @@ export function ScheduleScreen() {
       sample: j.sample === true,
       address: j.property ? formatAddress(j.property) : "",
       location: propertyLocation(j.property),
-      time: j.scheduled_start ? formatTime(j.scheduled_start, tz) : null,
+      time: stopTimeLabel(j, tz),
       status: j.status,
       lock: stopLockTag(j),
       movable: canMoveJob(j.status),
@@ -392,7 +392,7 @@ export function ScheduleScreen() {
     () =>
       (tray ?? []).map((j) => {
         const booked = j.scheduled_start
-          ? `No tech yet · booked ${formatDay(localDate(new Date(j.scheduled_start), tz))} at ${formatTime(j.scheduled_start, tz)}`
+          ? `No tech yet · booked ${formatDay(localDate(new Date(j.scheduled_start), tz))} at ${stopTimeLabel(j, tz)}`
           : null;
         const s = toStop(j, null, null, 0, null);
         return { ...s, note: [booked, s.note].filter(Boolean).join(" · ") || null };
@@ -1182,7 +1182,7 @@ export function ScheduleScreen() {
             .filter((j) => j.id !== id)
             .map((j) => ({
               customer: j.customer?.name ?? "Customer",
-              time: j.scheduled_start ? formatTime(j.scheduled_start, tz) : null,
+              time: stopTimeLabel(j, tz),
             }))
         }
         onClose={() => setMoving(null)}

@@ -34,7 +34,12 @@ import {
   routeLink,
   routeUpdates,
   stopTimeLabel,
+  ARRIVAL_WORDS,
+  arrivalChange,
+  jobScheduleLabel,
+  plannedLabel,
   windowColumns,
+  windowStartClock,
   windowLabel,
   windowLength,
   windowMinutes,
@@ -841,6 +846,69 @@ export const routing: ModuleCases = {
       [{ scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW }, "America/Phoenix"],
       [{ scheduled_start: "2026-10-20T20:15:00Z" }, "America/Phoenix"],
       [{}, "America/Phoenix"],
+    ],
+  ),
+  windowStartClock: rule(
+    (j: Partial<PlanJob>, tz: string) => windowStartClock(j, tz),
+    [
+      [WINDOW, "America/Phoenix"],
+      [{}, "America/Phoenix"],
+    ],
+  ),
+  jobScheduleLabel: rule(
+    (j: Partial<PlanJob>, now: string, tz: string) => jobScheduleLabel(j, new Date(now), tz),
+    [
+      [
+        { scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW },
+        "2026-10-20T15:00:00Z",
+        "America/Phoenix",
+      ],
+      [
+        { scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW },
+        "2026-10-18T15:00:00Z",
+        "America/Phoenix",
+      ],
+      [{ scheduled_start: "2026-10-20T17:40:00Z" }, "2026-10-18T15:00:00Z", "America/Phoenix"],
+      [{}, "2026-10-18T15:00:00Z", "America/Phoenix"],
+    ],
+  ),
+  plannedLabel: rule(
+    (j: Partial<PlanJob>, tz: string) => plannedLabel(j, tz),
+    [
+      [{ scheduled_start: "2026-10-20T17:40:00Z", ...WINDOW }, "America/Phoenix"],
+      [WINDOW, "America/Phoenix"],
+      [{ scheduled_start: "2026-10-20T17:40:00Z" }, "America/Phoenix"],
+    ],
+  ),
+  arrivalHelp: rule(
+    (w: { fromMin: number; toMin: number } | null) => ARRIVAL_WORDS.help(w),
+    [[{ fromMin: 540, toMin: 660 }], [null]],
+  ),
+  arrivalChange: rule(
+    (
+      j: Partial<PlanJob> & { id: string },
+      w: { time: string; lengthMin: number } | null,
+      tz: string,
+    ) => arrivalChange(j, w, tz),
+    [
+      [
+        { id: "a", scheduled_start: "2026-10-20T21:00:00Z", scheduled_end: "2026-10-20T22:30:00Z" },
+        { time: "09:00", lengthMin: 120 },
+        "America/Phoenix",
+      ],
+      [
+        { id: "a", scheduled_start: "2026-10-20T21:00:00Z" },
+        { time: "13:00", lengthMin: 180 },
+        "America/Phoenix",
+      ],
+      [{ id: "a", scheduled_start: "2026-10-20T17:00:00Z", ...WINDOW }, null, "America/Phoenix"],
+      [
+        { id: "a", scheduled_start: "2026-10-20T17:00:00Z", ...WINDOW },
+        { time: "10:00", lengthMin: 120 },
+        "America/Phoenix",
+      ],
+      [{ id: "a", scheduled_start: "2026-10-20T17:00:00Z" }, null, "America/Phoenix"],
+      [{ id: "a" }, { time: "09:00", lengthMin: 60 }, "America/Phoenix"],
     ],
   ),
   windowSummary: rule(

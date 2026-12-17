@@ -1,17 +1,27 @@
 import { useEffect, useRef, useState } from "react";
 import { Alert, StyleSheet, View } from "react-native";
 import {
+  ARRIVAL_WORDS,
   JOB_LOCKS,
   JOB_LOCK_HELP,
   JOB_LOCK_LABELS,
+  WINDOW_LENGTHS,
+  arrivalChange,
+  clockToMinutes,
+  jobScheduleLabel,
+  plannedLabel,
+  stopTimeLabel,
+  windowLength,
+  windowLengthLabel,
+  windowStartClock,
   canUnschedule,
-  formatSchedule,
   formatTime,
   isManagerRole,
   jobLock,
   jobMinutes,
   jobReschedulable,
   localDate,
+  localMinutes,
   moveJobChange,
   propertyLocation,
   seesAllJobs,
@@ -39,6 +49,7 @@ import { ModalSheet } from "../../ui/ModalSheet";
 import { color, space } from "../../ui/theme";
 import { WebIcon } from "../../ui/WebIcon";
 import { MoveSheet, SuggestSheet, type MoveTarget } from "../schedule/MoveSheet";
+import { TimeField } from "../schedule/DateField";
 import { jobDateError } from "../../lib/limits";
 import { usePlanMove } from "../schedule/planMove";
 import { onRescheduleRequest } from "../../lib/rescheduleRequest";
@@ -228,6 +239,12 @@ export function JobSchedule({ jobId }: { jobId: string }) {
   );
   const [result, setResult] = useState<MoveResult | null>(null);
   const [locking, setLocking] = useState<JobLock | null>(null);
+  /** The Arrival sheet's choices while it's open (owner, 2026-12-17). */
+  const [arriving, setArriving] = useState<{
+    window: boolean;
+    time: string;
+    length: number;
+  } | null>(null);
   const mover = useJobMove(setResult);
   const { ctx, jobs, team, drive, seesAll, me, moveTo } = mover;
   const tz = ctx.timeZone;
@@ -283,11 +300,36 @@ export function JobSchedule({ jobId }: { jobId: string }) {
         <ListRow
           title="When"
           detail={
-            job.scheduled_start
-              ? formatSchedule(job.scheduled_start, new Date(), tz)
-              : "Not scheduled"
+            job.scheduled_start ? (
+              <View style={{ alignItems: "flex-end" }}>
+                <T muted>{jobScheduleLabel(job, new Date(), tz)}</T>
+                {/* Under a window, the planned arrival (owner, 2026-12-17). */}
+                {plannedLabel(job, tz) ? (
+                  <T variant="secondary" muted>
+                    {plannedLabel(job, tz)}
+                  </T>
+                ) : null}
+              </View>
+            ) : (
+              "Not scheduled"
+            )
           }
         />
+        {/* Arrival: an exact time, or a window the customer is told. */}
+        {job.scheduled_start ? (
+          <ListRow
+            title={ARRIVAL_WORDS.label}
+            accessibilityHint="Changes what the customer is told"
+            onPress={() =>
+              setArriving({
+                window: !!windowLength(job),
+                time: windowStartClock(job, tz) ?? formatClock(job.scheduled_start!, tz),
+                length: windowLength(job) ?? 120,
+              })
+            }
+            detail={windowLength(job) ? stopTimeLabel(job, tz)! : ARRIVAL_WORDS.exact}
+          />
+        ) : null}
         {/* The lock: a padlock and what it holds; tapping it opens the Lock picker. */}
         <ListRow
           title="Lock"
@@ -370,6 +412,77 @@ export function JobSchedule({ jobId }: { jobId: string }) {
           }}
         />
       </ModalSheet>
+      <ModalSheet
+        visible={arriving != null}
+        onClose={() => setArriving(null)}
+        title={ARRIVAL_WORDS.label}
+      >
+        {arriving ? (
+          <View style={{ gap: space["3"] }}>
+            <Segmented
+              accessibilityLabel={ARRIVAL_WORDS.label}
+              options={[
+                { value: "exact", label: ARRIVAL_WORDS.exact },
+                { value: "window", label: ARRIVAL_WORDS.window },
+              ]}
+              value={arriving.window ? "window" : "exact"}
+              onChange={(v) => setArriving({ ...arriving, window: v === "window" })}
+            />
+            {arriving.window ? (
+              <>
+                <TimeField
+                  label={ARRIVAL_WORDS.start}
+                  value={arriving.time}
+                  onChange={(time) => setArriving({ ...arriving, time })}
+                />
+                <Segmented
+                  accessibilityLabel={ARRIVAL_WORDS.length}
+                  options={WINDOW_LENGTHS.map((m) => ({
+                    value: String(m),
+                    label: windowLengthLabel(m),
+                  }))}
+                  value={String(arriving.length)}
+                  onChange={(v) => setArriving({ ...arriving, length: Number(v) })}
+                />
+              </>
+            ) : null}
+            <View accessibilityLiveRegion="polite">
+              <T variant="secondary" muted>
+                {ARRIVAL_WORDS.help(
+                  arriving.window
+                    ? {
+                        fromMin: clockToMinutes(arriving.time),
+                        toMin: Math.min(clockToMinutes(arriving.time) + arriving.length, 1439),
+                      }
+                    : null,
+                )}
+              </T>
+            </View>
+          </View>
+        ) : null}
+        <Button
+          title="Save"
+          wide
+          onPress={() => {
+            const pick = arriving;
+            setArriving(null);
+            if (!pick) return;
+            const change = arrivalChange(
+              job,
+              pick.window ? { time: pick.time, lengthMin: pick.length } : null,
+              tz,
+            );
+            if (!change) return;
+            try {
+              saveJobChanges(company.id, [change]);
+              haptics.success();
+              setResult({ message: "Saved." });
+            } catch (e) {
+              setResult({ error: friendlyError(e) });
+            }
+          }}
+        />
+      </ModalSheet>
       <SuggestSheet
         open={suggesting != null}
         title="Suggested Times"
@@ -383,6 +496,12 @@ export function JobSchedule({ jobId }: { jobId: string }) {
       />
     </Section>
   );
+}
+
+/** "09:40": a time as a time field holds it, in the shop's zone. */
+function formatClock(iso: string, timeZone: string): string {
+  const m = localMinutes(iso, timeZone);
+  return `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 }
 
 const styles = StyleSheet.create({

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ARRIVAL_WORDS,
+  arrivalChange,
   ROUTING_DEFAULTS,
   jobScheduleLabel,
   plannedLabel,
@@ -221,5 +222,32 @@ describe("the job page", () => {
     expect(ARRIVAL_WORDS.help({ fromMin: 540, toMin: 660 })).toBe(
       "The customer is told 9:00–11:00 AM. Optimize picks the arrival inside it, and the job stays on its day.",
     );
+  });
+});
+
+describe("the apps' Arrival sheet", () => {
+  it("sets a window on the job's day, moving a planned arrival outside it to its start", () => {
+    const j = job({ id: "a", scheduled_start: at("14:00"), scheduled_end: at("15:30") });
+    expect(arrivalChange(j, { time: "09:00", lengthMin: 120 }, TZ)).toEqual({
+      id: "a",
+      arrival_from: at("09:00"),
+      arrival_to: at("11:00"),
+      scheduled_start: at("09:00"),
+      scheduled_end: new Date(Date.parse(at("10:30"))).toISOString(),
+    });
+    // Inside it already: only the window.
+    expect(arrivalChange(j, { time: "13:00", lengthMin: 180 }, TZ)).toEqual({
+      id: "a",
+      arrival_from: at("13:00"),
+      arrival_to: at("16:00"),
+    });
+  });
+
+  it("clears a window, and changes nothing when nothing would change", () => {
+    const w = windowed("a", "09:00", 2);
+    expect(arrivalChange(w, null, TZ)).toEqual({ id: "a", arrival_from: null, arrival_to: null });
+    expect(arrivalChange(w, { time: "09:00", lengthMin: 120 }, TZ)).toBeNull();
+    expect(arrivalChange(job({ id: "b", scheduled_start: at("09:00") }), null, TZ)).toBeNull();
+    expect(arrivalChange(job({ id: "c" }), { time: "09:00", lengthMin: 60 }, TZ)).toBeNull();
   });
 });

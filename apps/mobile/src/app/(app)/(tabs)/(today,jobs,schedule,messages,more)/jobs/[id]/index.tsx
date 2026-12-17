@@ -6,6 +6,7 @@ import { Animated, Linking, StyleSheet, TextInput, View } from "react-native";
 import Reanimated, { FadeIn, FadeInLeft, FadeInRight } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import {
+  jobScheduleLabel,
   MAPS_LABELS,
   JOB_TYPE_LABELS,
   poolSummary,
@@ -556,7 +557,7 @@ function JobPage() {
           <T muted>
             {job.status === "in_progress" && job.started_at
               ? `Started ${formatSchedule(job.started_at, new Date(), company.timezone)}`
-              : formatSchedule(job.scheduled_start, new Date(), company.timezone)}
+              : jobScheduleLabel(job, new Date(), company.timezone)}
           </T>
           {transitions.length > 0 ? (
             <View style={styles.actions}>

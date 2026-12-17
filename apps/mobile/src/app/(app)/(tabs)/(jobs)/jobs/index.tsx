@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Linking, Pressable, RefreshControl, StyleSheet, View } from "react-native";
 import {
+  jobScheduleLabel,
   ISSUE_FILTERS,
   ISSUE_STATUS_LABELS,
   JOB_SORTS,
@@ -13,7 +14,6 @@ import {
   canManageIssues,
   companyServices,
   formatAddress,
-  formatSchedule,
   issueDetailLine,
   issueList,
   issueTitle,
@@ -435,7 +435,7 @@ export default function Jobs() {
                 when={
                   j.status === "in_progress" && j.started_at
                     ? "Started"
-                    : formatSchedule(j.scheduled_start, now, company.timezone)
+                    : jobScheduleLabel(j, now, company.timezone)
                 }
                 first={first}
                 last={last}

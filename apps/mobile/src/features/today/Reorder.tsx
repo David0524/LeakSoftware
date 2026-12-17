@@ -9,7 +9,7 @@ import Animated, {
 } from "react-native-reanimated";
 import { scheduleOnRN } from "react-native-worklets";
 import {
-  formatTime,
+  stopTimeLabel,
   type Company,
   type DriveFn,
   type TodayMove,
@@ -265,7 +265,7 @@ export function ReorderStopRow({
   onDrop: (dy: number) => void;
 }) {
   const name = job.customer?.name ?? "Customer";
-  const time = job.scheduled_start ? formatTime(job.scheduled_start, timeZone) : "";
+  const time = stopTimeLabel(job, timeZone) ?? "";
   const movable = !info.lock;
   const reduceMotion = useReduceMotion();
   const layout = glide && !reduceMotion ? ROW_GLIDE : undefined;

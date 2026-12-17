@@ -2,6 +2,9 @@ import { router } from "expo-router";
 import { useRef, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import {
+  ARRIVAL_WORDS,
+  WINDOW_LENGTHS,
+  windowLengthLabel,
   POOL_TYPE_LABELS,
   formatAddress,
   localDate,
@@ -154,6 +157,8 @@ function NewJobForm() {
     invoiceDay: "",
   });
   const [planErrors, setPlanErrors] = useState<PlanErrors>({});
+  // Arrival window from the start time (owner, 2026-12-17); null is an exact time.
+  const [windowMin, setWindowMin] = useState<number | null>(null);
   const [starting, setStarting] = useState(false);
   const created = useRef(false);
   const [planError, setPlanError] = useState<string | null>(null);
@@ -504,6 +509,7 @@ function NewJobForm() {
                 date: input.scheduleDate,
                 time: input.scheduleTime,
                 timeZone: company.timezone,
+                windowMin,
               }
             : { kind: "later" },
     });
@@ -897,6 +903,43 @@ function NewJobForm() {
                     {usualNote}
                   </T>
                 ) : null}
+                <Segmented
+                  accessibilityLabel={ARRIVAL_WORDS.label}
+                  options={[
+                    { value: "exact", label: ARRIVAL_WORDS.exact },
+                    { value: "window", label: ARRIVAL_WORDS.window },
+                  ]}
+                  value={windowMin ? "window" : "exact"}
+                  onChange={(v) => setWindowMin(v === "window" ? 120 : null)}
+                />
+                {windowMin ? (
+                  <Segmented
+                    accessibilityLabel={ARRIVAL_WORDS.length}
+                    options={WINDOW_LENGTHS.map((m) => ({
+                      value: String(m),
+                      label: windowLengthLabel(m),
+                    }))}
+                    value={String(windowMin)}
+                    onChange={(v) => setWindowMin(Number(v))}
+                  />
+                ) : null}
+                <View accessibilityLiveRegion="polite">
+                  <T variant="secondary" muted>
+                    {windowMin && !/^\d{2}:\d{2}$/.test(form.scheduleTime)
+                      ? ARRIVAL_WORDS.pickStart
+                      : ARRIVAL_WORDS.help(
+                          windowMin
+                            ? {
+                                fromMin: clockToMinutes(form.scheduleTime),
+                                toMin: Math.min(
+                                  clockToMinutes(form.scheduleTime) + windowMin,
+                                  1439,
+                                ),
+                              }
+                            : null,
+                        )}
+                  </T>
+                </View>
               </>
             ) : null}
           </>

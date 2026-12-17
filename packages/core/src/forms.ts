@@ -79,7 +79,14 @@ export function formatAddress(
 
 export type JobTiming =
   | { kind: "now"; at: Date }
-  | { kind: "scheduled"; date: string; time: string; timeZone: string }
+  | {
+      kind: "scheduled";
+      date: string;
+      time: string;
+      timeZone: string;
+      /** An arrival window from `time`, in minutes (owner, 2026-12-17); none for an exact time. */
+      windowMin?: number | null;
+    }
   | { kind: "later" };
 
 export interface NewJobDetails {
@@ -134,6 +141,11 @@ export function newJobRecords(
   } else if (d.timing.kind === "scheduled") {
     job.status = "scheduled";
     job.scheduled_start = zonedTimeToIso(d.timing.date, d.timing.time, d.timing.timeZone);
+    if (d.timing.windowMin) {
+      const end = Date.parse(job.scheduled_start) + d.timing.windowMin * 60_000;
+      job.arrival_from = job.scheduled_start;
+      job.arrival_to = new Date(end).toISOString();
+    }
   } else {
     job.status = "unscheduled";
   }

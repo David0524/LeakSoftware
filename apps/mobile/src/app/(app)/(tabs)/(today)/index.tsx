@@ -4,13 +4,13 @@ import { StatusBar } from "expo-status-bar";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Animated, Linking, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 import {
+  stopTimeLabel,
   canMakeJobs,
   daySummary,
   endOfDay,
   formatAddress,
   mapStatus,
   formatDay,
-  formatTime,
   isManagerRole,
   localDate,
   onMyWayVia,
@@ -730,7 +730,7 @@ const Stop = memo(function Stop({
         <StopNumber n={n} done={done} current={next} />
         <View style={[styles.summary, done && { opacity: 0.7 }]}>
           <Text style={[styles.time, tabular, { color: color.text }]}>
-            {job.scheduled_start ? formatTime(job.scheduled_start, timeZone) : ""}
+            {stopTimeLabel(job, timeZone) ?? ""}
           </Text>
           {/* The name is the link to the job, open or closed (owner, 2026-10-20); the rest of
               the row opens and closes the card. */}

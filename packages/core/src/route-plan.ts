@@ -3,7 +3,8 @@
 // move, and the rows to save.
 
 import { formatAddress, zonedTimeToIso } from "./forms";
-import { formatSchedule } from "./job-list";
+import { formatSchedule, localDate } from "./job-list";
+import type { JobChange } from "./schedule-moves";
 import type { Job, Property } from "./models";
 import {
   clockToMinutes,
@@ -398,6 +399,42 @@ export function plannedLabel(
   return `Planned ${minutesLabel(localMinutes(job.scheduled_start, timeZone))}`;
 }
 
+/**
+ * What saving Arrival changes on a scheduled job (the apps' Arrival sheet): the window starting at
+ * `time` ("09:00") for `lengthMin` on the job's own day, or none (`window` null). A planned
+ * arrival outside the new window moves to its start, keeping the job's length. Null when the job
+ * has no day yet, or nothing changes.
+ */
+export function arrivalChange(
+  job: Pick<Job, "id"> &
+    Partial<Pick<Job, "scheduled_start" | "scheduled_end" | "arrival_from" | "arrival_to">>,
+  window: { time: string; lengthMin: number } | null,
+  timeZone: string,
+): JobChange | null {
+  if (!job.scheduled_start) return null;
+  if (!window) {
+    if (!hasWindow(job)) return null;
+    return { id: job.id, arrival_from: null, arrival_to: null };
+  }
+  const date = localDate(new Date(job.scheduled_start), timeZone);
+  const cols = windowColumns(date, window.time, window.lengthMin, timeZone);
+  const change: JobChange = { id: job.id, ...cols };
+  const start = Date.parse(job.scheduled_start);
+  if (start < Date.parse(cols.arrival_from) || start > Date.parse(cols.arrival_to)) {
+    const length = job.scheduled_end ? Date.parse(job.scheduled_end) - start : 0;
+    change.scheduled_start = cols.arrival_from;
+    change.scheduled_end = new Date(
+      Date.parse(cols.arrival_from) + (length > 0 ? length : 60 * 60_000),
+    ).toISOString();
+  }
+  const same =
+    hasWindow(job) &&
+    Date.parse(job.arrival_from!) === Date.parse(cols.arrival_from) &&
+    Date.parse(job.arrival_to!) === Date.parse(cols.arrival_to) &&
+    !change.scheduled_start;
+  return same ? null : change;
+}
+
 /** Arrival's words on every platform (owner, 2026-12-17). */
 export const ARRIVAL_WORDS = {
   label: "Arrival",
@@ -405,6 +442,8 @@ export const ARRIVAL_WORDS = {
   window: "Window",
   length: "Length",
   start: "Window Starts",
+  /** Under the controls when Window is picked before a start time. */
+  pickStart: "Pick a start time.",
   /** Under the controls. */
   help: (window: { fromMin: number; toMin: number } | null) =>
     window
