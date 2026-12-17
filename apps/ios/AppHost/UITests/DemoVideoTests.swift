@@ -178,17 +178,18 @@ final class DemoVideoTests: XCTestCase {
                 sleep(2)
             }
             // No signature (owner, 2026-12-17: "Almost no one uses it"): finish it as the tech.
-            // Scrolled by the left margin: a swipe over the signature pad draws on it (run 12),
-            // and leaving then asks "Discard changes?".
+            // Scrolled inside the content's left margin (14 pt): a swipe over the signature pad
+            // draws on it (run 12), and one at the screen's edge doesn't scroll (run 13).
             let away = app.buttons["Customer Not Here"].firstMatch
-            for _ in 0..<8 where !(away.exists && away.isHittable) {
+            for _ in 0..<10 where !(away.exists && away.isHittable) {
                 let window = app.windows.firstMatch
-                window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.75))
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.035, dy: 0.85))
                     .press(
-                        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.4)),
-                        withVelocity: .slow, thenHoldForDuration: 0.2)
-                usleep(600_000)
+                        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.035, dy: 0.35)),
+                        withVelocity: .default, thenHoldForDuration: 0.3)
+                usleep(700_000)
             }
+            if !away.isHittable { missed("reach Customer Not Here") }
             mark("finish-report")
             if away.exists { press(away) } else { tap("Finish Report", timeout: 3) }
             // A stray stroke on the pad: drop it, and finish without a signature again.
