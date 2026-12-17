@@ -178,13 +178,26 @@ final class DemoVideoTests: XCTestCase {
                 sleep(2)
             }
             // No signature (owner, 2026-12-17: "Almost no one uses it"): finish it as the tech.
+            // Scrolled by the left margin: a swipe over the signature pad draws on it (run 12),
+            // and leaving then asks "Discard changes?".
             let away = app.buttons["Customer Not Here"].firstMatch
             for _ in 0..<8 where !(away.exists && away.isHittable) {
-                swipeUp(app.scrollViews.firstMatch, by: 0.35)
+                let window = app.windows.firstMatch
+                window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.75))
+                    .press(
+                        forDuration: 0.05, thenDragTo: window.coordinate(withNormalizedOffset: CGVector(dx: 0.015, dy: 0.4)),
+                        withVelocity: .slow, thenHoldForDuration: 0.2)
                 usleep(600_000)
             }
             mark("finish-report")
             if away.exists { press(away) } else { tap("Finish Report", timeout: 3) }
+            // A stray stroke on the pad: drop it, and finish without a signature again.
+            let discard = app.buttons["Discard Changes"].firstMatch
+            if discard.waitForExistence(timeout: 2) {
+                press(discard)
+                sleep(1)
+                if away.exists { press(away) }
+            }
             waitForIdle("Finishing…", timeout: 60)
             sleep(3)
             mark("report-finished")
