@@ -173,8 +173,9 @@ export const shots = [
     9.3,
     4.2,
     "sundeckpro.com/schedule",
-    { to: { focus: [0.72, 0.3], zoom: 1.45 } },
-    C(...ROUTES, "Optimize: 19 min less driving."),
+    // Luis's column (centered on the board before the drag) and the toast above it.
+    { to: { focus: [0.47, 0.33], zoom: 1.45 } },
+    C(...ROUTES, "Optimize: 17 min less driving."),
   ),
 
   {

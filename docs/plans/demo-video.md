@@ -54,7 +54,7 @@ Under a minute (owner, 2026-12-17: "keep it under a minute long"), about 57 seco
 | 02 | Reports | iPhone: Write Draft and the signature; the homeowner's report on their phone |
 | 03 | Billing | iPhone: the quote, the invoice and the payment |
 | 04 | Customers | iPhone: the text thread; the office's Messages |
-| 05 | Techs and routes | Website: a job dragged onto a tech's day, then Optimize ("19 min less driving") |
+| 05 | Techs and routes | Website: a job dragged onto a tech's day, then Optimize ("17 min less driving") |
 | | End | The 3D mark (the logo-3d clip) lands as a card beside the Sundeck Pro wordmark, "Less paperwork. More pools.", Start Free Trial, sundeckpro.com, and the App Store and Google Play badges |
 
 Deliberately left out (owner: "I don't want to overdo it"): pool service and chemicals, the
