@@ -366,8 +366,13 @@ final class DemoVideoTests: XCTestCase {
             let all = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Mark ' AND label ENDSWITH 'Not Leaking'"))
             let button = all.firstMatch
             guard button.waitForExistence(timeout: 2) else { break }
-            if !button.isHittable { swipeUp(app.scrollViews.firstMatch, by: 0.3) }
-            press(button)
+            // Only a reachable button: one under the tab bar took the tap to Schedule (run 9).
+            for _ in 0..<4 where !button.isHittable {
+                swipeUp(app.scrollViews.firstMatch, by: 0.3)
+                usleep(600_000)
+            }
+            guard button.isHittable else { break }
+            button.tap()
             sleep(1)
         }
     }
