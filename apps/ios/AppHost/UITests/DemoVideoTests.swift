@@ -440,9 +440,13 @@ final class DemoVideoTests: XCTestCase {
 
     /// The sheet's own save button: the bottom bar's, which has the sheet's title.
     private func saveSheet(_ title: String) {
-        let buttons = app.buttons.matching(identifier: title)
-        let last = buttons.element(boundBy: max(0, buttons.count - 1))
-        if last.exists { press(last) } else { missed("save \(title)") }
+        // The lowest on screen: the job screen's own button of that name sits behind the sheet
+        // (run 7 tapped it, and the sheet never saved).
+        let buttons = app.buttons.matching(identifier: title).allElementsBoundByIndex
+        guard let save = buttons.filter(\.exists).max(by: { $0.frame.maxY < $1.frame.maxY }) else {
+            return missed("save \(title)")
+        }
+        press(save)
     }
 
     private func pinOnDiagram() {
