@@ -411,9 +411,18 @@ final class DemoVideoTests: XCTestCase {
     private func type(_ field: String, _ text: String) {
         let input = app.textFields[field].exists ? app.textFields[field] : app.textViews[field]
         guard input.waitForExistence(timeout: 3) else { return missed("field \(field)") }
-        press(input)
+        // A tap while the sheet still moves can miss focus: tap again until the keyboard is up.
+        for attempt in 0..<4 {
+            if attempt == 0 { press(input) } else { tapScreen(at: input.frame) }
+            if app.keyboards.firstMatch.waitForExistence(timeout: 2), hasFocus(input) { break }
+        }
+        guard hasFocus(input) else { return missed("focus \(field)") }
         input.typeText(text)
         usleep(400_000)
+    }
+
+    private func hasFocus(_ element: XCUIElement) -> Bool {
+        (element.value(forKey: "hasKeyboardFocus") as? Bool) ?? false
     }
 
     private func keyboardDone() {

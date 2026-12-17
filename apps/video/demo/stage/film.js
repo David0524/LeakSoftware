@@ -494,7 +494,9 @@ function overlayFor(shot, i) {
 
 /** Fades and lifts an overlay's children in at the start of its shot and out at its end. */
 function animateIn(node, local, dur, { delay = 0.3, out = 0.4, stagger = 0.1 } = {}) {
-  const kids = node.classList.contains("title") ? [node] : [...node.children];
+  // A card with its own glass (over the browser) fades as one, so it never shows empty.
+  const whole = node.classList.contains("title") || node.classList.contains("over");
+  const kids = whole ? [node] : [...node.children];
   kids.forEach((k, j) => {
     const a = ease(clamp((local - delay - j * stagger) / 0.6));
     const b = ease(clamp((dur - local) / out));
