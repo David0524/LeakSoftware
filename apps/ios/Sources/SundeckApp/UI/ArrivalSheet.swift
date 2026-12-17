@@ -36,7 +36,7 @@
 
         var body: some View {
             VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(ArrivalWords.label)
+                FieldLabel(ArrivalWords.label)
                 Segmented(
                     selection: $mode, options: ArrivalMode.allCases, label: { $0.label }, title: ArrivalWords.label,
                     fillsWidth: true)
@@ -47,7 +47,7 @@
                         )
                         .padding(.top, 8)
                     }
-                    SectionLabel(ArrivalWords.length)
+                    FieldLabel(ArrivalWords.length)
                         .padding(.top, 8)
                     Segmented(
                         selection: $lengthMin, options: windowLengths, label: { windowLengthLabel($0) },

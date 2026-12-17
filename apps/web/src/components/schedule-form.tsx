@@ -187,7 +187,7 @@ function ScheduleForm({
           options={allowNobody ? [{ value: "", label: "Nobody yet" }, ...techs] : techs}
         />
         {/* Date, start, and hours on one row, phones included. */}
-        <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1.15fr)_minmax(0,0.6fr)] gap-2 sm:gap-4 [&>*]:min-w-0">
+        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.45fr)_minmax(0,0.5fr)] gap-2 sm:gap-4 [&>*]:min-w-0">
           <Field
             label="Date"
             name="date"
