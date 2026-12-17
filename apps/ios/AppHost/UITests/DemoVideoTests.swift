@@ -39,7 +39,11 @@ final class DemoVideoTests: XCTestCase {
         let today = app.tabBars.buttons["Today"]
         XCTAssertTrue(today.waitForExistence(timeout: 240), "The app didn't open after signing in")
         dismissNotificationsAsk()
-        sleep(4)  // the first download settles
+        // Both prompts can come up seconds after Today does: watch for them a while.
+        for _ in 0..<10 {
+            clearAlerts(includingSystem: true)
+            sleep(1)
+        }
 
         mark("today")
         sleep(3)
@@ -324,20 +328,22 @@ final class DemoVideoTests: XCTestCase {
         }
     }
 
-    /// Closes the app's Turn On Notifications? alert (and any other alert with a way to say no),
-    /// which can come up late, after the first sync, and would block every tap behind it.
+    /// Closes iOS's Save Password? sheet and the app's Turn On Notifications? alert (and any
+    /// other alert with a way to say no), which come up late and block every tap behind them.
     private func clearAlerts(includingSystem: Bool = false) {
         var owners: [XCUIApplication] = [app]
         if includingSystem { owners.append(XCUIApplication(bundleIdentifier: "com.apple.springboard")) }
+        // iOS's Save Password? sheet shows inside the app's own tree, over the app's alert, so
+        // it goes first.
         for owner in owners {
-            let alert = owner.alerts.firstMatch
-            guard alert.exists else { continue }
-            for label in ["Not Now", "Cancel", "Don’t Allow", "Don't Allow"] {
-                let button = alert.buttons[label]
-                guard button.exists else { continue }
-                if button.isHittable { button.tap() } else { tapScreen(at: button.frame) }
-                sleep(1)
-                break
+            for box in [owner.sheets["Save Password?"], owner.alerts.firstMatch] where box.exists {
+                for label in ["Not Now", "Cancel", "Don’t Allow", "Don't Allow"] {
+                    let button = box.buttons[label]
+                    guard button.exists else { continue }
+                    if button.isHittable { button.tap() } else { tapScreen(at: button.frame) }
+                    sleep(1)
+                    break
+                }
             }
         }
     }
