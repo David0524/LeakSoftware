@@ -76,7 +76,7 @@ final class DemoVideoTests: XCTestCase {
         // The checklist: one answer by hand, then the rest of the section at once.
         mark("checklist")
         let leaking = app.buttons.matching(identifier: "Not Leaking").firstMatch
-        if leaking.waitForExistence(timeout: 5) { leaking.tap() }
+        if leaking.waitForExistence(timeout: 5) { press(leaking) }
         sleep(1)
         markRemaining()
         sleep(2)
@@ -170,7 +170,7 @@ final class DemoVideoTests: XCTestCase {
             sleep(3)
             // Back to the job if the screen stays.
             if app.navigationBars.buttons.firstMatch.exists, app.navigationBars["Review and Sign"].exists {
-                app.navigationBars.buttons.firstMatch.tap()
+                press(app.navigationBars.buttons.firstMatch)
                 sleep(2)
             }
         }
@@ -183,14 +183,14 @@ final class DemoVideoTests: XCTestCase {
             sleep(3)
             let suggestion = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'drain'")).firstMatch
             if suggestion.waitForExistence(timeout: 3) {
-                suggestion.tap()
+                press(suggestion)
                 sleep(2)
             }
             if app.buttons["Add from the price book"].exists {
                 tap("Add from the price book")
                 sleep(1)
                 let item = app.buttons.matching(NSPredicate(format: "label CONTAINS[c] 'drain' OR label CONTAINS[c] 'repair'")).firstMatch
-                if item.waitForExistence(timeout: 3) { item.tap() } else { app.buttons.element(boundBy: 2).tap() }
+                if item.waitForExistence(timeout: 3) { press(item) }
                 sleep(1)
                 tap("Add Item", timeout: 3)
                 sleep(2)
@@ -237,7 +237,7 @@ final class DemoVideoTests: XCTestCase {
             swipeUp(app.scrollViews.firstMatch, by: 0.4)
             sleep(1)
             let paidBy = app.segmentedControls["Paid by"]
-            if paidBy.waitForExistence(timeout: 3) { paidBy.buttons["Check"].tap() }
+            if paidBy.waitForExistence(timeout: 3) { press(paidBy.buttons["Check"]) }
             sleep(1)
             if app.textFields["Check number"].exists {
                 type("Check number", "4417")
@@ -259,33 +259,33 @@ final class DemoVideoTests: XCTestCase {
 
         // Messages: the customer thread, from the company number.
         mark("messages")
-        app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Messages'")).firstMatch.tap()
+        press(app.tabBars.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Messages'")).firstMatch)
         sleep(3)
         let thread = app.buttons.matching(NSPredicate(format: "label BEGINSWITH 'Cindy Barnes'")).firstMatch
-        if thread.waitForExistence(timeout: 5) { thread.tap() } else { app.cells.firstMatch.tap() }
+        if thread.waitForExistence(timeout: 5) { press(thread) } else { missed("thread") }
         sleep(3)
         mark("compose")
         let composer = app.textViews["Message"]
         if composer.waitForExistence(timeout: 3) {
-            composer.tap()
+            press(composer)
             composer.typeText("You're welcome! We'll see you Thursday for the repair.")
             sleep(3)
         }
-        app.navigationBars.buttons.firstMatch.tap()
+        press(app.navigationBars.buttons.firstMatch)
         sleep(2)
 
         // Schedule: the day's route on the map.
         mark("schedule")
-        app.tabBars.buttons["Schedule"].tap()
+        press(app.tabBars.buttons["Schedule"])
         sleep(4)
         swipeUp(app.scrollViews.firstMatch, by: 0.3)
         sleep(3)
         mark("schedule-week")
         let view = app.segmentedControls["View"]
-        if view.waitForExistence(timeout: 3) { view.buttons["Week"].tap() }
+        if view.waitForExistence(timeout: 3) { press(view.buttons["Week"]) }
         sleep(4)
         mark("today-again")
-        today.tap()
+        press(today)
         sleep(4)
         mark("end")
         writeLog()
@@ -296,19 +296,40 @@ final class DemoVideoTests: XCTestCase {
     private func signIn() {
         let email = app.textFields["Email"]
         guard email.waitForExistence(timeout: 30) else { return }
-        email.tap()
+        press(email)
         email.typeText("jake@demo.leakbook.test")
         let password = app.secureTextFields["Password"]
-        password.tap()
+        press(password)
         password.typeText("leakbook-demo")
-        app.buttons["Sign In"].firstMatch.tap()
+        press(app.buttons["Sign In"].firstMatch)
     }
 
+    /// iOS's Save Password? sheet (shown by the system, not the app) and the app's own
+    /// Turn On Notifications? question, in whichever order they come.
     private func dismissNotificationsAsk() {
-        let notNow = app.alerts.buttons["Not Now"]
-        if notNow.waitForExistence(timeout: 6) { notNow.tap() }
-        let savePassword = app.buttons["Not Now"]
-        if savePassword.waitForExistence(timeout: 1) { savePassword.tap() }
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        for _ in 0..<4 {
+            var done = false
+            for owner in [springboard, app!] {
+                let notNow = owner.buttons["Not Now"].firstMatch
+                if notNow.waitForExistence(timeout: 3) {
+                    press(notNow)
+                    sleep(2)
+                    done = true
+                }
+            }
+            if !done { break }
+        }
+    }
+
+    /// Taps an element, or the point where it is when XCUITest calls it not hittable (another
+    /// process's sheet or a glass layer over it), never failing the walk.
+    private func press(_ element: XCUIElement) {
+        if element.isHittable {
+            element.tap()
+        } else if element.exists {
+            element.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
     }
 
     private func markRemaining() {
@@ -317,7 +338,7 @@ final class DemoVideoTests: XCTestCase {
             let button = all.firstMatch
             guard button.waitForExistence(timeout: 2) else { break }
             if !button.isHittable { swipeUp(app.scrollViews.firstMatch, by: 0.3) }
-            button.tap()
+            press(button)
             sleep(1)
         }
     }
@@ -325,17 +346,17 @@ final class DemoVideoTests: XCTestCase {
     private func section(_ name: String) {
         let segmented = app.segmentedControls["Job sections"]
         if segmented.waitForExistence(timeout: 3), segmented.buttons[name].exists {
-            segmented.buttons[name].tap()
+            press(segmented.buttons[name])
             return
         }
         let button = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", name)).firstMatch
-        if button.waitForExistence(timeout: 3) { button.tap() } else { missed("section \(name)") }
+        if button.waitForExistence(timeout: 3) { press(button) } else { missed("section \(name)") }
     }
 
     private func tapWrapUp(_ word: String) -> Bool {
         let row = app.buttons.matching(NSPredicate(format: "label CONTAINS %@ AND label BEGINSWITH 'Step'", word)).firstMatch
         if row.waitForExistence(timeout: 5) {
-            row.tap()
+            press(row)
             return true
         }
         missed("wrap-up \(word)")
@@ -345,24 +366,24 @@ final class DemoVideoTests: XCTestCase {
     private func choose(_ field: String, _ option: String) {
         let menu = app.buttons[field].firstMatch
         guard menu.waitForExistence(timeout: 3) else { return missed("menu \(field)") }
-        menu.tap()
+        press(menu)
         sleep(1)
         let item = app.buttons[option].firstMatch
-        if item.waitForExistence(timeout: 3) { item.tap() } else { missed("option \(option)") }
+        if item.waitForExistence(timeout: 3) { press(item) } else { missed("option \(option)") }
         sleep(1)
     }
 
     private func type(_ field: String, _ text: String) {
         let input = app.textFields[field].exists ? app.textFields[field] : app.textViews[field]
         guard input.waitForExistence(timeout: 3) else { return missed("field \(field)") }
-        input.tap()
+        press(input)
         input.typeText(text)
         usleep(400_000)
     }
 
     private func keyboardDone() {
         let done = app.toolbars.buttons["Done"]
-        if done.exists { done.tap() } else if app.keyboards.buttons["Done"].exists { app.keyboards.buttons["Done"].tap() }
+        if done.exists { press(done) } else if app.keyboards.buttons["Done"].exists { press(app.keyboards.buttons["Done"]) }
         usleep(500_000)
     }
 
@@ -370,7 +391,7 @@ final class DemoVideoTests: XCTestCase {
     private func saveSheet(_ title: String) {
         let buttons = app.buttons.matching(identifier: title)
         let last = buttons.element(boundBy: max(0, buttons.count - 1))
-        if last.exists { last.tap() } else { missed("save \(title)") }
+        if last.exists { press(last) } else { missed("save \(title)") }
     }
 
     private func pinOnDiagram() {
@@ -387,14 +408,14 @@ final class DemoVideoTests: XCTestCase {
     private func pickFirstPhoto() {
         let image = app.images.firstMatch
         if image.waitForExistence(timeout: 6) {
-            image.tap()
+            press(image)
         } else {
             let any = app.scrollViews.otherElements.images.firstMatch
-            if any.exists { any.tap() } else { missed("photo picker") }
+            if any.exists { press(any) } else { missed("photo picker") }
         }
         sleep(2)
         for title in ["Add", "Done", "Choose"] where app.buttons[title].exists {
-            app.buttons[title].tap()
+            press(app.buttons[title])
             break
         }
     }
@@ -421,7 +442,7 @@ final class DemoVideoTests: XCTestCase {
     private func tap(_ label: String, timeout: TimeInterval = 2) -> Bool {
         let button = app.buttons[label].firstMatch
         if button.waitForExistence(timeout: timeout) {
-            button.tap()
+            press(button)
             return true
         }
         missed(label)
@@ -434,7 +455,7 @@ final class DemoVideoTests: XCTestCase {
             ?? NSPredicate(format: "label BEGINSWITH %@", prefix)
         let button = app.buttons.matching(predicate).firstMatch
         if button.waitForExistence(timeout: timeout) {
-            button.tap()
+            press(button)
             return true
         }
         missed(prefix)
@@ -465,6 +486,7 @@ final class DemoVideoTests: XCTestCase {
 
     private func mark(_ name: String) {
         steps.append(["name": name, "t": Date().timeIntervalSince1970])
+        print("DEMO-STEP \(Date().timeIntervalSince1970) \(name)")
         let shot = XCTAttachment(screenshot: app.screenshot())
         shot.name = name
         shot.lifetime = .keepAlways
@@ -474,6 +496,8 @@ final class DemoVideoTests: XCTestCase {
 
     private func missed(_ what: String) {
         steps.append(["name": "missed: \(what)", "t": Date().timeIntervalSince1970])
+        print("DEMO-STEP \(Date().timeIntervalSince1970) missed: \(what)")
+        print("DEMO-TREE-BEGIN \(what)\n\(app.debugDescription)\nDEMO-TREE-END")
         let tree = XCTAttachment(string: app.debugDescription)
         tree.name = "tree – \(what)"
         tree.lifetime = .keepAlways

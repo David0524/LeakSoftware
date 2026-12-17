@@ -1,0 +1,271 @@
+/* The demo film's type and overlays. Colors are CSS variables set from brand/tokens.json by
+   film.js (--navy, --water, --safety, --primary, --bg, --muted, --concrete). */
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 700;
+  src: url("/brand/fonts/BarlowSemiCondensed-Bold.ttf");
+}
+@font-face {
+  font-family: "Barlow Semi Condensed";
+  font-weight: 800;
+  src: url("/brand/fonts/BarlowSemiCondensed-ExtraBold.ttf");
+}
+@font-face {
+  font-family: "Public Sans";
+  font-weight: 100 900;
+  src: url("/brand/fonts/PublicSans[wght].ttf");
+}
+
+html,
+body {
+  margin: 0;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  background: #000;
+}
+#film {
+  position: relative;
+  width: 1920px;
+  height: 1080px;
+  overflow: hidden;
+  font-family: "Public Sans", system-ui, sans-serif;
+  color: var(--navy);
+  -webkit-font-smoothing: antialiased;
+}
+#gl,
+#overlay {
+  position: absolute;
+  inset: 0;
+  width: 1920px;
+  height: 1080px;
+}
+#overlay > * {
+  position: absolute;
+}
+
+/* A step's caption, beside the phone or over the window. */
+.caption {
+  left: 150px;
+  top: 0;
+  width: 640px;
+  height: 1080px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+.caption.over {
+  left: 96px;
+  top: auto;
+  bottom: 72px;
+  height: auto;
+  width: auto;
+  max-width: 760px;
+  padding: 30px 38px 32px;
+  border-radius: 34px;
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(28px) saturate(1.6);
+  box-shadow:
+    0 24px 60px rgba(18, 38, 58, 0.18),
+    inset 0 1px 0 rgba(255, 255, 255, 0.9);
+}
+.caption.right {
+  left: auto;
+  right: 150px;
+}
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  font:
+    600 24px/1 "Public Sans",
+    sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--water);
+  margin-bottom: 22px;
+}
+.kicker .num {
+  display: inline-grid;
+  place-items: center;
+  min-width: 44px;
+  height: 44px;
+  padding: 0 4px;
+  box-sizing: border-box;
+  border-radius: 22px;
+  background: var(--primary);
+  color: #fff;
+  font:
+    800 24px/1 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: 0;
+}
+.caption h2 {
+  margin: 0;
+  font:
+    800 76px/0.98 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--navy);
+}
+.caption.over h2 {
+  font-size: 52px;
+}
+.caption p {
+  margin: 22px 0 0;
+  font:
+    400 30px/1.4 "Public Sans",
+    sans-serif;
+  color: var(--muted);
+  max-width: 600px;
+}
+.caption.over p {
+  font-size: 26px;
+  margin-top: 12px;
+}
+
+/* Chapter cards: the navy wipe with the number in safety orange. */
+.chapter {
+  inset: 0;
+  background: var(--navy);
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 190px;
+}
+.chapter .n {
+  font:
+    800 34px/1 "Barlow Semi Condensed",
+    sans-serif;
+  color: var(--safety);
+  letter-spacing: 0.08em;
+  margin-bottom: 26px;
+}
+.chapter h1 {
+  margin: 0;
+  font:
+    800 150px/0.92 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+.chapter p {
+  margin: 30px 0 0;
+  font:
+    400 36px/1.35 "Public Sans",
+    sans-serif;
+  color: rgba(255, 255, 255, 0.72);
+  max-width: 1000px;
+}
+.chapter .rule {
+  width: 120px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--water);
+  margin-top: 46px;
+}
+
+/* Title and end cards. */
+.title {
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+.title img {
+  height: 120px;
+}
+.title h1 {
+  margin: 36px 0 0;
+  font:
+    800 118px/0.95 "Barlow Semi Condensed",
+    sans-serif;
+  letter-spacing: -0.01em;
+}
+.title h1 em {
+  font-style: normal;
+  color: var(--safety);
+}
+.title p {
+  margin: 26px 0 0;
+  font:
+    400 36px/1.35 "Public Sans",
+    sans-serif;
+  color: var(--muted);
+}
+.title .cta {
+  margin-top: 44px;
+  display: inline-flex;
+  align-items: center;
+  height: 84px;
+  padding: 0 46px;
+  border-radius: 42px;
+  background: var(--safety);
+  color: #fff;
+  font:
+    700 34px/1 "Public Sans",
+    sans-serif;
+}
+.title .url {
+  margin-top: 24px;
+  font:
+    600 30px/1 "Public Sans",
+    sans-serif;
+  color: var(--water);
+}
+
+/* The agenda after the title: five chapters in a row. */
+.agenda {
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 26px;
+}
+.agenda .item {
+  width: 290px;
+  padding: 34px 30px 36px;
+  border-radius: 34px;
+  background: #fff;
+  box-shadow: 0 20px 50px rgba(18, 38, 58, 0.1);
+}
+.agenda .item b {
+  display: block;
+  font:
+    800 30px/1 "Barlow Semi Condensed",
+    sans-serif;
+  color: var(--safety);
+  letter-spacing: 0.06em;
+  margin-bottom: 18px;
+}
+.agenda .item span {
+  font:
+    800 42px/1 "Barlow Semi Condensed",
+    sans-serif;
+  color: var(--navy);
+}
+
+/* Subtitles of the narration. */
+.subtitle {
+  left: 50%;
+  bottom: 34px;
+  transform: translateX(-50%);
+  max-width: 1400px;
+  padding: 10px 22px;
+  border-radius: 14px;
+  background: rgba(18, 38, 58, 0.78);
+  color: #fff;
+  font:
+    500 28px/1.3 "Public Sans",
+    sans-serif;
+  text-align: center;
+}
+
+/* A highlight ring over part of the screen. */
+.spot {
+  border-radius: 28px;
+  border: 5px solid var(--safety);
+  box-shadow: 0 0 0 9999px rgba(18, 38, 58, 0.08);
+}

@@ -4,7 +4,7 @@ name: Demo video iPhone recording
 # (iOS 26, Liquid Glass), signed in as the demo shop's tech, walked through his day by
 # AppHost/UITests/DemoVideoTests.swift while the simulator records its screen. Saves the
 # `demo-video-iphone` artifact: iphone.mp4, recording-start.txt (when the recording began, Unix
-# seconds) and steps.json (when each step began), plus the element tree of any step that
+# seconds) and steps.txt (when each step began), plus the element tree of any step that
 # couldn't find its control. Run `pnpm demo:reset -- --apply` and `node apps/video/demo/seed.mjs
 # --apply` first. Runs on a push that changes the test or this file, or by hand.
 
@@ -68,8 +68,9 @@ jobs:
           TEST_RUNNER_DEMO_VIDEO=1 TEST_RUNNER_DEMO_LOG_DIR="$out" \
             xcodebuild test-without-building -project SundeckPro.xcodeproj -scheme SundeckProUITests \
             -destination "id=$device" -derivedDataPath "$RUNNER_TEMP/dd" \
-            -only-testing:SundeckProUITests/DemoVideoTests -resultBundlePath "$RUNNER_TEMP/demo.xcresult"
-          status=$?
+            -only-testing:SundeckProUITests/DemoVideoTests -resultBundlePath "$RUNNER_TEMP/demo.xcresult" \
+            2>&1 | tee "$out/test.log"
+          status=${PIPESTATUS[0]}
           set -e
           kill -INT $rec
           wait $rec || true
@@ -77,7 +78,11 @@ jobs:
           ffmpeg -loglevel error -y -i "$out/iphone.mov" -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p "$out/iphone.mp4"
           rm "$out/iphone.mov"
           ls -la "$out"
-          cat "$out/steps.json" || true
+          # The steps the test printed (DEMO-STEP <unix seconds> <name>) and the element trees of
+          # any it couldn't find.
+          grep -o "DEMO-STEP .*" "$out/test.log" > "$out/steps.txt" || true
+          sed -n '/DEMO-TREE-BEGIN/,/DEMO-TREE-END/p' "$out/test.log" > "$out/trees.txt" || true
+          cat "$out/steps.txt"
           exit $status
       - uses: actions/upload-artifact@v4
         if: always()

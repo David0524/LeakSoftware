@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sundeck Pro demo film</title>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "/apps/video/node_modules/three/build/three.module.js",
+          "three/addons/": "/apps/video/node_modules/three/examples/jsm/"
+        }
+      }
+    </script>
+    <link rel="stylesheet" href="./film.css" />
+  </head>
+  <body>
+    <div id="film">
+      <canvas id="gl" width="1920" height="1080"></canvas>
+      <div id="overlay"></div>
+    </div>
+    <script type="module" src="./film.js"></script>
+  </body>
+</html>

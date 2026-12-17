@@ -80,6 +80,12 @@ async function sql(query: string): Promise<unknown[]> {
   return (await res.json()) as unknown[];
 }
 
+/** Tomorrow in the shop's time zone, as YYYY-MM-DD. */
+const tomorrow = () =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix" }).format(
+    new Date(Date.now() + 86400000),
+  );
+
 const JOB = Number(process.env.DEMO_JOB ?? 11152);
 
 const scenes: Scene[] = [
@@ -103,10 +109,10 @@ const scenes: Scene[] = [
     },
   },
   {
-    // Routes: drop the waiting leak detection onto Jake's day, then Optimize his route.
+    // Routes, on tomorrow's board: drop a waiting job onto Luis's day, then Optimize his route.
     name: "office-dispatch",
     signedIn: true,
-    path: "/schedule",
+    path: `/schedule?view=day&date=${tomorrow()}`,
     prepare: async (page) => {
       await page.waitForTimeout(3000);
     },
@@ -116,13 +122,17 @@ const scenes: Scene[] = [
       rec.mark("tray");
       const handle = page.getByRole("button", { name: "Drag Julia Hughes" }).first();
       const from = await handle.boundingBox();
-      // Jake's column: below his last stop (each stop's grip is on his card too).
-      const last = await page
-        .getByRole("button", { name: "Drag Frank Palmer" })
-        .nth(1)
-        .boundingBox();
-      const target = last && { x: last.x - 700, y: last.y + 40 };
-      if (!from || !target) throw new Error("No card or column");
+      // Luis's column is the right-most on screen: aim between his second and third stops.
+      const grips = await page.evaluate(() =>
+        [...document.querySelectorAll('button[aria-label^="Drag "]')]
+          .map((g) => g.getBoundingClientRect())
+          .filter((r) => r.width > 0 && r.x < window.innerWidth)
+          .map((r) => ({ x: r.x, y: r.y, h: r.height })),
+      );
+      const right = Math.max(...grips.map((g) => g.x));
+      const luis = grips.filter((g) => Math.abs(g.x - right) < 4).sort((p, q) => p.y - q.y);
+      if (!from || luis.length < 3) throw new Error("No card or column");
+      const target = { x: luis[1]!.x - 420, y: (luis[1]!.y + luis[2]!.y) / 2 + luis[1]!.h / 2 };
       await glide(page, from.x + from.width / 2, from.y + from.height / 2, 900);
       await page.waitForTimeout(300);
       rec.mark("drag");
@@ -134,27 +144,22 @@ const scenes: Scene[] = [
       });
       await page.mouse.down();
       await page.mouse.move(from.x + 28, from.y + 28, { steps: 4 });
-      await glide(page, target.x, target.y, 1400);
+      await glide(page, target.x, target.y, 1500);
       await page.waitForTimeout(400);
       await page.mouse.up();
       rec.mark("dropped");
-      await settle(page, 4500);
+      await settle(page, 5000);
       rec.mark("optimize");
-      const optimize = page.getByRole("button", { name: "Optimize" }).nth(1);
-      await clickOn(page, optimize);
+      await clickOn(page, page.getByRole("button", { name: "Optimize", exact: true }).nth(2));
       await page.waitForTimeout(1500);
       const dialog = page.getByRole("dialog");
       if (await dialog.count()) {
         const go = dialog.getByRole("button", { name: /Optimize/ }).last();
         if (await go.count()) await clickOn(page, go);
       }
-      await page
-        .getByText(/less driving|best order|saves|min less/i)
-        .first()
-        .waitFor({ timeout: 60000 })
-        .catch(() => {});
+      await page.waitForTimeout(9000);
       rec.mark("optimized");
-      await page.waitForTimeout(4000);
+      await page.waitForTimeout(3000);
     },
   },
   {
