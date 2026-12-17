@@ -17,7 +17,10 @@
             observer = NotificationCenter.default.addObserver(
                 forName: UIWindow.didBecomeVisibleNotification, object: nil, queue: .main
             ) { note in
-                MainActor.assumeIsolated { (note.object as? UIWindow)?.layer.speed = speed }
+                // The window, not the notification, crosses to the main actor (UIWindow is
+                // main-actor isolated, so it may).
+                let window = note.object as? UIWindow
+                MainActor.assumeIsolated { window?.layer.speed = speed }
             }
         }
     }
