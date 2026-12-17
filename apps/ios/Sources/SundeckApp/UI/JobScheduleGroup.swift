@@ -16,6 +16,8 @@
         @State private var drive = DriveTimes()
         @State private var moving: MoveTarget?
         @State private var suggesting: ScheduleJob?
+        /// Arrival: an exact time or a window (owner, 2026-12-17).
+        @State private var arriving: ScheduleJob?
         @State private var result: (text: String, failed: Bool)?
         @State private var saves = 0
         @State private var planMove: PlanVisitMove?
@@ -34,10 +36,22 @@
                     let item = board.jobs.first(where: { $0.id == job.id }) ?? ScheduleJob(job)
                     Grouped(label: "Schedule") {
                         // The tech is under Assigned to, right above; Change Schedule still sets it.
+                        // Under a window, the planned arrival (owner, 2026-12-17).
+                        let zone = board.ctx.timeZone
+                        let booked = item.scheduledStart != nil
                         ListRow(
-                            "When",
-                            value: item.scheduledStart.flatMap { try? formatSchedule($0, Date(), board.ctx.timeZone) }
-                                ?? "Not scheduled")
+                            "When", detail: booked ? (try? plannedLabel(item, zone)) ?? nil : nil,
+                            value: booked ? (try? jobScheduleLabel(item, Date(), zone)) ?? "" : "Not scheduled")
+                        if booked {
+                            Button {
+                                arriving = item
+                            } label: {
+                                let window = hasWindow(item) ? (try? stopTimeLabel(item, zone)) ?? nil : nil
+                                ListRow(ArrivalWords.label, value: window ?? ArrivalWords.exact, chevron: true)
+                            }
+                            .buttonStyle(.row)
+                            .accessibilityHint("Changes what the customer is told")
+                        }
                         if let tag = jobLock(item).tag {
                             ListRow("Lock") {
                                 Label(tag, systemImage: "lock.fill")
@@ -104,6 +118,22 @@
                 guard let a = asking else { return }
                 asking = nil
                 applyMove(a.item, tech: a.tech, day: a.day) { (ask.updates, ask.message) }
+            }
+            .sheet(item: $arriving) { item in
+                if let board {
+                    ArrivalSheet(job: item, timeZone: board.ctx.timeZone) { change in
+                        guard let company = session.company else { return }
+                        do {
+                            try saveRows(
+                                sync, companyId: company.id,
+                                [TableUpdate(table: "job", id: change.id, values: change.values)])
+                            result = ("Saved.", false)
+                            saves += 1
+                        } catch {
+                            result = (userMessage(error), true)
+                        }
+                    }
+                }
             }
             .sheet(item: $suggesting) { item in
                 if let board {

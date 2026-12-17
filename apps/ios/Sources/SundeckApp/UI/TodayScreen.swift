@@ -946,7 +946,7 @@
                 // As on the Schedule (owner, 2026-11-06): the number alone.
                 StopNumberMark(number: number, done: done, current: isNext)
                 HStack(spacing: 8) {
-                    Text(formatTime(job.scheduledStart, timeZone: day.ctx.timeZone))
+                    Text((try? stopTimeLabel(job, day.ctx.timeZone)) ?? "")
                         .font(.custom(BrandFonts.Weight.bold.rawValue, size: 17, relativeTo: .body))
                         .monospacedDigit()
                         .foregroundStyle(Color.text)

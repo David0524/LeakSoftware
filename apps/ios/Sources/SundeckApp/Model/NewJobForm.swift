@@ -131,6 +131,8 @@ public final class NewJobForm {
     public var when: When = .scheduled
     /// How long the visit takes, as typed (2 for a job, the shop's visit length for maintenance).
     public var hours: String
+    /// An arrival window from the start time, in minutes (owner, 2026-12-17); nil: an exact time.
+    public var windowMin: Int?
     /// The tech's user id, or nil for "Nobody yet".
     public var techId: String?
     /// A teammate's user id, or nil for none.
@@ -491,7 +493,7 @@ public final class NewJobForm {
             }
         return customerId != nil || shape != nil || !answers.isEmpty || repairTyped
             || typed.contains { !trim($0).isEmpty } || gallonsTyped.values.contains { !$0.isEmpty }
-            || input.scheduleDate != today || input.scheduleTime != "09:00" || repeatChoice != nil
+            || input.scheduleDate != today || input.scheduleTime != "09:00" || repeatChoice != nil || windowMin != nil
     }
 
     public var saveTitle: String { isPlan ? "Start Plan" : "Create Job" }
@@ -724,7 +726,9 @@ public final class NewJobForm {
         let checked = checkedInput()
         let timing: JobTiming =
             when == .scheduled
-            ? .scheduled(date: checked.scheduleDate, time: checked.scheduleTime, timeZone: company.timeZone) : .later
+            ? .scheduled(
+                date: checked.scheduleDate, time: checked.scheduleTime, timeZone: company.timeZone,
+                windowMin: windowMin) : .later
         let records = try newJobRecords(
             checked,
             NewJobDetails(

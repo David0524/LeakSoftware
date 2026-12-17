@@ -150,7 +150,9 @@ public func weekPlanInput(
                 let lock = jobLock(j)
                 let movesDay =
                     own && canUnschedule(j.status) && j.secondTechId == nil && j.servicePlanId == nil
-                    && lock != .day && lock != .both && j.location != nil
+                    && lock != .day && lock != .both
+                    // A job with an arrival window stays on its day (owner, 2026-12-17).
+                    && !hasWindow(j) && j.location != nil
                 if movesDay {
                     before[j.id] = WeekUndoRow(j)
                     durations[j.id] = jobMinutes(j, ctx.settings)
@@ -180,6 +182,8 @@ public func weekPlanInput(
     for j in considered {
         if let start = j.start, !dates.contains(localDay(start, timeZone: ctx.timeZone)) { continue }
         if !canUnschedule(j.status) || j.secondTechId != nil || j.location == nil { continue }
+        // A job with an arrival window was booked for its day: left for the office to place.
+        if hasWindow(j) { continue }
         let lock = jobLock(j)
         before[j.id] = WeekUndoRow(j)
         durations[j.id] = jobMinutes(j, ctx.settings)

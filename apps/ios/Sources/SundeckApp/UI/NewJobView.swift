@@ -274,6 +274,12 @@
                         }
                     }
                     scheduleRow
+                    ArrivalControls(
+                        mode: Binding(
+                            get: { form.windowMin == nil ? .exact : .window },
+                            set: { form.windowMin = $0 == .exact ? nil : (form.windowMin ?? 120) }),
+                        lengthMin: Binding(get: { form.windowMin ?? 120 }, set: { form.windowMin = $0 }),
+                        start: nil, formStart: form.input.scheduleTime, timeZone: form.company.timeZone)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     SelectField(

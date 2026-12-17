@@ -191,6 +191,9 @@ public struct ScheduleJob: Equatable, Sendable, Identifiable, PlanJobFields {
     /// Locks (core `jobLock`; synced columns, owner 2026-10-20).
     public var lockDay: Bool
     public var lockTime: Bool
+    /// The arrival window the customer was told (owner, 2026-12-17): both or neither.
+    public var arrivalFrom: String?
+    public var arrivalTo: String?
     public var createdAt: String?
     public var customerId: String?
     public var customerName: String
@@ -241,6 +244,8 @@ public struct ScheduleJob: Equatable, Sendable, Identifiable, PlanJobFields {
         arrivalFixed = j["arrival_fixed"]?.bool ?? false
         lockDay = j["lock_day"]?.bool ?? false
         lockTime = j["lock_time"]?.bool ?? false
+        arrivalFrom = j["arrival_from"]?.string
+        arrivalTo = j["arrival_to"]?.string
         createdAt = j["created_at"]?.string
         customerId = v.customer?.id
         customerName = v.customer?["name"]?.string ?? "Customer"

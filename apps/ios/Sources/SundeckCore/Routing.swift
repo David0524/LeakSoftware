@@ -89,8 +89,11 @@ public struct RouteStop: Codable, Equatable, Sendable {
     public var durationMin: Int
     /// It keeps this time (a time lock, or a job that started): the stop can't move.
     public var fixedStartMin: Int?
-    /// Can't start before this (for example, now on today's route).
+    /// Can't start before this (for example, now on today's route, or an arrival window's start).
     public var earliestMin: Int?
+    /// The end of the arrival window the customer was told (owner, 2026-12-17): starting after it
+    /// is late. A stop with a fixed time is late after that time instead.
+    public var latestMin: Int?
     /// Planning may move it.
     public var movable: Bool
     /// This tech is the job's main tech, so the job's route order is theirs to save.
@@ -98,13 +101,14 @@ public struct RouteStop: Codable, Equatable, Sendable {
 
     public init(
         id: String, location: LatLng?, durationMin: Int, fixedStartMin: Int? = nil, earliestMin: Int? = nil,
-        movable: Bool = true, own: Bool = true
+        movable: Bool = true, own: Bool = true, latestMin: Int? = nil
     ) {
         self.id = id
         self.location = location
         self.durationMin = durationMin
         self.fixedStartMin = fixedStartMin
         self.earliestMin = earliestMin
+        self.latestMin = latestMin
         self.movable = movable
         self.own = own
     }
@@ -116,6 +120,7 @@ public struct RouteStop: Codable, Equatable, Sendable {
         durationMin = try c.decode(Int.self, forKey: .durationMin)
         fixedStartMin = try c.decodeIfPresent(Int.self, forKey: .fixedStartMin)
         earliestMin = try c.decodeIfPresent(Int.self, forKey: .earliestMin)
+        latestMin = try c.decodeIfPresent(Int.self, forKey: .latestMin)
         movable = try c.decodeIfPresent(Bool.self, forKey: .movable) ?? true
         own = try c.decodeIfPresent(Bool.self, forKey: .own) ?? true
     }
@@ -169,7 +174,7 @@ public func timeRoute(
         driveTotal += d
         let arrive = clock + d
         let start = max(arrive, max(s.fixedStartMin ?? 0, s.earliestMin ?? 0))
-        let late = s.fixedStartMin.map { max(0, arrive - $0) } ?? 0
+        let late = s.fixedStartMin.map { max(0, arrive - $0) } ?? s.latestMin.map { max(0, start - $0) } ?? 0
         lateTotal += late
         clock = start + s.durationMin
         if let l = s.location { at = l }
@@ -242,7 +247,11 @@ public func optimizeRoute(
             driveTotal += d
             let arrive = clock + d
             let start = max(arrive, max(s.fixedStartMin ?? 0, s.earliestMin ?? 0))
-            if let fixed = s.fixedStartMin { lateTotal += max(0, arrive - fixed) }
+            if let fixed = s.fixedStartMin {
+                lateTotal += max(0, arrive - fixed)
+            } else if let latest = s.latestMin {
+                lateTotal += max(0, start - latest)
+            }
             clock = start + s.durationMin
             if s.location != nil { at = i }
         }
@@ -270,7 +279,9 @@ public func optimizeRoute(
             var pickScore = Int.max
             for i in left {
                 let s = stops[i]
-                let score = s.fixedStartMin.map { $0 - day.startMin } ?? drive(at, s.location)
+                let score =
+                    s.fixedStartMin.map { $0 - day.startMin } ?? s.latestMin.map { $0 - day.startMin }
+                    ?? drive(at, s.location)
                 if score < pickScore {
                     pick = i
                     pickScore = score
@@ -706,8 +717,19 @@ public func localMinutes(_ iso: String, _ timeZone: String) throws -> Int {
 
 // MARK: - Jobs as stops
 
+/// The parts of a job its arrival window's words read (route-plan.ts's arrival-window rules).
+public protocol ArrivalFields {
+    var id: String { get }
+    var scheduledStart: String? { get }
+    var scheduledEnd: String? { get }
+    /// The arrival window the customer was told (owner, 2026-12-17): both or neither. The planned
+    /// arrival (`scheduledStart`) moves inside it.
+    var arrivalFrom: String? { get }
+    var arrivalTo: String? { get }
+}
+
 /// The parts of a job routing reads (route-plan.ts's `PlanJob`).
-public protocol PlanJobFields {
+public protocol PlanJobFields: ArrivalFields {
     var id: String { get }
     var status: JobStatus { get }
     var assignedUserId: String? { get }
@@ -720,6 +742,9 @@ public protocol PlanJobFields {
     /// Locks (owner, 2026-10-20): stays on its day / keeps its clock time.
     var lockDay: Bool { get }
     var lockTime: Bool { get }
+    /// The arrival window (`ArrivalFields`).
+    var arrivalFrom: String? { get }
+    var arrivalTo: String? { get }
     /// The pool's point (`propertyLocation(job.property)`).
     var location: LatLng? { get }
     /// The customer's name, for "after Grace Holloway" in suggestions.
@@ -747,6 +772,8 @@ public struct PlanJob: PlanJobFields, Codable, Equatable, Sendable {
     public var arrivalFixed: Bool
     public var lockDay: Bool
     public var lockTime: Bool
+    public var arrivalFrom: String?
+    public var arrivalTo: String?
     public var property: Located?
     public var label: String?
 
@@ -765,6 +792,8 @@ public struct PlanJob: PlanJobFields, Codable, Equatable, Sendable {
         case arrivalFixed = "arrival_fixed"
         case lockDay = "lock_day"
         case lockTime = "lock_time"
+        case arrivalFrom = "arrival_from"
+        case arrivalTo = "arrival_to"
     }
 
     public init(from decoder: Decoder) throws {
@@ -779,6 +808,8 @@ public struct PlanJob: PlanJobFields, Codable, Equatable, Sendable {
         arrivalFixed = try c.decodeIfPresent(Bool.self, forKey: .arrivalFixed) ?? false
         lockDay = try c.decodeIfPresent(Bool.self, forKey: .lockDay) ?? false
         lockTime = try c.decodeIfPresent(Bool.self, forKey: .lockTime) ?? false
+        arrivalFrom = try c.decodeIfPresent(String.self, forKey: .arrivalFrom)
+        arrivalTo = try c.decodeIfPresent(String.self, forKey: .arrivalTo)
         property = try c.decodeIfPresent(Located.self, forKey: .property)
         label = try c.decodeIfPresent(String.self, forKey: .label)
     }
@@ -970,9 +1001,13 @@ public func stopFor<J: PlanJobFields>(
 ) throws -> RouteStop {
     let movable = lockReason(job) == nil
     let fixed = !movable && present(job.scheduledStart) ? try localMinutes(job.scheduledStart!, timeZone) : nil
+    // An arrival window (owner, 2026-12-17): the stop may start anywhere inside it.
+    let w = movable ? try windowMinutes(job, timeZone) : nil
+    let now = movable ? nowMin : nil
     return RouteStop(
         id: job.id, location: job.location, durationMin: jobMinutes(job, settings), fixedStartMin: fixed,
-        earliestMin: movable ? nowMin : nil, movable: movable, own: job.assignedUserId == techId)
+        earliestMin: w.map { max($0.fromMin, now ?? 0) } ?? now, movable: movable, own: job.assignedUserId == techId,
+        latestMin: w?.toMin)
 }
 
 /// A row to save on a job: only the fields that change (route-plan.ts's `JobUpdate` and
@@ -985,10 +1020,14 @@ public struct JobChange: Encodable, Equatable, Sendable {
     public var status: JobStatus?
     public var assignedUserId: String??
     public var arrivalFixed: Bool?
+    /// The arrival window, moved with the job to its new day (or cleared off the schedule).
+    public var arrivalFrom: String??
+    public var arrivalTo: String??
 
     public init(
         id: String, routeOrder: Int?? = nil, scheduledStart: String?? = nil, scheduledEnd: String?? = nil,
-        status: JobStatus? = nil, assignedUserId: String?? = nil, arrivalFixed: Bool? = nil
+        status: JobStatus? = nil, assignedUserId: String?? = nil, arrivalFixed: Bool? = nil,
+        arrivalFrom: String?? = nil, arrivalTo: String?? = nil
     ) {
         self.id = id
         self.routeOrder = routeOrder
@@ -997,6 +1036,8 @@ public struct JobChange: Encodable, Equatable, Sendable {
         self.status = status
         self.assignedUserId = assignedUserId
         self.arrivalFixed = arrivalFixed
+        self.arrivalFrom = arrivalFrom
+        self.arrivalTo = arrivalTo
     }
 
     /// The row's new values, by column.
@@ -1008,6 +1049,8 @@ public struct JobChange: Encodable, Equatable, Sendable {
         if let status { v["status"] = .string(status.rawValue) }
         if let assignedUserId { v["assigned_user_id"] = assignedUserId.map(JSONValue.string) ?? .null }
         if let arrivalFixed { v["arrival_fixed"] = .bool(arrivalFixed) }
+        if let arrivalFrom { v["arrival_from"] = arrivalFrom.map(JSONValue.string) ?? .null }
+        if let arrivalTo { v["arrival_to"] = arrivalTo.map(JSONValue.string) ?? .null }
         return v
     }
 

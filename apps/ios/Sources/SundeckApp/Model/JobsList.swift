@@ -81,7 +81,7 @@ public func jobSections(_ views: [JobView], now: Date, timeZone: String) -> [Job
 /// The time on the right of a row: "In progress", or the schedule ("9:00 AM", "Tue Oct 14, 9:00 AM").
 public func jobWhen(_ view: JobView, now: Date, timeZone: String) -> String {
     if view.status == .inProgress { return "In progress" }
-    return (try? formatSchedule(view.job["scheduled_start"]?.string, now, timeZone)) ?? "Not scheduled"
+    return (try? jobScheduleLabel(JobArrival(view), now, timeZone)) ?? "Not scheduled"
 }
 
 // MARK: - Jobs (spec 5.2)
@@ -200,7 +200,7 @@ public func jobList(
         let when =
             v.status == .inProgress && v.job["started_at"]?.string != nil
             ? "Started"
-            : (try? formatSchedule(v.job["scheduled_start"]?.string, now, timeZone)) ?? "Not scheduled"
+            : (try? jobScheduleLabel(JobArrival(v), now, timeZone)) ?? "Not scheduled"
         let address = v.property.map { addressText($0) }.flatMap { $0.isEmpty ? nil : $0 }
         let sample = v.job["sample"]?.bool == true
         let number = v.number.map { "#\($0)" } ?? (sample ? "Sample job" : "New job")

@@ -286,6 +286,15 @@ export const weekAhead: ChapterDef = {
             [<Ui key="b">Both</Ui>, "Same day and same time."],
           ]}
         />
+        <Sub>Arrival windows</Sub>
+        <p>
+          Many customers are told a window, not a minute. In the job’s Schedule, set{" "}
+          <Ui>Arrival</Ui> to <Ui>Window</Ui>, pick when it starts and a <Ui>Length</Ui> of 1 to 4
+          hours. The tile shows the window, “9:00–11:00 AM”, and the job page shows the planned
+          arrival under it. Optimize and Plan Week pick the arrival inside the window and keep the
+          job on its day. When a route can’t reach a window in time, the banner says so. On My Way
+          still texts the planned arrival: “about 10:45”.
+        </p>
         <Note title="Two techs, one job">
           A job with two techs moves for both. The banner says so: “Moved. Jake Turner’s visit moved
           too.”

@@ -2,6 +2,11 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-17 (owner: "Do we have time windows? I forget" … "Yeah let's do it")
+- **Per-job arrival windows.** A job's Schedule has Arrival: Exact Time or Window. A window has a start and a Length of 1, 2, 3 or 4 hours (`job.arrival_from`/`arrival_to`, both or neither, at most 12 hours; synced). New Job has the same controls; the window starts at the job's Start.
+- **Planning moves the arrival inside the window** (owner's choice): Optimize, moves and Plan Week keep a windowed job on its day and start it between the window's start and end; the stop may change places. A route that can't reach a window in time says so ("It misses its 9:00–11:00 AM window.", "1 stop misses its arrival window"); nothing is moved out of it silently. A time lock still wins over a window.
+- **The window shows first** where the time was: "9:00–11:00 AM" on tiles, Today, Jobs and the job page, with "Planned 9:40 AM" under it on the job page. On My Way texts keep the planned arrival ("about 10:45"). The shop-wide arrival window setting for On My Way wording is unchanged.
+
 ## 2026-12-17 (owner: "I think we have a large android app update to push. Get me the latest file and Claude for Chrome handoff")
 - **Android 1.0.5 (version code 13)** is built from `main` with everything since 1.0.4: the new Today, videos from the library and in reports, Jobs sorted by Scheduled Date, clearer sync messages, and time-locked stops that move on the route. Android workflow, "Upload to Google Play" off, dev backend. The owner releases it with `docs/play-store/CHROME_RELEASE_1.0.5.md`; release notes in `docs/play-store/README.md` § 10.
 

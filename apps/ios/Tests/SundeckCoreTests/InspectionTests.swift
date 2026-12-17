@@ -166,6 +166,7 @@ import Testing
             let date: String?
             let time: String?
             let timeZone: String?
+            let windowMin: Int?
         }
         let poolType: PoolType?
         let hasSpa: Bool
@@ -179,7 +180,9 @@ import Testing
                 switch timing.kind {
                 case "now": .now(at: try instant(timing.at ?? ""))
                 case "scheduled":
-                    .scheduled(date: timing.date ?? "", time: timing.time ?? "", timeZone: timing.timeZone ?? "")
+                    .scheduled(
+                        date: timing.date ?? "", time: timing.time ?? "", timeZone: timing.timeZone ?? "",
+                        windowMin: timing.windowMin)
                 default: .later
                 }
             return NewJobDetails(

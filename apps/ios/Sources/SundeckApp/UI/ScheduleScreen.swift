@@ -1557,7 +1557,7 @@
 
         private func note(_ j: ScheduleJob) -> String {
             let booked = j.start.map {
-                "No tech yet · booked \(formatDay(localDay($0, timeZone: board.ctx.timeZone))) at \(formatTime(j.scheduledStart, timeZone: board.ctx.timeZone))"
+                "No tech yet · booked \(formatDay(localDay($0, timeZone: board.ctx.timeZone))) at \((try? stopTimeLabel(j, board.ctx.timeZone)) ?? "")"
             }
             return [booked, stopNote(j, routeTech: nil, names: board.names)]
                 .compactMap { $0 }
@@ -1877,7 +1877,7 @@
         }
 
         private var time: String {
-            job.scheduledStart == nil ? "No time" : formatTime(job.scheduledStart, timeZone: timeZone)
+            (try? stopTimeLabel(job, timeZone)) ?? "No time"
         }
 
         /// The name, with the sample job's pill after it (owner, 2026-10-22).
@@ -2770,7 +2770,7 @@
             guard index > 0, others.indices.contains(index - 1) else { return "First stop" }
             let s = others[index - 1]
             return "After \(s.customerName)"
-                + (s.scheduledStart.map { " (\(formatTime($0, timeZone: board.ctx.timeZone)))" } ?? "")
+                + ((try? stopTimeLabel(s, board.ctx.timeZone)).map { " (\($0))" } ?? "")
         }
 
         private func otherStops(_ tech: String?, _ day: String) -> [ScheduleJob] {

@@ -74,7 +74,24 @@ public func jobHeaderTime(_ job: JobView, now: Date, timeZone: String) -> String
     if job.status == .inProgress, let started = job.job["started_at"]?.string {
         return "Started " + ((try? formatSchedule(started, now, timeZone)) ?? "")
     }
-    return (try? formatSchedule(job.job["scheduled_start"]?.string, now, timeZone)) ?? "Not scheduled"
+    return (try? jobScheduleLabel(JobArrival(job), now, timeZone)) ?? "Not scheduled"
+}
+
+/// A job row's time and arrival window, for the core's labels (`jobScheduleLabel`, owner 2026-12-17).
+public struct JobArrival: ArrivalFields {
+    public var id: String
+    public var scheduledStart: String?
+    public var scheduledEnd: String?
+    public var arrivalFrom: String?
+    public var arrivalTo: String?
+
+    public init(_ view: JobView) {
+        id = view.id
+        scheduledStart = view.job["scheduled_start"]?.string
+        scheduledEnd = view.job["scheduled_end"]?.string
+        arrivalFrom = view.job["arrival_from"]?.string
+        arrivalTo = view.job["arrival_to"]?.string
+    }
 }
 
 /// The header's status buttons: every next step but Cancel, which sits at the end of Details.

@@ -44,7 +44,7 @@
                     .frame(minWidth: 24, alignment: .leading)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    (Text(formatTime(job.scheduledStart, timeZone: timeZone))
+                    (Text((try? stopTimeLabel(job, timeZone)) ?? "")
                         .font(.custom(BrandFonts.Weight.bold.rawValue, size: 17, relativeTo: .body))
                         + Text(verbatim: "  ") + Text(job.customerName).font(.role(.bodyEmphasis)))
                         .monospacedDigit()

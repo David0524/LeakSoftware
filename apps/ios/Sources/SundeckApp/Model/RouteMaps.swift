@@ -141,7 +141,7 @@ public func dayMapModel(
         stops: jobs.enumerated().map { i, j in
             DayMapStop(
                 id: j.id, number: i + 1,
-                time: j.scheduledStart == nil ? "No time" : formatTime(j.scheduledStart, timeZone: timeZone),
+                time: (try? stopTimeLabel(j, timeZone)) ?? "No time",
                 customer: j.customerName, located: j.location != nil)
         },
         located: located, missing: found.missing, line: routeLine(annotations),

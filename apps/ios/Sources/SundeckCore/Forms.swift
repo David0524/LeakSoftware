@@ -131,7 +131,8 @@ public func formatAddress(_ p: Property) -> String {
 /// When a new job happens: started now, scheduled in the shop's time zone, or later.
 public enum JobTiming: Equatable, Sendable {
     case now(at: Date)
-    case scheduled(date: String, time: String, timeZone: String)
+    /// `windowMin`: an arrival window from `time`, in minutes (owner, 2026-12-17); nil for an exact time.
+    case scheduled(date: String, time: String, timeZone: String, windowMin: Int? = nil)
     case later
 }
 
@@ -195,12 +196,17 @@ public struct NewJobValues: Codable, Equatable, Sendable {
     public var status: JobStatus
     public var startedAt: String?
     public var scheduledStart: String?
+    /// The arrival window the customer is told (owner, 2026-12-17), when there is one.
+    public var arrivalFrom: String?
+    public var arrivalTo: String?
 
     enum CodingKeys: String, CodingKey {
         case type, status
         case assignedUserId = "assigned_user_id"
         case startedAt = "started_at"
         case scheduledStart = "scheduled_start"
+        case arrivalFrom = "arrival_from"
+        case arrivalTo = "arrival_to"
     }
 }
 
@@ -236,9 +242,14 @@ public func newJobRecords(_ input: NewJobInput, _ d: NewJobDetails) throws -> Ne
     case .now(let at):
         job.status = .inProgress
         job.startedAt = try ECMA.isoString(ECMA.milliseconds(at))
-    case .scheduled(let date, let time, let timeZone):
+    case .scheduled(let date, let time, let timeZone, let windowMin):
         job.status = .scheduled
-        job.scheduledStart = try zonedTimeToIso(date, time, timeZone)
+        let start = try zonedTimeToIso(date, time, timeZone)
+        job.scheduledStart = start
+        if let windowMin, windowMin != 0 {
+            job.arrivalFrom = start
+            job.arrivalTo = try isoPlusMinutes(start, windowMin)
+        }
     case .later:
         break
     }

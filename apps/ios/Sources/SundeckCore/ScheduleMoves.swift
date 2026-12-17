@@ -413,7 +413,12 @@ public func planDay<J: PlanJobFields>(
     let unchanged = plan.order.enumerated().allSatisfy { $0.offset == $0.element }
     let saved = plan.before.driveMin - plan.route.driveMin
     let start = ctx.startOf(techId)
+    // Stops the route can't get to inside their arrival windows (owner, 2026-12-17).
+    let missed = planned.enumerated().filter { at, s in
+        s.latestMin.map { plan.route.stops[at].startMin > $0 } ?? false
+    }.count
     let notes: [String?] = [
+        missed > 0 ? "\(missed == 1 ? "1 stop misses its" : "\(missed) stops miss their") arrival window" : nil,
         plan.stops.contains { $0.location == nil } ? "driving to pools not on the map isn’t counted" : nil,
         start.at == nil || start.end.at == nil ? "the shop has no location (Settings › Scheduling)" : nil,
     ]
@@ -578,9 +583,14 @@ public func moveJobChange<J: PlanJobFields>(_ ctx: PlanContext, _ input: MoveInp
     }
 
     guard let date else {
-        let off = JobChange(
+        var off = JobChange(
             id: job.id, routeOrder: .some(nil), scheduledStart: .some(nil), scheduledEnd: .some(nil),
             status: .unscheduled, arrivalFixed: false)
+        // The window was for that day.
+        if hasWindow(job) {
+            off.arrivalFrom = .some(nil)
+            off.arrivalTo = .some(nil)
+        }
         return ScheduleChange(updates: [off] + leaving(false), message: "Taken off the schedule.")
     }
 
@@ -595,9 +605,10 @@ public func moveJobChange<J: PlanJobFields>(_ ctx: PlanContext, _ input: MoveInp
             present(job.scheduledStart)
             ? try localMinutes(job.scheduledStart!, ctx.timeZone) : workDay(ctx.settings).startMin
         let start = try zonedMinutesToIso(date, startMin, ctx.timeZone)
-        let change = JobChange(
+        var change = JobChange(
             id: job.id, routeOrder: .some(nil), scheduledStart: .some(start),
             scheduledEnd: .some(try isoPlusMinutes(start, duration)), status: status, assignedUserId: .some(nil))
+        if hasWindow(job) { change.setWindow(try windowOnDate(job, date, ctx.timeZone)) }
         return ScheduleChange(
             updates: [change] + leaving(false),
             message: "No tech yet, so it’s in Needs a Time, still booked for \(minutesLabel(startMin)).")
@@ -611,9 +622,16 @@ public func moveJobChange<J: PlanJobFields>(_ ctx: PlanContext, _ input: MoveInp
         moved.earliestMin = max(s.earliestMin ?? 0, try localMinutes(j.scheduledStart!, ctx.timeZone))
         return moved
     }
-    let moved = RouteStop(
+    var moved = RouteStop(
         id: job.id, location: job.location, durationMin: duration, fixedStartMin: fixedMin,
         earliestMin: date == ctx.today ? ctx.nowMin : nil, movable: fixedMin == nil, own: true)
+    // Its arrival window keeps its clock times on the new day, and the stop starts inside it
+    // (owner, 2026-12-17).
+    let window = fixedMin == nil ? try windowMinutes(job, ctx.timeZone) : nil
+    if let window {
+        moved.earliestMin = max(window.fromMin, moved.earliestMin ?? 0)
+        moved.latestMin = window.toMin
+    }
     let index = max(0, min(input.index, others.count))
     stops.insert(moved, at: index)
     let techStart = ctx.startOf(tech)
@@ -628,6 +646,10 @@ public func moveJobChange<J: PlanJobFields>(_ ctx: PlanContext, _ input: MoveInp
         mine.scheduledStart = .some(start)
         mine.scheduledEnd = .some(try isoPlusMinutes(start, duration))
     }
+    if hasWindow(job) { mine.setWindow(try windowOnDate(job, date, ctx.timeZone)) }
+    // Where the route can't reach a window in time, say so (the owner's one warning on times).
+    let missed =
+        window.map { route.stops[index].startMin > $0.toMin ? " It misses its \(windowLabel($0)) window." : "" } ?? ""
     let stayed = from?.tech == tech && from?.date == date
     // A shared job moves its second tech too: say so, and ask first when it runs into their day.
     let shared = try sharedMove(
@@ -635,7 +657,8 @@ public func moveJobChange<J: PlanJobFields>(_ ctx: PlanContext, _ input: MoveInp
         names: input.names, drive: drive)
     // No times and no lateness (owner, 2026-10-21: "times are pretty irrelevant").
     return ScheduleChange(
-        updates: [mine] + updates + leaving(stayed), message: shared?.message ?? "Moved.", confirm: shared?.confirm)
+        updates: [mine] + updates + leaving(stayed), message: (shared?.message ?? "Moved.") + missed,
+        confirm: shared?.confirm)
 }
 
 /// The next 7 working days for suggestions, today included while there's time left in it.
