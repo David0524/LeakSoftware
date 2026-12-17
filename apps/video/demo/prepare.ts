@@ -5,13 +5,14 @@
 //   node demo/prepare.ts
 //
 // Clips: build/demo/web/*.mp4 (demo/capture-web.ts) with their .json, build/demo/web/*.png
-// (customer pages, shown scrolled), and build/demo/iphone/iphone.mp4 (the demo-video-iphone
+// (customer pages, shown scrolled), and build/demo/iphone/iphone.mov (the demo-video-iphone
 // workflow's artifact, downloaded with `gh run download <id> -n demo-video-iphone -D
 // build/demo/iphone`).
 
 import { execFileSync } from "node:child_process";
 import {
   existsSync,
+  linkSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -59,7 +60,78 @@ function extract(name: string, file: string, scale?: string) {
     ]);
     writeFileSync(stampFile, stamp);
   }
-  return readdirSync(dir).filter((f) => f.endsWith(".jpg")).length;
+  return readdirSync(dir).filter((f) => /^\d{6}\.jpg$/.test(f)).length;
+}
+
+/**
+ * The simulator's own recording (iphone.mov), at 60 fps. Its encoder reorders frames far deeper
+ * than the stream declares (a frame shown at 44 s is stored before one shown at 17 s), so ffmpeg
+ * pairs frames with the wrong times and drops the "late" ones: every animation became one jump
+ * (runs 7 to 13). The decoder still puts out the pictures in the right order, so each takes the
+ * next of the sorted timestamps; each 60 fps frame is then a hard link to the picture on screen.
+ */
+function extractMov(name: string, file: string, scale: string) {
+  const dir = join(frames, name);
+  const stamp = `${file} ${statSync(file).mtimeMs} 60 ${scale} sorted`;
+  const stampFile = join(dir, "source.txt");
+  if (!existsSync(stampFile) || readFileSync(stampFile, "utf8") !== stamp) {
+    rmSync(dir, { recursive: true, force: true });
+    mkdirSync(dir, { recursive: true });
+    execFileSync("ffmpeg", [
+      "-loglevel",
+      "error",
+      "-threads",
+      "4",
+      "-i",
+      file,
+      "-fps_mode",
+      "passthrough",
+      "-vf",
+      // Numbered in the decoder's order (the encoder refuses times that go backwards); the
+      // real times come from the sorted list below.
+      `setpts=N/(60*TB),scale=${scale}`,
+      "-enc_time_base",
+      "1/60",
+      "-q:v",
+      "2",
+      "-start_number",
+      "0",
+      join(dir, "u%06d.jpg"),
+    ]);
+    const pts = execFileSync(
+      "ffprobe",
+      [
+        "-v",
+        "error",
+        "-select_streams",
+        "v",
+        "-show_entries",
+        "packet=pts_time",
+        "-of",
+        "csv=p=0",
+        file,
+      ],
+      { encoding: "utf8", maxBuffer: 1 << 26 },
+    )
+      .split("\n")
+      .filter(Boolean)
+      .map(Number)
+      .sort((a, b) => a - b);
+    const pictures = readdirSync(dir).filter((f) => f.startsWith("u")).length;
+    if (pictures !== pts.length)
+      throw new Error(`${name}: ${pictures} pictures for ${pts.length} times`);
+    let j = 0;
+    const last = Math.floor(pts.at(-1)! * 60);
+    for (let k = 0; k <= last; k++) {
+      while (j + 1 < pts.length && pts[j + 1]! <= k / 60 + 1e-6) j++;
+      linkSync(
+        join(dir, `u${String(j).padStart(6, "0")}.jpg`),
+        join(dir, `${String(k + 1).padStart(6, "0")}.jpg`),
+      );
+    }
+    writeFileSync(stampFile, stamp);
+  }
+  return readdirSync(dir).filter((f) => /^\d{6}\.jpg$/.test(f)).length;
 }
 
 const web = join(build, "web");
@@ -78,8 +150,10 @@ for (const f of existsSync(web) ? readdirSync(web) : []) {
     clips[name] = { frames: 1, still: `web/${f}` };
   }
 }
+const mov = join(build, "iphone", "iphone.mov");
 const iphone = join(build, "iphone", "iphone.mp4");
-if (existsSync(iphone)) clips.iphone = { frames: extract("iphone", iphone, "1206:2622") };
+if (existsSync(mov)) clips.iphone = { frames: extractMov("iphone", mov, "1206:2622") };
+else if (existsSync(iphone)) clips.iphone = { frames: extract("iphone", iphone, "1206:2622") };
 // The closing shot: the 3D mark's 1080p clip from the logo-3d workflow, its last 8.5 seconds made
 // 60 fps with ffmpeg's minterpolate (docs/plans/demo-video.md).
 const logo = join(build, "logo3d", "logo60.mp4");
