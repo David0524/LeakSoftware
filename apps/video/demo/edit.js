@@ -26,6 +26,11 @@ const P = (from, dur, cam, caption, { speed, ...extra } = {}) => ({
   caption,
   ...extra,
 });
+// A shot of the second recording (build/demo/iphone-billing).
+const B = (from, dur, cam, caption, { speed, ...extra } = {}) => ({
+  ...P(from, dur, cam, caption, extra),
+  clip: { src: "iphone-billing", from, speed },
+});
 const Wb = (src, from, dur, url, cam, caption, extra = {}) => ({
   kind: "web",
   dur,
@@ -140,20 +145,44 @@ export const shots = [
   {
     kind: "phone",
     dur: 3,
-    clip: { src: "customer-report", scrollFrom: 0, scrollTo: 1700 },
+    // From below the page's header (the shop's name and contacts) down to the pool diagram.
+    clip: { src: "customer-report", scrollFrom: 780, scrollTo: 2900 },
     cam: { to: { layout: "right" } },
     caption: C(...REPORTS, "What the homeowner gets."),
   },
 
-  // 03 Billing (the quote and payment from the next recording; the receipt page for now)
-  {
-    kind: "phone",
-    dur: 3.4,
-    clip: { src: "customer-invoice", scrollFrom: 0, scrollTo: 560 },
-    cam: { to: { layout: "right" } },
-    caption: C(...BILLING, "Invoiced and paid on site."),
-    say: "billing",
-  },
+  // 03 Billing, from the second recording (iphone-billing, run 14): a quote from the price
+  // book, sent with its link, then a check recorded on the invoice.
+  B(
+    // The price book menu opens (tap at 0.2 s), a line is picked (1.2 s), Add Item (3.0 s).
+    801.4,
+    3.8,
+    { to: { layout: "right" } },
+    C(...BILLING, "Quotes from your price book."),
+    { speed: 3.6, say: "billing" },
+  ),
+  // Send Quote (tap at 0.4 s) and Sending…, then the sent quote with its customer link.
+  B(834.6, 1.4, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign."), {
+    speed: 2,
+  }),
+  B(840.6, 2.3, { to: { layout: "right" } }, C(...BILLING, "Sent with a link to sign."), {
+    pop: [{ rect: [0.041, 0.15, 0.959, 0.478], at: 0.55, hold: 0.35, lift: 11, r: 2.6 }],
+  }),
+  // The payment recorded: the receipt sheet ("Paid in full."), then Send Receipt (tap at 0.5 s)
+  // and the paid invoice. Framed off the text-message box below (it names the shop).
+  B(
+    918.45,
+    1.5,
+    { to: { focus: [0.5, 0.68], zoom: 1.35 }, over: 0.4 },
+    C(...BILLING, "Paid on site, by check."),
+  ),
+  B(
+    930.6,
+    2.4,
+    { to: { focus: [0.5, 0.3], zoom: 1.35 }, over: 0.6 },
+    C(...BILLING, "Paid on site, by check."),
+    { pop: [{ rect: [0.041, 0.165, 0.959, 0.465], at: 1.0, hold: 0.3, lift: 11, r: 2.6 }] },
+  ),
 
   // 04 Customers
   Wb(

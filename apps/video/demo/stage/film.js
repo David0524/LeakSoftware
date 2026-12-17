@@ -266,12 +266,14 @@ function drawStatusBar(g, h) {
   g.fill();
 }
 
-// Where the iPhone walk-through tapped, as seconds into the recording and pixels of the 3x
-// screen: build/demo/iphone/taps.json (demo/taps.py times each tap by the picture answering).
-const taps = await fetch(`${ROOT}/iphone/taps.json`).then((r) => (r.ok ? r.json() : []));
+// Where each iPhone run tapped, as seconds into its recording and pixels of the 3x screen:
+// build/demo/<run>/taps.json (demo/taps.py times each tap by the picture answering).
+const tapsOf = {};
+for (const src of ["iphone", "iphone-billing"])
+  tapsOf[src] = await fetch(`${ROOT}/${src}/taps.json`).then((r) => (r.ok ? r.json() : []));
 
 /** A soft touch ripple where a finger tapped, as the reference shows taps (iOS draws none). */
-function drawTaps(g, t) {
+function drawTaps(g, taps, t) {
   for (const tap of taps) {
     const k = (t - tap.t) / 0.6;
     if (k < -0.25 || k > 1) continue;
@@ -754,7 +756,7 @@ async function paintPhone(s, t) {
     drawStatusBar(g, top);
   } else {
     g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
-    if (clip.src === "iphone") drawTaps(g, clipTime(s, t));
+    if (tapsOf[clip.src]) drawTaps(g, tapsOf[clip.src], clipTime(s, t));
   }
 }
 

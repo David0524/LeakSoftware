@@ -6,16 +6,19 @@ tap is put where the picture first changes near its point after it was printed: 
 lighting up, or the screen answering.
 
     python3 demo/taps.py        # after demo/prepare.ts; writes build/demo/iphone/taps.json
+    python3 demo/taps.py iphone-billing   # the second run, if there is one
 """
 
 import json
 import os
+import sys
 
 from PIL import Image, ImageChops
 
 ROOT = os.path.join(os.path.dirname(__file__), "..", "build", "demo")
-IPHONE = os.path.join(ROOT, "iphone")
-FRAMES = os.path.join(ROOT, "frames", "iphone")
+NAME = sys.argv[1] if len(sys.argv) > 1 else "iphone"
+IPHONE = os.path.join(ROOT, NAME)
+FRAMES = os.path.join(ROOT, "frames", NAME)
 FPS = 60
 SCALE = 6  # frames are 1206 x 2622 (3x points); compared at a sixth
 SEARCH = 12.0  # seconds after the print to look for the tap

@@ -150,10 +150,14 @@ for (const f of existsSync(web) ? readdirSync(web) : []) {
     clips[name] = { frames: 1, still: `web/${f}` };
   }
 }
-const mov = join(build, "iphone", "iphone.mov");
-const iphone = join(build, "iphone", "iphone.mp4");
-if (existsSync(mov)) clips.iphone = { frames: extractMov("iphone", mov, "1206:2622") };
-else if (existsSync(iphone)) clips.iphone = { frames: extract("iphone", iphone, "1206:2622") };
+// build/demo/iphone holds the main walk-through; build/demo/iphone-billing, when present, a
+// second run whose quote and payment steps the film cuts in.
+for (const name of ["iphone", "iphone-billing"]) {
+  const mov = join(build, name, "iphone.mov");
+  const mp4 = join(build, name, "iphone.mp4");
+  if (existsSync(mov)) clips[name] = { frames: extractMov(name, mov, "1206:2622") };
+  else if (existsSync(mp4)) clips[name] = { frames: extract(name, mp4, "1206:2622") };
+}
 // The closing shot: the 3D mark's 1080p clip from the logo-3d workflow, its last 8.5 seconds made
 // 60 fps with ffmpeg's minterpolate (docs/plans/demo-video.md).
 const logo = join(build, "logo3d", "logo60.mp4");

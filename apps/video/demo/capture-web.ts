@@ -56,14 +56,18 @@ async function hideDock(page: Page) {
   await hold(page, 300);
 }
 
-/** A share link's path for a customer page, read from the database by job number. */
+/** A share link's path for a customer page, read from the database by job number. The demo shop
+ * is found by its owner's login, as `pnpm demo:reset` finds it: its name can change. */
 async function customerLink(kind: "report" | "invoice" | "quote", jobNumber: number) {
   const table = { report: "report", invoice: "invoice", quote: "quote" }[kind];
   const prefix = { report: "r", invoice: "i", quote: "q" }[kind];
   const rows = await sql(`select sl.token from share_link sl
     join ${table} x on x.id = sl.${table}_id
     join job j on j.id = x.job_id
-    where j.number = ${jobNumber} and j.company_id = (select id from company where name = 'Canyon State Leak Detections')
+    where j.number = ${jobNumber} and j.company_id = (select m.company_id from membership m
+      join auth.users u on u.id = m.user_id
+      where u.email = 'owner@demo.leakbook.test' and m.role = 'owner' and m.deleted_at is null
+      order by m.created_at limit 1)
       and sl.revoked_at is null order by sl.created_at desc limit 1`);
   if (!rows.length) throw new Error(`No ${kind} link for job #${jobNumber}`);
   return `/${prefix}/${(rows[0] as { token: string }).token}`;
