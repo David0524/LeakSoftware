@@ -112,6 +112,8 @@ jobs:
           # The steps the test printed (DEMO-STEP <unix seconds> <name>) and the element trees of
           # any it couldn't find.
           grep -o "DEMO-STEP .*" "$out/test.log" > "$out/steps.txt" || true
+          # Where each tap landed (DEMO-TAP <unix seconds> <x> <y>, points), for the touch ripples.
+          grep -o "DEMO-TAP .*" "$out/test.log" > "$out/taps.txt" || true
           sed -n '/DEMO-TREE-BEGIN/,/DEMO-TREE-END/p' "$out/test.log" > "$out/trees.txt" || true
           cat "$out/steps.txt"
           exit $status

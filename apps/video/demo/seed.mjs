@@ -10,7 +10,11 @@
 // apps show texting as working: the On My Way sheet and the message composer. Nothing is sent
 // in the film. And a text thread with the customer of Jake's last stop today (Cindy Barnes):
 // how she asked for the visit, the office's answer, Jake's On My Way, and his note after the
-// test. The seeded sample thread (Sam Sample) is hidden while filming.
+// test. The seeded sample thread (Sam Sample) is hidden while filming. And her pool, and every
+// other pool on Jake's route today, drawn out on the diagram (owner, 2026-12-17: "show a pool
+// diagram that's actually filled out"): a kidney pool with a spa, its skimmer, main drain,
+// return, light, steps, a waterfall, and the yard. The recording pins its findings on the main
+// drain and the skimmer (DemoVideoTests).
 // --undo: removes the stand-in number and brings the sample thread back. The film's thread stays
 // (demo:reset doesn't touch texts); it's soft-deleted too.
 import { readFileSync } from "node:fs";
@@ -34,6 +38,23 @@ const yesterday = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Phoenix"
   new Date(Date.now() - 86400000),
 );
 const at = (day, time) => `('${day} ${time}'::timestamp at time zone 'America/Phoenix')`;
+
+const mark = (kind, x, y, s, extra = {}) => ({ kind, x, y, s, ...extra });
+const LAYOUT = {
+  centered: true,
+  spa: { x: 0.86, y: 0.24, r: 13 },
+  landmarks: [
+    mark("skimmer", 0.5, 0.1, 14),
+    mark("mainDrain", 0.36, 0.55, 12),
+    mark("light", 0.55, 0.86, 12),
+    mark("poolReturn", 0.2, 0.3, 12),
+    mark("steps", 0.76, 0.64, 18, { turn: 3 }),
+    mark("waterfall", 0.08, 0.62, 18),
+    mark("tree", 0.07, 0.14, 22),
+    mark("equipment", 0.93, 0.82, 18),
+    mark("rock", 0.12, 0.9, 14),
+  ],
+};
 
 const messages = [
   [
@@ -83,13 +104,21 @@ declare shop uuid := ${SHOP};
 declare cindy uuid;
 declare cindy_phone text;
 declare job uuid;
+declare pool uuid;
 begin
-  select c.id, c.phone, j.id into cindy, cindy_phone, job from job j
+  select c.id, c.phone, j.id, j.property_id into cindy, cindy_phone, job, pool from job j
     join customer c on c.id = j.bill_to_customer_id
     where j.company_id = shop and j.deleted_at is null and j.second_tech_id = ${user("jake@demo.leakbook.test")}
       and (j.scheduled_start at time zone 'America/Phoenix')::date = '${today}'
     order by j.scheduled_start desc limit 1;
   if cindy is null then raise exception 'No stop for Jake today: run demo:reset first'; end if;
+
+  update property set diagram_shape = 'kidney', has_pool = true, has_spa = true,
+    diagram_layout = ${lit(JSON.stringify(LAYOUT))}::jsonb
+    where company_id = shop and (id = pool or id in (select j.property_id from job j
+      where j.company_id = shop and j.deleted_at is null
+        and ${user("jake@demo.leakbook.test")} in (j.assigned_user_id, j.second_tech_id)
+        and (j.scheduled_start at time zone 'America/Phoenix')::date = '${today}'));
 
   insert into phone_line (id, company_id, number, source, status)
     values ('${LINE}', shop, '+16025550147', 'new', 'active')

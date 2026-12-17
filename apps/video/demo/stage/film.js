@@ -10,6 +10,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildLaptop, buildPhone } from "./phone.js";
+import { makePops } from "./pop.js";
 import { shots } from "../edit.js";
 
 const FPS = 60;
@@ -122,6 +123,7 @@ const phoneShadow = new THREE.Mesh(
 );
 phoneShadow.position.set(18, -22, -60);
 phoneRig.add(phoneShadow);
+const pops = makePops(phone, phoneTex, screenSize);
 
 // The laptop: the page's recording under a drawn menu bar and browser toolbar (owner,
 // 2026-12-17: the website on a 3D MacBook, like the app on the 3D iPhone).
@@ -260,6 +262,46 @@ function drawStatusBar(g, h) {
   g.beginPath();
   g.roundRect(1073, 81, 66, 26, 7);
   g.fill();
+}
+
+// Where the iPhone walk-through tapped (the test prints DEMO-TAP <unix seconds> <x> <y> in
+// points), as seconds into the recording and pixels of the 3x screen.
+const iphoneText = (f) => fetch(`${ROOT}/iphone/${f}`).then((r) => (r.ok ? r.text() : ""));
+// A printed tap lands a moment later (XCUITest waits for the app to settle first); tuned against
+// buttons lighting up in the recording.
+const TAP_LAG = 0.25;
+const recStart = Number((await iphoneText("recording-start.txt")).trim() || 0);
+const taps = (await iphoneText("taps.txt"))
+  .split("\n")
+  .map((l) => l.match(/DEMO-TAP (\d+(?:\.\d+)?) (-?\d+) (-?\d+)/))
+  .filter(Boolean)
+  .map((m) => ({ t: Number(m[1]) - recStart + TAP_LAG, x: Number(m[2]) * 3, y: Number(m[3]) * 3 }));
+
+/** A soft touch ripple where a finger tapped, as the reference shows taps (iOS draws none). */
+function drawTaps(g, t) {
+  for (const tap of taps) {
+    const k = (t - tap.t) / 0.6;
+    if (k < -0.25 || k > 1) continue;
+    // A finger pad that presses in just before the tap, then a ring that spreads and fades.
+    const press = k < 0 ? 1 + k * 4 : 1 - ease(clamp(k / 0.5));
+    if (press > 0) {
+      g.beginPath();
+      g.arc(tap.x, tap.y, 46 + 6 * (1 - press), 0, Math.PI * 2);
+      g.fillStyle = `rgba(18,38,58,${(0.2 * press).toFixed(3)})`;
+      g.fill();
+    }
+    if (k > 0) {
+      const e = ease(k);
+      g.beginPath();
+      g.arc(tap.x, tap.y, 50 + 90 * e, 0, Math.PI * 2);
+      g.lineWidth = 7 * (1 - e) + 1;
+      g.strokeStyle = `rgba(255,255,255,${(0.9 * (1 - e)).toFixed(3)})`;
+      g.stroke();
+      g.lineWidth = 2;
+      g.strokeStyle = `rgba(18,38,58,${(0.25 * (1 - e)).toFixed(3)})`;
+      g.stroke();
+    }
+  }
 }
 
 /** The pointer where the recording's mouse was, and a ring for a recent click. */
@@ -700,7 +742,10 @@ async function paintPhone(s, t) {
       h * (phoneCanvas.width / bmp.width),
     );
     drawStatusBar(g, top);
-  } else g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
+  } else {
+    g.drawImage(bmp, 0, 0, phoneCanvas.width, phoneCanvas.height);
+    if (clip.src === "iphone") drawTaps(g, clipTime(s, t));
+  }
 }
 
 async function paintWeb(s, t) {
@@ -791,6 +836,15 @@ async function frame(t) {
       place(a.kind === "phone" ? phoneRig : winRig, p, t);
       await paintRun(a, t);
     }
+  }
+  // The shot's pop-outs, and the phone leaning a little into them.
+  const lifted =
+    shot.kind === "phone" && phoneRig.visible
+      ? pops.update(shot.pop, local, shot.dur)
+      : pops.update();
+  if (lifted > 0) {
+    phoneRig.rotation.y += (shot.lean ?? 0.07) * lifted;
+    phoneRig.rotation.x -= 0.03 * lifted;
   }
   renderer.render(scene, camera);
 

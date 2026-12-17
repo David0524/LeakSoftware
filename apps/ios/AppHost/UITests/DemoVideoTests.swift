@@ -115,11 +115,26 @@ final class DemoVideoTests: XCTestCase {
             type("Where (optional)", "Under the deep end, 4 ft from the drain")
             keyboardDone()
             sleep(1)
-            pinOnDiagram()
+            pinOnDiagram(0.38, 0.6)  // the main drain (demo/seed.mjs lays out the pool)
             sleep(2)
             saveSheet("Add Finding")
             sleep(3)
         }
+        // A second, smaller one at the skimmer, so the diagram shows a worked pool.
+        mark("add-finding-2")
+        if tap("Add Finding", timeout: 5) {
+            sleep(2)
+            type("What", "Hairline crack in the skimmer throat")
+            keyboardDone()
+            choose("Severity", "Minor")
+            sleep(1)
+            pinOnDiagram(0.5, 0.2)
+            sleep(2)
+            saveSheet("Add Finding")
+            sleep(2)
+        }
+        mark("diagram")
+        sleep(4)
 
         // A photo from the job.
         mark("photos")
@@ -345,6 +360,7 @@ final class DemoVideoTests: XCTestCase {
     /// Taps the screen at the middle of a frame (screen points), whichever app owns it.
     private func tapScreen(at frame: CGRect) {
         guard !frame.isEmpty else { return }
+        touch(CGPoint(x: frame.midX, y: frame.midY))
         app.coordinate(withNormalizedOffset: .zero)
             .withOffset(CGVector(dx: frame.midX, dy: frame.midY))
             .tap()
@@ -354,6 +370,7 @@ final class DemoVideoTests: XCTestCase {
     /// process's sheet or a glass layer over it), never failing the walk.
     private func press(_ element: XCUIElement) {
         clearAlerts()
+        if element.exists { touch(CGPoint(x: element.frame.midX, y: element.frame.midY)) }
         if element.isHittable {
             element.tap()
         } else if element.exists {
@@ -372,6 +389,7 @@ final class DemoVideoTests: XCTestCase {
                 usleep(600_000)
             }
             guard button.isHittable else { break }
+            touch(CGPoint(x: button.frame.midX, y: button.frame.midY))
             button.tap()
             sleep(1)
         }
@@ -448,12 +466,18 @@ final class DemoVideoTests: XCTestCase {
         press(save)
     }
 
-    private func pinOnDiagram() {
+    /// Drops the pin at (x, y), fractions of the diagram. The pin picker is a button ("Pool
+    /// diagram. Tap where the leak is."), not an other element (run 8 fell back to a guess).
+    private func pinOnDiagram(_ x: Double, _ y: Double) {
         let pin = app.staticTexts["Tap where the leak is."]
         if pin.exists { swipeUp(app.scrollViews.firstMatch, by: 0.3) }
-        let diagram = app.otherElements.matching(NSPredicate(format: "label CONTAINS[c] 'diagram'")).firstMatch
+        let diagram = app.descendants(matching: .any)
+            .matching(NSPredicate(format: "label BEGINSWITH 'Pool diagram. Tap'")).firstMatch
         if diagram.waitForExistence(timeout: 2) {
-            diagram.coordinate(withNormalizedOffset: CGVector(dx: 0.35, dy: 0.6)).tap()
+            if !diagram.isHittable { swipeUp(app.scrollViews.firstMatch, by: 0.25) }
+            let f = diagram.frame
+            touch(CGPoint(x: f.minX + f.width * x, y: f.minY + f.height * y))
+            diagram.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
         } else if pin.exists {
             pin.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0)).withOffset(CGVector(dx: 0, dy: 120)).tap()
         }
@@ -521,6 +545,11 @@ final class DemoVideoTests: XCTestCase {
         let start = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3))
         let end = target.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.3 + fraction))
         start.press(forDuration: 0.05, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
+    }
+
+    /// Where a tap is about to land, in points, for the film's touch ripples (DEMO-TAP lines).
+    private func touch(_ point: CGPoint) {
+        print("DEMO-TAP \(Date().timeIntervalSince1970) \(Int(point.x)) \(Int(point.y))")
     }
 
     private func mark(_ name: String) {

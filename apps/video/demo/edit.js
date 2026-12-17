@@ -79,14 +79,24 @@ export const shots = [
     3.6,
     { to: { layout: "right", raw: { dist: 370, ty: -10 } } },
     C(...DAY, "One tap: On My Way."),
-    { say: "omw" },
+    {
+      say: "omw",
+      pop: [
+        { rect: [0.03, 0.185, 0.97, 0.33], at: 1.9, hold: 1.0, lift: 14 },
+        { rect: [0.03, 0.352, 0.97, 0.41], at: 2.0, hold: 0.9, lift: 22, r: 4 },
+      ],
+    },
   ),
   P(
     at("checklist", 0.2),
     2.1,
     { to: { layout: "right" } },
     C(...DAY, "Checklists in a few taps."),
-    { say: "checklist", free: true },
+    {
+      say: "checklist",
+      free: true,
+      pop: [{ rect: [0.015, 0.4, 0.985, 0.62], at: 0.3, hold: 1.0, lift: 14 }],
+    },
   ),
   P(
     // After the save: the job's test card (the sheet showed stale field errors).
