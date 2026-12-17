@@ -99,15 +99,18 @@ jobs:
           kill -INT $rec
           wait $rec || true
           ffmpeg -version >/dev/null 2>&1 || brew install ffmpeg
-          # The simulator writes a frame when the screen changes (variable frame rate): keep its
-          # timestamps. Without passthrough ffmpeg guessed a constant rate (as low as 1 fps) and
-          # dropped every frame between.
-          ffmpeg -loglevel error -y -i "$out/iphone.mov" -fps_mode passthrough -c:v libx264 -preset slow \
+          # The simulator writes a frame when the screen changes (variable frame rate). Resampled
+          # to a constant 60 fps from the .mov's own timestamps: with passthrough ffmpeg picked a
+          # time base from its guess of the rate (about 1.6 fps), rounding every frame to 0.63 s
+          # steps, so each animation collapsed into one jump (runs 7 to 12).
+          ffmpeg -loglevel error -y -i "$out/iphone.mov" -fps_mode cfr -r 60 -c:v libx264 -preset slow \
             -crf 16 -pix_fmt yuv420p "$out/iphone.mp4"
           for f in iphone.mov iphone.mp4; do
-            echo "$f: $(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets,duration -of csv=p=0 "$out/$f")"
+            echo "$f: $(ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets,duration,time_base,r_frame_rate,avg_frame_rate -of csv=p=0 "$out/$f")"
           done | tee "$out/frames.txt"
-          rm "$out/iphone.mov"
+          # The .mov's first timestamps, to check its timing, and the .mov itself (kept).
+          ffprobe -v error -select_streams v -show_entries packet=pts_time -of csv=p=0 "$out/iphone.mov" \
+            | head -400 > "$out/mov-pts.txt"
           ls -la "$out"
           # The steps the test printed (DEMO-STEP <unix seconds> <name>) and the element trees of
           # any it couldn't find.
