@@ -9,6 +9,7 @@ Newest first. Each entry: date, decision, reason.
 - **Beachy tropical house music, no chimes** (owner: "make the music good … a little beachy"), and **the film ends on the 3D logo clip** with the Sundeck Pro wordmark and the App Store and Google Play badges (owner: "end on some kind of graphic with our logo … that 3D animation").
 - **The footage is real:** the iPhone app recorded in the iOS 26 simulator on GitHub's Mac runner by a UI test (`demo-video-iphone.yml`, so Liquid Glass is the real thing), and the website recorded in Chromium against the demo shop. The phone is a Three.js model; the voice is Kokoro and the music is made in code. Videos stay out of the repository.
 - **The website plays on a 3D laptop, like the app on the 3D iPhone** (owner, 2026-12-17: "it's weird that the desktop is full screen and the phone stuff is on a render of a phone"; picked "3D MacBook").
+- **No signature in the demo film** (owner, 2026-12-17: "I don't really care for the signature … Almost no one uses it"): the report is finished without one and the quote is sent, not signed.
 
 ## 2026-12-15 (owner: "Apple migration started")
 - **Apple is converting the developer membership to Sundeck Pro, LLC** (case 30000005507191; the owner replied to Developer Support with `docs/release/APPLE_MIGRATION_START_HANDOFF.md`).

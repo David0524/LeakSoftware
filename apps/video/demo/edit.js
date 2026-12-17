@@ -77,7 +77,7 @@ export const shots = [
     // The text sheet slides up about 3 s before the test notes it.
     at("on-my-way-sheet", -4.3),
     3.6,
-    { to: { layout: "right", raw: { dist: 330, ty: -40 } } },
+    { to: { layout: "right", raw: { dist: 370, ty: -10 } } },
     C(...DAY, "One tap: On My Way."),
     { say: "omw" },
   ),
@@ -92,15 +92,15 @@ export const shots = [
     // After the save: the job's test card (the sheet showed stale field errors).
     at("add-finding", -3.3),
     1.8,
-    { to: { layout: "left", raw: { dist: 360 } } },
-    C(...DAY, "Pressure tests, worked out.", "right"),
+    { to: { layout: "right", raw: { dist: 360 } } },
+    C(...DAY, "Pressure tests, worked out."),
   ),
   P(
     // The finding typed, then its severity picked.
     at("add-finding", 26.4),
     2,
-    { to: { layout: "left", raw: { dist: 330, ty: 20 } } },
-    C(...DAY, "Log each finding.", "right"),
+    { to: { layout: "right", raw: { dist: 330, ty: 20 } } },
+    C(...DAY, "Log each finding."),
   ),
 
   // 02 Reports
@@ -110,12 +110,6 @@ export const shots = [
     { to: { layout: "right" } },
     C(...REPORTS, "A written report in seconds."),
     { say: "report", free: true },
-  ),
-  P(
-    at("sign-report", -1.4),
-    3.1,
-    { to: { layout: "right", raw: { dist: 350 } } },
-    C(...REPORTS, "Reviewed with the customer."),
   ),
   {
     kind: "phone",

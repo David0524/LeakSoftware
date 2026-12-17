@@ -51,7 +51,7 @@ Under a minute (owner, 2026-12-17: "keep it under a minute long"), about 57 seco
 |---|---|---|
 | | Title | The logo and "Run the whole job from one app." |
 | 01 | The technician's day | iPhone: Today, On My Way, the checklist, a pressure test, a finding pinned on the pool |
-| 02 | Reports | iPhone: Write Draft and the signature; the homeowner's report on their phone |
+| 02 | Reports | iPhone: Write Draft; the homeowner's report on their phone (no signature: owner, 2026-12-17, "Almost no one uses it") |
 | 03 | Billing | iPhone: the quote, the invoice and the payment |
 | 04 | Customers | iPhone: the text thread; the office's Messages |
 | 05 | Techs and routes | Website: a job dragged onto a tech's day, then Optimize ("17 min less driving") |
