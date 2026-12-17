@@ -38,7 +38,10 @@ public struct TestForm: Equatable, Sendable {
     public private(set) var type: TestType
     public private(set) var existingId: String?
     public var componentId: String?
-    public var values: [String: String]
+    public var values: [String: String] {
+        // A field's error goes once it's edited (it came back on Add Test before).
+        didSet { for key in errors.keys where values[key] != oldValue[key] { errors[key] = nil } }
+    }
     /// The tech's pick; nil follows the calculator's suggestion.
     public var chosenOutcome: Outcome?
     public var notes: String

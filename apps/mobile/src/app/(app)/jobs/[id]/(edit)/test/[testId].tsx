@@ -220,7 +220,11 @@ export default function TestScreen() {
         />
         {fields.map((f) => {
           const label = f.unit ? `${f.label} (${f.unit})` : f.label;
-          const set = (v: string) => setValues((s) => ({ ...s, [f.key]: v }));
+          const set = (v: string) => {
+            setValues((s) => ({ ...s, [f.key]: v }));
+            // A field's error goes once it's edited.
+            setErrors(({ [f.key]: _, ...rest }) => rest);
+          };
           if (f.type === "select")
             return (
               <Select

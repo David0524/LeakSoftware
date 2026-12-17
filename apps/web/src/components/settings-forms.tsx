@@ -147,7 +147,13 @@ export function SettingsForm({
   useEffect(() => {
     if (state.message && !state.error) saved.current?.();
   }, [state]);
-  const invalid = !!state.fields && Object.keys(state.fields).length > 0;
+  // A field's error goes once it's edited, until the next save (it stayed until then before).
+  const [edited, setEdited] = useState<{ state: FormState; names: string[] }>({ state, names: [] });
+  const editedNames = edited.state === state ? edited.names : [];
+  const fields =
+    state.fields &&
+    Object.fromEntries(Object.entries(state.fields).filter(([k]) => !editedNames.includes(k)));
+  const invalid = !!fields && Object.keys(fields).length > 0;
   const button = (
     <Button
       type="submit"
@@ -185,9 +191,15 @@ export function SettingsForm({
         const data = new FormData(e.currentTarget, (e.nativeEvent as SubmitEvent).submitter);
         startTransition(() => formAction(data));
       }}
+      onChange={(e) => {
+        const target = e.target as unknown as { name?: unknown };
+        const name = typeof target.name === "string" ? target.name : "";
+        if (name && state.fields?.[name] && !editedNames.includes(name))
+          setEdited({ state, names: [...editedNames, name] });
+      }}
       className={cx(!inline && "space-y-4", className)}
     >
-      <FieldErrors value={state.fields}>{children}</FieldErrors>
+      <FieldErrors value={fields}>{children}</FieldErrors>
       {floating ? (
         <SaveBar
           form={form}

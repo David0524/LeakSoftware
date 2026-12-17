@@ -145,7 +145,10 @@ private struct Inspection {
         #expect(
             form.errors == ["start_psi": "Enter a number.", "end_psi": "Enter end pressure between 0 and 150 PSI."])
         form.values["start_psi"] = " 20 "
+        // An edited field's error goes before the next check; the others stay.
+        #expect(form.errors == ["end_psi": "Enter end pressure between 0 and 150 PSI."])
         form.values["end_psi"] = "19.5"
+        #expect(form.errors.isEmpty)
         let ok3 = form.validate()
         #expect(ok3)
         #expect(
