@@ -11,7 +11,7 @@ import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { buildLaptop, buildPhone } from "./phone.js";
 import { makePops } from "./pop.js";
-import { shots } from "../edit.js";
+import { SHIFT, shots } from "../edit.js";
 
 const FPS = 60;
 const W = 1920;
@@ -277,7 +277,11 @@ const taps = (await iphoneText("taps.txt"))
   .split("\n")
   .map((l) => l.match(/DEMO-TAP (\d+(?:\.\d+)?) (-?\d+) (-?\d+)/))
   .filter(Boolean)
-  .map((m) => ({ t: Number(m[1]) - recStart + TAP_LAG, x: Number(m[2]) * 3, y: Number(m[3]) * 3 }));
+  .map((m) => ({
+    t: Number(m[1]) - recStart + SHIFT + TAP_LAG,
+    x: Number(m[2]) * 3,
+    y: Number(m[3]) * 3,
+  }));
 
 /** A soft touch ripple where a finger tapped, as the reference shows taps (iOS draws none). */
 function drawTaps(g, t) {

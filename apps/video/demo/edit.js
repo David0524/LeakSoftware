@@ -24,9 +24,9 @@ for (const line of (await text("steps.txt")).split("\n")) {
   if (m && !(m[2] in steps)) steps[m[2]] = Number(m[1]) - started;
 }
 // The recording starts writing a little after the test notes its start, by a different amount
-// each run: how far its picture runs ahead of the step marks (run 10: 31 s, found from the
-// On My Way sheet and the Schedule tab, the same at both ends).
-const SHIFT = -31;
+// each run: how far its picture runs ahead of the step marks (run 10: 31 s; run 12: 5 s, found
+// from the On My Way sheet opening and closing against its taps).
+export const SHIFT = -5;
 /** Seconds into the iPhone recording: a step's start plus an offset. */
 const at = (step, offset = 0) => Math.max(0, (steps[step] ?? 0) + SHIFT + offset);
 
