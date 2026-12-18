@@ -1,7 +1,7 @@
 "use client";
 
 import { SortMenu } from "./sort-menu";
-import { Button } from "./ui";
+import { Button, INPUT, cx } from "./ui";
 
 /**
  * Customers: search, then Show and Sort as the same two compact menus Jobs uses (owner,
@@ -46,7 +46,7 @@ export function CustomerFilters({
           type="search"
           defaultValue={search}
           placeholder="Name, phone, or email"
-          className="min-h-11 min-w-0 flex-1 truncate rounded-[10px] border border-control-border bg-surface px-3 focus:outline-3 focus:outline-focus"
+          className={cx(INPUT, "min-w-0 flex-1 truncate")}
         />
         <Button type="submit" kind="secondary">
           Search

@@ -14,6 +14,7 @@ import { checkImport, runImport } from "@/app/actions/import";
 import type { ImportSummary } from "@/server/import";
 import { Banner } from "./doc-ui";
 import { Button, Grouped, Notice, Row } from "./ui";
+import { ROW_SELECT, UpDown } from "./ui";
 import { NO_CONNECTION, whenOffline } from "@/lib/offline";
 
 // Import Customers (owner, 2026-10-16: "build the importer"): choose a CSV, match its
@@ -157,22 +158,25 @@ export function ImportWizard({
                     {sample(i) || "Empty"}
                   </span>
                 </span>
-                <select
-                  aria-label={`Column: ${h || `Column ${i + 1}`}`}
-                  value={mapping[i] ?? "skip"}
-                  onChange={(e) =>
-                    setMapping(
-                      mapping.map((m, j) => (j === i ? (e.target.value as ImportField) : m)),
-                    )
-                  }
-                  className="min-h-11 max-w-[12rem] rounded-[10px] border border-control-border bg-surface px-2"
-                >
-                  {fields.map((f) => (
-                    <option key={f} value={f}>
-                      {IMPORT_FIELDS[f]}
-                    </option>
-                  ))}
-                </select>
+                <span className="flex max-w-[12rem] min-w-0 shrink-0 items-center gap-1.5">
+                  <select
+                    aria-label={`Column: ${h || `Column ${i + 1}`}`}
+                    value={mapping[i] ?? "skip"}
+                    onChange={(e) =>
+                      setMapping(
+                        mapping.map((m, j) => (j === i ? (e.target.value as ImportField) : m)),
+                      )
+                    }
+                    className={ROW_SELECT}
+                  >
+                    {fields.map((f) => (
+                      <option key={f} value={f}>
+                        {IMPORT_FIELDS[f]}
+                      </option>
+                    ))}
+                  </select>
+                  <UpDown />
+                </span>
               </li>
             ))}
           </Grouped>

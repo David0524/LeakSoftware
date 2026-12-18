@@ -28,7 +28,7 @@ import { ErrorText, useRun, type ChecklistRow } from "./job-work";
 import { AnswerIconButtons, AnswerMenuPill, flagTone } from "./answer-controls";
 import { uploadItemPhotos } from "./media-work";
 import { restoreWith, showRemoved } from "./removed";
-import { buttonClass, cx } from "./ui";
+import { INPUT, buttonClass, cx } from "./ui";
 
 // Pool Inspection's checklist (owner, 2026-10-20; docs/plans/pool-inspection.md): Leaktronics'
 // form, every question kept, made shorter. One row per question with its answers on the row;
@@ -400,7 +400,7 @@ function InspectionItem({
             if (e.target.value.trim() !== (typeof saved === "string" ? saved : ""))
               answerWith(e.target.value);
           }}
-          className="mt-1 block min-h-11 w-full rounded-[10px] border border-control-border bg-bg px-3 py-2"
+          className={cx(INPUT, "mt-1")}
         />
       ) : answer === "multi" ? (
         <div role="group" aria-labelledby={`q-${row.id}`} className="mt-1 flex flex-wrap gap-2">
@@ -462,7 +462,7 @@ function InspectionItem({
             if (e.target.value.trim() !== notes)
               run(saveItemNotes, { job: jobId, result: row.result!.id, notes: e.target.value });
           }}
-          className="mt-2 block min-h-11 w-full rounded-[10px] border border-control-border bg-bg px-3 py-2"
+          className={cx(INPUT, "mt-2")}
         />
       ) : null}
       {uploading ? <p className="pt-1 text-[0.9375rem] text-text-muted">Uploading…</p> : null}

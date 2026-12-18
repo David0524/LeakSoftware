@@ -4,12 +4,11 @@ import { useState } from "react";
 import { OK_TO_TEXT, OK_TO_TEXT_HINT } from "@leakbook/core";
 import { createQuoteAction } from "@/app/actions/standalone-quotes";
 import { AddressField } from "./address-field";
-import { HINT_ADDRESS, HINT_FIELDS, Section } from "./new-job-form";
+import { HINT_FIELDS, IN_CARD_END, Section } from "./new-job-form";
 import { BusinessField } from "./business-popup";
 import { businessChoices, hasSecondBusiness, type BusinessCompany } from "@leakbook/core";
-import { FieldError, SField, SSwitch, SettingsFields, SettingsForm } from "./settings-forms";
+import { SField, SSelect, SSwitch, SettingsFields, SettingsForm } from "./settings-forms";
 import { Segmented } from "./segmented";
-import { Select } from "./ui";
 
 export interface QuoteCustomerOption {
   id: string;
@@ -18,15 +17,18 @@ export interface QuoteCustomerOption {
   pools: { id: string; label: string }[];
 }
 
-/** A new address for the quote's pool: Street, City, State, ZIP (all optional together). */
-export function PoolAddressFields() {
+/**
+ * A new address for the quote's pool: Street, City, State, ZIP (all optional together), as rows
+ * of the SettingsFields around them.
+ */
+function PoolAddressFields() {
   return (
-    <SettingsFields labelInside className={HINT_ADDRESS}>
-      <AddressField label="Street" name="address_line1" className="sm:col-span-4" />
-      <SField label="City" name="city" className="sm:col-span-2" />
+    <>
+      <AddressField label="Street" name="address_line1" />
+      <SField label="City" name="city" />
       <SField label="State" name="state" maxLength={2} />
       <SField label="ZIP" name="postal_code" />
-    </SettingsFields>
+    </>
   );
 }
 
@@ -72,8 +74,8 @@ export function NewQuoteForm({
           <input type="hidden" name="customer_mode" value="new" />
         )}
         {mode === "existing" ? (
-          <div className="space-y-1">
-            <Select
+          <SettingsFields labelWidth="auto" className={IN_CARD_END}>
+            <SSelect
               label="Customer"
               name="customer"
               value={customerId}
@@ -89,8 +91,7 @@ export function NewQuoteForm({
                 })),
               ]}
             />
-            <FieldError name="customer" />
-          </div>
+          </SettingsFields>
         ) : (
           <SettingsFields labelInside className={HINT_FIELDS}>
             <SField label="Name" name="customer_name" autoComplete="off" />
@@ -114,9 +115,11 @@ export function NewQuoteForm({
         title="Pool (Optional)"
         footer={newPool ? "Leave the address blank to quote without one." : undefined}
       >
-        {customer?.pools.length ? (
-          <div className="space-y-1">
-            <Select
+        {customer?.pools.length ? null : <input type="hidden" name="property" value="new" />}
+        {/* The pool and a new address's rows in one group, filling the card. */}
+        <SettingsFields labelInside className="-m-4">
+          {customer?.pools.length ? (
+            <SSelect
               label="Pool"
               name="property"
               value={pool}
@@ -126,12 +129,9 @@ export function NewQuoteForm({
                 { value: "new", label: "New address…" },
               ]}
             />
-            <FieldError name="property" />
-          </div>
-        ) : (
-          <input type="hidden" name="property" value="new" />
-        )}
-        {newPool ? <PoolAddressFields /> : null}
+          ) : null}
+          {newPool ? <PoolAddressFields /> : null}
+        </SettingsFields>
       </Section>
     </SettingsForm>
   );

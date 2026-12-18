@@ -32,7 +32,7 @@ export function SchedulingForm({
   const [window, setWindow] = useState(String(defaults.windowMin) as "0" | "60" | "120" | "240");
   return (
     <SettingsForm action={saveScheduling} full>
-      <SettingsFields labelWidth="9.5rem" className="sm:grid sm:grid-cols-3 sm:gap-4">
+      <SettingsFields labelWidth="9.5rem">
         <SField label="Day starts" name="day_start" type="time" defaultValue={defaults.dayStart} />
         <SField
           label="Back at the shop by"
@@ -50,7 +50,7 @@ export function SchedulingForm({
         />
       </SettingsFields>
       {pool ? (
-        <SettingsFields labelWidth="9.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+        <SettingsFields labelWidth="9.5rem">
           <SField
             label="Maintenance visit (minutes)"
             name="visit_minutes"
@@ -76,8 +76,8 @@ export function SchedulingForm({
         </>
       )}
       <SettingsFields>
-        <fieldset className={cx(GROUP_ROW, "max-sm:py-2.5")}>
-          <legend className="sm:font-medium">Working days</legend>
+        <fieldset className={cx(GROUP_ROW, "py-2.5")}>
+          <legend>Working days</legend>
           <p className="text-[0.9375rem] text-text-muted">Suggested times use these days.</p>
           {/* Each day is a round toggle, filled when it's a working day. */}
           <div className="mt-2 flex flex-wrap gap-1.5">
@@ -116,7 +116,7 @@ export function SchedulingForm({
             { value: "240", label: "4 Hours" },
           ]}
         />
-        <p className="mt-1 px-4 text-[0.9375rem] text-text-muted sm:px-0">
+        <p className="mt-1 px-4 text-[0.9375rem] text-text-muted">
           {window === "0"
             ? "On My Way texts say “about 10:15 AM”."
             : `On My Way texts give a ${Number(window) / 60}-hour window, like “between 10:00 AM and ${
@@ -195,11 +195,13 @@ export function CleaningDefaultsForm({
           <FieldError name={`months_${t.key}`} />
         </div>
       ))}
-      <SSwitch
-        label="Also change existing plans"
-        name="apply_existing"
-        hint="Off: only new plans use these. On: every plan's cleaning changes to match; each keeps its next due date."
-      />
+      <SettingsFields>
+        <SSwitch
+          label="Also change existing plans"
+          name="apply_existing"
+          hint="Off: only new plans use these. On: every plan's cleaning changes to match; each keeps its next due date."
+        />
+      </SettingsFields>
     </SettingsForm>
   );
 }

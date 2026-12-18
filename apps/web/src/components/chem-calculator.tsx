@@ -15,7 +15,7 @@ import {
   targets,
 } from "@leakbook/core";
 import { Sheet } from "./sheet";
-import { Button, cx, Notice, Select } from "./ui";
+import { Button, cx, FieldGroup, GroupedSelect, INPUT, Notice } from "./ui";
 import { orOffline } from "@/lib/offline";
 
 // The pool chemical calculator (owner, 2026-10-16). Live: every change recalculates. Opened for
@@ -39,9 +39,9 @@ const READINGS: { key: keyof Readings; label: string; hint: string; step: string
 ];
 
 /**
- * A number box with its label above and its unit inside, outlined at every width. The
- * calculator is all number entry, often on a phone at the pool, so every box must be plain to
- * see (owner, 2026-10-16: "I can't see the text boxes").
+ * A number box with its label above and its unit inside. The calculator is all number entry,
+ * often on a phone at the pool, so every box must be plain to see (owner, 2026-10-16: "I can't
+ * see the text boxes"): a filled gray field, as iOS draws a loose field (owner, 2026-12-18).
  */
 function NumField({
   label,
@@ -62,11 +62,7 @@ function NumField({
           type="text"
           autoComplete="off"
           aria-describedby={unit ? `${id}-unit` : undefined}
-          className={cx(
-            "block min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-text tabular-nums",
-            "placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus",
-            unit && "pr-16",
-          )}
+          className={cx(INPUT, "tabular-nums", unit && "pr-16")}
         />
         {unit ? (
           <span
@@ -89,10 +85,7 @@ function CellInput({ label, ...input }: ComponentProps<"input"> & { label: strin
       type="text"
       autoComplete="off"
       aria-label={label}
-      className={cx(
-        "block min-h-11 w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-right text-text tabular-nums",
-        "placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus",
-      )}
+      className={cx(INPUT, "min-w-0 text-right tabular-nums")}
     />
   );
 }
@@ -314,8 +307,8 @@ export function ChemCalculator({
             </button>
           </p>
         ) : null}
-        <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-          <Select
+        <FieldGroup>
+          <GroupedSelect
             label="Chlorine"
             value={chlorine}
             onChange={(e) => setChlorine(e.target.value as ChlorineProduct)}
@@ -324,13 +317,13 @@ export function ChemCalculator({
               label,
             }))}
           />
-          <Select
+          <GroupedSelect
             label="Acid"
             value={acid}
             onChange={(e) => setAcid(e.target.value as AcidProduct)}
             options={Object.entries(ACID_PRODUCTS).map(([value, label]) => ({ value, label }))}
           />
-        </div>
+        </FieldGroup>
         <section
           aria-labelledby="dose-inline-title"
           className="space-y-3 border-t-[0.5px] border-separator pt-4"
@@ -462,22 +455,25 @@ export function ChemCalculator({
               </button>
             </p>
           ) : null}
-          <div className="grid gap-3 sm:grid-cols-2 sm:gap-4">
-            <Select
-              label="Chlorine"
-              value={chlorine}
-              onChange={(e) => setChlorine(e.target.value as ChlorineProduct)}
-              options={Object.entries(CHLORINE_PRODUCTS).map(([value, label]) => ({
-                value,
-                label,
-              }))}
-            />
-            <Select
-              label="Acid"
-              value={acid}
-              onChange={(e) => setAcid(e.target.value as AcidProduct)}
-              options={Object.entries(ACID_PRODUCTS).map(([value, label]) => ({ value, label }))}
-            />
+          {/* In the card: a gray well, the white rows on it (as the quote's lines). */}
+          <div className="well p-3">
+            <FieldGroup>
+              <GroupedSelect
+                label="Chlorine"
+                value={chlorine}
+                onChange={(e) => setChlorine(e.target.value as ChlorineProduct)}
+                options={Object.entries(CHLORINE_PRODUCTS).map(([value, label]) => ({
+                  value,
+                  label,
+                }))}
+              />
+              <GroupedSelect
+                label="Acid"
+                value={acid}
+                onChange={(e) => setAcid(e.target.value as AcidProduct)}
+                options={Object.entries(ACID_PRODUCTS).map(([value, label]) => ({ value, label }))}
+              />
+            </FieldGroup>
           </div>
           {/* Submit: the left side goes into this pool's weekly log (owner, 2026-10-19). */}
           {pool ? (

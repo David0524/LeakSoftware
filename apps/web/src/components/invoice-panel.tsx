@@ -29,8 +29,21 @@ import {
   voidInvoiceAction,
 } from "@/app/actions/invoices";
 import type { InvoiceRow } from "@/lib/data";
-import { CopyLink, SField, STextArea, SettingsForm } from "./settings-forms";
-import { Button, Checkbox, Field, Notice } from "./ui";
+import {
+  CopyLink,
+  SField,
+  SSwitch,
+  STextArea,
+  SettingsFields,
+  SettingsForm,
+} from "./settings-forms";
+import { Button, Field, Notice } from "./ui";
+
+/**
+ * Fields inside the invoice's card sit in a gray well, white grouped rows on it, as the quote's
+ * lines (owner, 2026-12-18: fields are iOS grouped rows).
+ */
+const WELL = "well p-3";
 import { Draft } from "./draft-keeper";
 import { InvoiceAutopay } from "./autopay";
 import { RefundPayment } from "./refund-sheet";
@@ -205,12 +218,14 @@ export function InvoicePanel({
                 <input type="hidden" name="invoice" value={invoice.id} />
                 <input type="hidden" name="job" value={jobId} />
                 <input type="hidden" name="sort" value={String(live.length + 1)} />
-                <SField label="Description" name="description" />
-                <div className="grid grid-cols-2 gap-3">
-                  <SField label="Quantity" name="quantity" inputMode="decimal" defaultValue="1" />
-                  <SField label="Price ($)" name="price" inputMode="decimal" />
+                <div className={WELL}>
+                  <SettingsFields labelWidth="auto">
+                    <SField label="Description" name="description" />
+                    <SField label="Quantity" name="quantity" inputMode="decimal" defaultValue="1" />
+                    <SField label="Price ($)" name="price" inputMode="decimal" />
+                    <SSwitch name="taxable" label="Taxable" defaultChecked />
+                  </SettingsFields>
                 </div>
-                <Checkbox name="taxable" label="Taxable" defaultChecked />
               </SettingsForm>
             </Draft>
           </div>
@@ -220,26 +235,28 @@ export function InvoicePanel({
               <SettingsForm action={saveInvoiceDetails}>
                 <input type="hidden" name="invoice" value={invoice.id} />
                 <input type="hidden" name="job" value={jobId} />
-                <div className="grid grid-cols-2 gap-3">
-                  <SField
-                    label="Discount ($)"
-                    name="discount"
-                    inputMode="decimal"
-                    defaultValue={invoice.discount_cents ? dollars(invoice.discount_cents) : ""}
-                  />
-                  <SField
-                    label="Due date"
-                    name="due_date"
-                    type="date"
-                    defaultValue={invoice.due_date ?? ""}
-                    hint="Empty: due on receipt."
-                  />
+                <div className={WELL}>
+                  <SettingsFields labelWidth="auto">
+                    <SField
+                      label="Discount ($)"
+                      name="discount"
+                      inputMode="decimal"
+                      defaultValue={invoice.discount_cents ? dollars(invoice.discount_cents) : ""}
+                    />
+                    <SField
+                      label="Due date"
+                      name="due_date"
+                      type="date"
+                      defaultValue={invoice.due_date ?? ""}
+                      hint="Empty: due on receipt."
+                    />
+                    <STextArea
+                      label="Note to the customer"
+                      name="notes"
+                      defaultValue={invoice.notes ?? ""}
+                    />
+                  </SettingsFields>
                 </div>
-                <STextArea
-                  label="Note to the customer"
-                  name="notes"
-                  defaultValue={invoice.notes ?? ""}
-                />
               </SettingsForm>
             </Draft>
           </div>
@@ -250,17 +267,19 @@ export function InvoicePanel({
             {onFile ? (
               <p className="text-[0.9375rem] text-text-muted">{ON_FILE_NOTE}</p>
             ) : (
-              <Field
-                label="Customer email"
-                name="to"
-                type="email"
-                defaultValue={customerEmail ?? ""}
-                hint={
-                  emailReady
-                    ? "Their other emails get it too."
-                    : "Email isn’t set up yet. Send without email and text the link."
-                }
-              />
+              <div className={WELL}>
+                <Field
+                  label="Customer email"
+                  name="to"
+                  type="email"
+                  defaultValue={customerEmail ?? ""}
+                  hint={
+                    emailReady
+                      ? "Their other emails get it too."
+                      : "Email isn’t set up yet. Send without email and text the link."
+                  }
+                />
+              </div>
             )}
             <div className="flex flex-wrap gap-3">
               <Button type="submit" disabled={sending || !emailReady}>
@@ -436,7 +455,9 @@ function InvoiceReceipts({
         >
           <input type="hidden" name="invoice" value={invoice.id} />
           <input type="hidden" name="job" value={jobId} />
-          <RecordPaymentFields balance={balance} errors={errors} />
+          <div className={WELL}>
+            <RecordPaymentFields balance={balance} errors={errors} />
+          </div>
           <Button type="submit" kind="secondary" disabled={pending}>
             {pending ? "Saving…" : "Record Payment"}
           </Button>

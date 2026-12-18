@@ -131,12 +131,12 @@ function BusinessFields({
               );
             })}
           </SettingsFields>
-          <p className="mt-2 px-4 text-[0.9375rem] text-text-muted sm:px-0">
+          <p className="mt-2 px-4 text-[0.9375rem] text-text-muted">
             {BUSINESS_GROUP_FOOTER[section.title]}
           </p>
         </div>
       ))}
-      <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">{BUSINESS_FOOTER}</p>
+      <p className="px-4 text-[0.9375rem] text-text-muted">{BUSINESS_FOOTER}</p>
     </>
   );
 }
@@ -146,7 +146,7 @@ function LocalPicker({ picked, onPick }: { picked: string | null; onPick: (n: st
   const [state, search, pending] = useActionState(orOffline(findNumbers), {} as NumberSearch);
   return (
     <div className="space-y-3">
-      <form action={search} className="flex items-end gap-2">
+      <form action={search} className="flex flex-wrap items-center gap-2">
         <Field
           label="Area code"
           name="area_code"
@@ -155,7 +155,7 @@ function LocalPicker({ picked, onPick }: { picked: string | null; onPick: (n: st
           maxLength={3}
           required
           defaultValue={state.values?.area_code}
-          className="w-36"
+          className="w-52"
         />
         <Button type="submit" kind="secondary" disabled={pending}>
           {pending ? "Searching…" : "Search"}
@@ -205,7 +205,7 @@ export function NumberSetup({ ownNumber }: { ownNumber?: string }) {
       </SettingsSection>
 
       {kind === "local" ? (
-        <SettingsSection title="Choose a number" boxed>
+        <SettingsSection title="Choose a number">
           <LocalPicker picked={picked} onPick={setPicked} />
         </SettingsSection>
       ) : null}

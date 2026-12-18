@@ -16,7 +16,7 @@ import {
 import { Banner } from "./doc-ui";
 import { CameraIcon, PhoneIcon } from "./icons";
 import { Draft } from "./draft-keeper";
-import { Button, cx, iconButtonClass } from "./ui";
+import { Button, Field, cx, iconButtonClass } from "./ui";
 import { NO_CONNECTION, orOffline, whenOffline } from "@/lib/offline";
 
 // The Messages inbox's interactive parts (company texting, owner 2026-10-16).
@@ -80,20 +80,15 @@ export function Composer({
         {customerId ? <input type="hidden" name="customer_id" value={customerId} /> : null}
         {jobId ? <input type="hidden" name="job_id" value={jobId} /> : null}
         {askPhone ? (
-          <div>
-            <label htmlFor={phoneId} className="mb-1 block font-medium">
-              To
-            </label>
-            <input
-              id={phoneId}
-              name="phone"
-              type="tel"
-              autoComplete="off"
-              required
-              placeholder="Mobile number"
-              className="block min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3 text-text placeholder:text-placeholder focus:outline-3 focus:outline-focus"
-            />
-          </div>
+          <Field
+            label="To"
+            id={phoneId}
+            name="phone"
+            type="tel"
+            autoComplete="off"
+            required
+            placeholder="Mobile number"
+          />
         ) : null}
         <div className="flex items-end gap-2">
           {pictures ? (
@@ -133,7 +128,8 @@ export function Composer({
                 if (!pending) form.current?.requestSubmit();
               }
             }}
-            className="block min-h-11 min-w-0 flex-1 resize-y rounded-[1.375rem] border border-control-border bg-surface px-4 py-2.5 text-text placeholder:text-placeholder focus:outline-3 focus:outline-focus"
+            // Filled, as Messages' field (owner, 2026-12-18: no outlined boxes).
+            className="block min-h-11 min-w-0 flex-1 resize-y rounded-[1.375rem] bg-fill px-4 py-2.5 text-text placeholder:text-placeholder focus:outline-3 focus:outline-focus"
           />
           <Button type="submit" disabled={pending}>
             {pending ? "Sending…" : "Send"}

@@ -8,7 +8,7 @@ import { buzz } from "@/lib/haptics";
 import { orOffline } from "@/lib/offline";
 import { showPhotos } from "./job-tab";
 import { CopyLink } from "./settings-forms";
-import { Button, Notice } from "./ui";
+import { Button, Field, Notice } from "./ui";
 
 /**
  * Send Visit Report on a maintenance visit (owner, 2026-10-20: "have an option to send the
@@ -105,17 +105,17 @@ export function VisitReportPanel({
           {onFile ? (
             <p className="text-[0.9375rem] text-text-muted">{ON_FILE_NOTE}</p>
           ) : (
-            <label className="block space-y-1">
-              <span className="font-medium">Customer email</span>
-              <input
+            // In the card: a gray well, the white field on it (as the quote's lines).
+            <div className="well p-3">
+              <Field
+                label="Customer email"
                 name="to"
                 type="email"
                 autoComplete="off"
                 value={to}
                 onChange={(e) => setTo(e.target.value)}
-                className="block min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3"
               />
-            </label>
+            </div>
           )}
           <div className="flex flex-wrap gap-3">
             <Button

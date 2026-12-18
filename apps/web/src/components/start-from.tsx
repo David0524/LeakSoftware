@@ -46,7 +46,7 @@ export function StartFromForm({
     <div data-testid="start-from">
       <SettingsForm action={saveStartFrom} submit={submit} full>
         {user ? <input type="hidden" name="user" value={user} /> : null}
-        <div className="space-y-4 px-4 sm:px-0">
+        <div className="space-y-4 px-4">
           <Segmented
             label={user ? START_FROM_COPY.othersField : START_FROM_COPY.field}
             name="start_from"
@@ -87,9 +87,7 @@ export function StartFromForm({
           // The Shop keeps the address, so switching back to Home needs no typing.
           <input type="hidden" name="home_address" value={homeAddress} />
         )}
-        <p className="mt-2 px-4 text-[0.8125rem] text-text-muted sm:px-0">
-          {START_FROM_COPY.footer}
-        </p>
+        <p className="mt-2 px-4 text-[0.8125rem] text-text-muted">{START_FROM_COPY.footer}</p>
       </SettingsForm>
     </div>
   );

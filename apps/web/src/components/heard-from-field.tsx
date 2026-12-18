@@ -25,7 +25,7 @@ export function HeardFromField({
 }) {
   const [value, setValue] = useState<string>(parseHeardFrom(initial) ?? "");
   return (
-    <FieldGroup labelWidth="8.25rem" className="sm:space-y-2">
+    <FieldGroup labelWidth="8.25rem">
       <GroupedSelect
         label={HEARD_FROM_QUESTION}
         name="heard_from"

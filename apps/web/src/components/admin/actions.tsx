@@ -13,7 +13,7 @@ import {
 } from "@/app/actions/admin";
 import { Segmented } from "@/components/segmented";
 import { Sheet } from "@/components/sheet";
-import { Button, Checkbox, Field, Notice, TextArea } from "@/components/ui";
+import { Button, FieldGroup, GroupedField, GroupedSwitch, Notice, TextArea } from "@/components/ui";
 
 // The Admin portal's actions (owner, 2026-10-22). Each opens a sheet that asks for a reason,
 // since every one is written to the staff log.
@@ -163,7 +163,8 @@ export function ShopNoteForm({ companyId }: { companyId: string }) {
   return (
     <form action={action} className="space-y-3">
       <input type="hidden" name="company_id" value={companyId} />
-      <TextArea label="New Note" name="note" maxLength={4000} required />
+      {/* On the panel's white card, the field is the page's gray. */}
+      <TextArea label="New Note" name="note" maxLength={4000} required tone="inset" />
       <Result state={state} />
       <Button type="submit" disabled={pending}>
         {pending ? "Saving…" : "Save Note"}
@@ -189,8 +190,16 @@ export function TwoStepOff({ userId, email }: { userId: string; email: string })
             so check it’s really them first: write from their account’s email, or call the number
             the shop has for them.
           </p>
-          <Checkbox label="I checked it’s really them" name="checked" value="1" />
-          <Field label="How you checked" name="reason" required minLength={3} maxLength={500} />
+          <FieldGroup>
+            <GroupedSwitch label="I checked it’s really them" name="checked" value="1" />
+            <GroupedField
+              label="How you checked"
+              name="reason"
+              required
+              minLength={3}
+              maxLength={500}
+            />
+          </FieldGroup>
           <Result state={state} />
           <Button type="submit" kind="danger" disabled={pending} className="w-full">
             {pending ? "Turning Off…" : "Turn Off Two-Step"}

@@ -39,7 +39,7 @@ import {
   SectionTitle,
 } from "./ui";
 
-const FOOTER = "mt-2 px-4 text-[0.8125rem] text-text-muted sm:px-0";
+const FOOTER = "mt-2 px-4 text-[0.8125rem] text-text-muted";
 
 /**
  * Email Customers (owner, 2026-10-22): To (Show, City, Last Job) with the live count, the
@@ -163,7 +163,7 @@ export function MassEmailForm({
         <SectionTitle>
           <span id="mass-email-to">To</span>
         </SectionTitle>
-        <FieldGroup labelWidth="6.5rem" className="sm:grid sm:grid-cols-3 sm:gap-4">
+        <FieldGroup labelWidth="6.5rem">
           <GroupedSelect
             label="Show"
             name="show"

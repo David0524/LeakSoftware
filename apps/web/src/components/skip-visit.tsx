@@ -25,7 +25,7 @@ import { smsHref } from "./on-my-way";
 import { Sheet } from "./sheet";
 import { requestReschedule, useSkipVisitRequest } from "./skip-events";
 import { showBanner } from "./top-banner";
-import { Button, buttonClass, cx } from "./ui";
+import { Button, FieldGroup, GroupedTextArea, TextArea, buttonClass, cx } from "./ui";
 
 /**
  * Skip Visit (owner, 2026-11-16; docs/design/2026-11-16-skip-visit.md): a sheet to pick why
@@ -143,20 +143,15 @@ export function SkipVisit({
               ))}
             </ul>
           </section>
-          <div className="space-y-1">
-            <label htmlFor="skip-note" className="block font-medium">
-              Note
-            </label>
-            <textarea
-              id="skip-note"
-              value={note}
-              maxLength={SKIP_NOTE_MAX}
-              onChange={(e) => setNote(e.target.value)}
-              rows={3}
-              placeholder="Optional"
-              className="block w-full rounded-[10px] border border-control-border bg-surface p-3 text-[1.0625rem] text-text placeholder:text-placeholder"
-            />
-          </div>
+          <TextArea
+            id="skip-note"
+            label="Note"
+            value={note}
+            maxLength={SKIP_NOTE_MAX}
+            onChange={(e) => setNote(e.target.value)}
+            rows={3}
+            placeholder="Optional"
+          />
           <div className="space-y-2">
             <input
               ref={picker}
@@ -199,16 +194,16 @@ export function SkipVisit({
         cancelLabel="Not Now"
       >
         <div className="space-y-3">
-          <label htmlFor="skip-text" className="sr-only">
-            Message to {customer ?? "the customer"}
-          </label>
-          <textarea
-            id="skip-text"
-            value={text ?? ""}
-            onChange={(e) => setText(e.target.value)}
-            rows={4}
-            className="block w-full rounded-[10px] border border-control-border bg-surface p-3 text-[1.0625rem] text-text"
-          />
+          <FieldGroup>
+            <GroupedTextArea
+              id="skip-text"
+              label={`Message to ${customer ?? "the customer"}`}
+              labelHidden
+              value={text ?? ""}
+              onChange={(e) => setText(e.target.value)}
+              rows={4}
+            />
+          </FieldGroup>
           <p className="text-[0.9375rem] text-text-muted">Opens Messages on this device.</p>
           {phone ? (
             <a

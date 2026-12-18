@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { useActionState, useState } from "react";
 import { requestFeature } from "@/app/actions/feature-requests";
 import { Sheet } from "./sheet";
-import { Button, cx, Notice } from "./ui";
+import { Button, cx, Notice, TextArea } from "./ui";
 import { orOffline } from "@/lib/offline";
 
 /**
@@ -53,25 +53,16 @@ function RequestForm({ onDone }: { onDone: () => void }) {
   return (
     <form action={action} className="space-y-4">
       <input type="hidden" name="page" value={page} />
-      <label htmlFor="feature-request" className="block">
-        What would make Sundeck Pro better for your shop?
-      </label>
-      <textarea
+      <TextArea
         id="feature-request"
+        label="What would make Sundeck Pro better for your shop?"
         name="request"
         rows={6}
         maxLength={4000}
         required
-        aria-invalid={state.fields?.request ? true : undefined}
-        aria-describedby={state.fields?.request ? "feature-request-error" : undefined}
-        className="block w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-text placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus"
+        error={state.fields?.request}
         placeholder="Describe the feature and how you’d use it."
       />
-      {state.fields?.request ? (
-        <p id="feature-request-error" className="text-[0.9375rem] text-status-fail">
-          {state.fields.request}
-        </p>
-      ) : null}
       {state.error ? <Notice tone="error">{state.error}</Notice> : null}
       <Button type="submit" disabled={pending} className="w-full">
         {pending ? "Sending…" : "Send Request"}

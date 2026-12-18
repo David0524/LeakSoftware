@@ -12,7 +12,7 @@ import { Segmented } from "./segmented";
 export function ReminderChannelChoice({ initial }: { initial: ReminderChannel }) {
   const [value, setValue] = useState<ReminderChannel>(initial);
   return (
-    <div className="space-y-2 px-4 sm:px-0">
+    <div className="space-y-2 px-4">
       <Segmented
         label="Send Reminders By"
         name="reminder_channel"

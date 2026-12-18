@@ -26,7 +26,7 @@ import { savePoolDiagram } from "@/app/actions/diagram";
 import { DiagramShapes, LandmarkArt } from "./pool-diagram";
 import { Segmented } from "./segmented";
 import { useConfirm } from "./sheet";
-import { Button, Checkbox, cx } from "./ui";
+import { Button, FieldGroup, GroupedSwitch, cx } from "./ui";
 import { NO_CONNECTION, whenOffline } from "@/lib/offline";
 
 // The Pool Shape sheet (owner, 2026-10-19): ten tiles in two rows of five (the seven preset
@@ -476,18 +476,18 @@ export function PoolShapeEditor({
         </div>
       ) : null}
 
-      <div className="space-y-2">
-        <Checkbox
+      <FieldGroup>
+        <GroupedSwitch
           label="Mirror (flip left to right)"
           checked={mirror}
           onChange={(e) => setMirror(e.target.checked)}
         />
-        <Checkbox
+        <GroupedSwitch
           label="Has a spa"
           checked={hasSpa}
           onChange={(e) => setHasSpa(e.target.checked)}
         />
-      </div>
+      </FieldGroup>
 
       <div className="space-y-2">
         <svg

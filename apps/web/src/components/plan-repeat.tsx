@@ -41,14 +41,15 @@ export function PlanRepeat({
   return (
     <div className="space-y-3">
       {once ? (
-        // Five choices don't fit a phone's row, so New Job uses a menu.
+        // Five choices don't fit a phone's row, so New Job uses a menu: a grouped row filling
+        // its Visit card's width (new-job-form's IN_CARD).
         <Select
           label="Repeats"
           name="repeat"
           value={repeat}
           onChange={(e) => choose(e.target.value as RepeatChoice | "0")}
           options={[{ value: "0", label: "Just once" }, ...REPEAT_OPTIONS]}
-          className="max-w-xs"
+          className="-mx-4"
         />
       ) : (
         <Segmented

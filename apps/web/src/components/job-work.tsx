@@ -67,11 +67,32 @@ import { DiagramShapes } from "./pool-diagram";
 import { Segmented } from "./segmented";
 import { ShapePicker } from "./shape-picker";
 import { Draft } from "./draft-keeper";
-import { FieldError, SField, STextArea, SettingsForm } from "./settings-forms";
+import {
+  FieldError,
+  SField,
+  SSelect,
+  STextArea,
+  SettingsFields,
+  SettingsForm,
+} from "./settings-forms";
 import { AnswerIconButtons } from "./answer-controls";
 import { ContextMenu, RowActions, RowMenuButton, type MenuEntry } from "./row-actions";
 import { Sheet, useConfirm } from "./sheet";
-import { Button, Checkbox, Chip, Select, buttonClass, cx, iconButtonClass } from "./ui";
+import {
+  Button,
+  Checkbox,
+  Chip,
+  FieldGroup,
+  GROUP_ROW,
+  GroupedSwitch,
+  GroupedTextArea,
+  INPUT,
+  Select,
+  buttonClass,
+  cx,
+  iconButtonClass,
+} from "./ui";
+
 import { SavedNote, useAutosave } from "./undo";
 import { saveFailed, useJobStatus, useSetJobStatus } from "./instant";
 import { restoreWith, showRemoved } from "./removed";
@@ -390,10 +411,13 @@ export function CompleteJobButton({
   );
 }
 
-// Inputs inside a grouped row. Outlined in color.controlBorder so they read in direct sun.
-const ROW_INPUT =
-  "rounded-[10px] border border-control-border bg-surface px-3 text-text placeholder:text-placeholder " +
-  "focus:outline-3 focus:outline-offset-1 focus:outline-focus";
+/** Longer labels than this go above their value (as ui.tsx's Field). */
+const LONG_LABEL = 18;
+
+// A number typed into a grouped row: no box, at the row's end (as GroupedField draws one).
+const ROW_NUMBER =
+  "block min-h-11 w-full min-w-0 flex-1 rounded-md bg-transparent text-right text-text tabular-nums " +
+  "placeholder:text-placeholder focus-visible:outline-offset-0";
 
 /** On Site, as an iOS grouped form: label left and the control right, notes full width. */
 export function JobDetailsForm({
@@ -423,31 +447,34 @@ export function JobDetailsForm({
         <input type="hidden" name="job" value={jobId} />
         {detection ? <input type="hidden" name="detection" value="1" /> : null}
         <div>
-          <ul className="grouped">
+          <FieldGroup>
             {/* A repair job's price is its repairs' (Repairs, owner 2026-10-22). */}
             {repair ? null : (
-              <li className="flex min-h-11 items-center gap-3 px-4 py-1.5">
-                <label htmlFor="job-fee" className="min-w-0 flex-1">
+              <div className={cx(GROUP_ROW, "flex min-h-11 items-center gap-3")}>
+                <label htmlFor="job-fee" className="shrink-0">
                   {jobFeeLabel(jobType)}
                 </label>
-                <span aria-hidden="true" className="text-text-muted">
-                  $
+                <span className="flex min-w-0 flex-1 items-center justify-end gap-1">
+                  <span aria-hidden="true" className="text-text-muted">
+                    $
+                  </span>
+                  <input
+                    id="job-fee"
+                    name="fee"
+                    inputMode="decimal"
+                    placeholder="0.00"
+                    defaultValue={fee != null ? (fee / 100).toFixed(2) : ""}
+                    aria-describedby="job-fee-note"
+                    // Only as wide as the amount, so the $ sits beside it.
+                    className="block min-h-11 max-w-28 min-w-[4ch] rounded-md bg-transparent text-right text-text tabular-nums field-sizing-content placeholder:text-placeholder focus-visible:outline-offset-0"
+                  />
                 </span>
-                <input
-                  id="job-fee"
-                  name="fee"
-                  inputMode="decimal"
-                  placeholder="0.00"
-                  defaultValue={fee != null ? (fee / 100).toFixed(2) : ""}
-                  aria-describedby="job-fee-note"
-                  className={cx(ROW_INPUT, "min-h-11 w-28 text-right tabular-nums")}
-                />
-              </li>
+              </div>
             )}
             {pool ? (
-              <li className="flex min-h-11 items-center gap-3 px-4 py-1.5">
+              <div className={cx(GROUP_ROW, "flex min-h-11 items-center gap-3")}>
                 <input type="hidden" name="property" value={pool.id} />
-                <label htmlFor="job-gallons" className="min-w-0 flex-1">
+                <label htmlFor="job-gallons" className="shrink-0">
                   Pool gallons
                 </label>
                 <input
@@ -460,32 +487,25 @@ export function JobDetailsForm({
                     const digits = e.target.value.replace(/\D/g, "").slice(0, 7);
                     setGallons(digits ? Number(digits).toLocaleString("en-US") : "");
                   }}
-                  className={cx(ROW_INPUT, "min-h-11 w-28 text-right tabular-nums")}
+                  className={ROW_NUMBER}
                 />
-              </li>
+              </div>
             ) : null}
             {detection ? (
-              <li className="px-4">
-                <Checkbox
-                  name="location_marked"
-                  label="Leak location marked"
-                  defaultChecked={locationMarked}
-                />
-              </li>
-            ) : null}
-            <li className="px-4 pt-2.5 pb-3">
-              <label htmlFor="job-notes" className="block text-[0.9375rem] text-text-muted">
-                Job notes
-              </label>
-              <textarea
-                id="job-notes"
-                name="notes"
-                defaultValue={notes}
-                placeholder="Anything the office should know"
-                className={cx(ROW_INPUT, "mt-1 block min-h-24 w-full py-2")}
+              <GroupedSwitch
+                name="location_marked"
+                label="Leak location marked"
+                defaultChecked={locationMarked}
               />
-            </li>
-          </ul>
+            ) : null}
+            <GroupedTextArea
+              id="job-notes"
+              label="Job notes"
+              name="notes"
+              defaultValue={notes}
+              placeholder="Anything the office should know"
+            />
+          </FieldGroup>
           {repair ? null : (
             <p id="job-fee-note" className="mt-2 px-4 text-[0.8125rem] text-text-muted">
               {detection ? "The detection fee is shown on the report." : "Billed on the invoice."}
@@ -963,7 +983,7 @@ function WhereField({
         placeholder="Where? Under the deck, at the throat…"
         onChange={(e) => autosave.change(e.target.value.trim())}
         onBlur={() => void autosave.flush()}
-        className="block min-h-11 w-full rounded-[10px] border border-control-border bg-bg px-3 py-2"
+        className={INPUT}
       />
       <SavedNote status={autosave.status} className="block" />
     </div>
@@ -1248,95 +1268,95 @@ function TestForm({
       >
         <input type="hidden" name="job" value={jobId} />
         <input type="hidden" name="test" value={test?.id ?? ""} />
-        {test ? (
-          <input type="hidden" name="type" value={typeId} />
-        ) : (
-          <Select
-            label="Test"
-            name="type"
-            value={typeId}
-            onChange={(e) => {
-              setTypeId(e.target.value);
-              setValues({});
-            }}
-            options={types.map((t) => ({ value: t.id, label: t.name }))}
+        <SettingsFields labelWidth="auto">
+          {test ? null : (
+            <SSelect
+              label="Test"
+              name="type"
+              value={typeId}
+              onChange={(e) => {
+                setTypeId(e.target.value);
+                setValues({});
+              }}
+              options={types.map((t) => ({ value: t.id, label: t.name }))}
+            />
+          )}
+          <SSelect
+            label="Item (optional)"
+            name="component"
+            defaultValue={test?.componentId ?? ""}
+            options={[
+              { value: "", label: "Whole job" },
+              ...components.map((c) => ({ value: c.id, label: c.label })),
+            ]}
           />
-        )}
-        <Select
-          label="Item (optional)"
-          name="component"
-          defaultValue={test?.componentId ?? ""}
-          options={[
-            { value: "", label: "Whole job" },
-            ...components.map((c) => ({ value: c.id, label: c.label })),
-          ]}
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
           {(type?.field_schema.fields ?? []).map((f) => {
             const name = `f_${f.key}`;
             const label = f.unit ? `${f.label} (${f.unit})` : f.label;
             if (f.type === "select")
               return (
-                <div key={f.key}>
-                  <Select
-                    label={label}
-                    name={name}
-                    value={values[f.key] ?? ""}
-                    onChange={(e) => set(f.key, e.target.value)}
-                    options={[
-                      { value: "", label: "Choose…" },
-                      ...(f.options ?? []).map((o) => ({ value: o, label: o })),
-                    ]}
-                  />
-                  <FieldError name={name} />
-                </div>
+                <SSelect
+                  key={f.key}
+                  label={label}
+                  name={name}
+                  stacked={label.length > LONG_LABEL}
+                  value={values[f.key] ?? ""}
+                  onChange={(e) => set(f.key, e.target.value)}
+                  options={[
+                    { value: "", label: "Choose…" },
+                    ...(f.options ?? []).map((o) => ({ value: o, label: o })),
+                  ]}
+                />
               );
             if (f.type === "textarea")
               return (
-                <div key={f.key} className="sm:col-span-2">
-                  <STextArea
-                    label={label}
-                    name={name}
-                    value={values[f.key] ?? ""}
-                    onChange={(e) => set(f.key, e.target.value)}
-                  />
-                </div>
+                <STextArea
+                  key={f.key}
+                  label={label}
+                  name={name}
+                  value={values[f.key] ?? ""}
+                  onChange={(e) => set(f.key, e.target.value)}
+                />
               );
             return (
               <SField
                 key={f.key}
                 label={label}
                 name={name}
+                stacked={label.length > LONG_LABEL}
                 inputMode={f.type === "number" ? "decimal" : undefined}
                 value={values[f.key] ?? ""}
                 onChange={(e) => set(f.key, e.target.value)}
               />
             );
           })}
-        </div>
+        </SettingsFields>
+        {test ? <input type="hidden" name="type" value={typeId} /> : null}
         {calc?.summary ? (
           <p className="font-semibold" aria-live="polite">
             {calc.summary}
           </p>
         ) : null}
-        <Select
-          label="Result"
-          name="outcome"
-          defaultValue={test?.outcome ?? ""}
-          options={[
-            {
-              value: "",
-              label: calc?.suggested
-                ? `Use the calculation (${OUTCOME[calc.suggested].label})`
-                : "Not decided",
-            },
-            ...(type?.result_options ?? ["pass", "fail", "inconclusive"]).map((o) => ({
-              value: o,
-              label: OUTCOME[o].label,
-            })),
-          ]}
-        />
-        <STextArea label="Notes (optional)" name="notes" defaultValue={test?.notes ?? ""} />
+        <SettingsFields labelWidth="auto">
+          <SSelect
+            label="Result"
+            name="outcome"
+            defaultValue={test?.outcome ?? ""}
+            options={[
+              {
+                value: "",
+                label: calc?.suggested
+                  ? `Use the calculation (${OUTCOME[calc.suggested].label})`
+                  : "Not decided",
+              },
+              ...(type?.result_options ?? ["pass", "fail", "inconclusive"]).map((o) => ({
+                value: o,
+                label: OUTCOME[o].label,
+              })),
+            ]}
+          />
+          <STextArea label="Notes (optional)" name="notes" defaultValue={test?.notes ?? ""} />
+        </SettingsFields>
       </SettingsForm>
     </Draft>
   );
@@ -1527,27 +1547,24 @@ function FindingForm({
         <input type="hidden" name="finding" value={finding?.id ?? ""} />
         <input type="hidden" name="pin_x" value={pin ? String(pin.x) : ""} />
         <input type="hidden" name="pin_y" value={pin ? String(pin.y) : ""} />
-        <SField
-          label="What"
-          name="title"
-          defaultValue={finding?.title ?? ""}
-          placeholder="Crack at the skimmer throat"
-        />
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <Select
-              label="Severity"
-              name="severity"
-              value={severity}
-              onChange={(e) => setSeverity(e.target.value)}
-              options={[
-                { value: "", label: "Choose…" },
-                ...severities.map((s) => ({ value: s.key, label: s.name })),
-              ]}
-            />
-            <FieldError name="severity" />
-          </div>
-          <Select
+        <SettingsFields labelWidth="auto">
+          <SField
+            label="What"
+            name="title"
+            defaultValue={finding?.title ?? ""}
+            placeholder="Crack at the skimmer throat"
+          />
+          <SSelect
+            label="Severity"
+            name="severity"
+            value={severity}
+            onChange={(e) => setSeverity(e.target.value)}
+            options={[
+              { value: "", label: "Choose…" },
+              ...severities.map((s) => ({ value: s.key, label: s.name })),
+            ]}
+          />
+          <SSelect
             label="Item (optional)"
             name="component"
             defaultValue={finding?.componentId ?? ""}
@@ -1556,13 +1573,13 @@ function FindingForm({
               ...components.map((c) => ({ value: c.id, label: c.label })),
             ]}
           />
-        </div>
-        <SField
-          label="Where (optional)"
-          name="location"
-          defaultValue={finding?.location ?? ""}
-          placeholder="Two feet left of the skimmer"
-        />
+          <SField
+            label="Where (optional)"
+            name="location"
+            defaultValue={finding?.location ?? ""}
+            placeholder="Two feet left of the skimmer"
+          />
+        </SettingsFields>
         <Segmented
           label="Status"
           name="status"

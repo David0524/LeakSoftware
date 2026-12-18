@@ -24,9 +24,16 @@ import type { RepeatChoice } from "@/lib/plan-repeat";
 import { CleaningIcon } from "./icons";
 import { PlanRepeat } from "./plan-repeat";
 import { Segmented } from "./segmented";
-import { FieldError, SField, SSelect, SSwitch, STextArea, SettingsForm } from "./settings-forms";
+import {
+  SField,
+  SSelect,
+  SSwitch,
+  STextArea,
+  SettingsFields,
+  SettingsForm,
+} from "./settings-forms";
 import { SheetRow } from "./settings-list";
-import { Grouped, Row, Select } from "./ui";
+import { Grouped, Row } from "./ui";
 
 // Maintenance on the customer's page, per pool (owner request, 2026-10-13): the plan in one
 // line, its next visits, and owners can add, change, pause, or end it.
@@ -188,7 +195,7 @@ function PlanForm({
         initialDays={plan?.weekdays ?? []}
         onChange={setRepeat}
       />
-      <div className="grid gap-3 sm:grid-cols-2">
+      <SettingsFields labelWidth="auto">
         <SField
           label="First visit"
           name="starts_on"
@@ -202,18 +209,15 @@ function PlanForm({
                 : "Visits repeat on this weekday."
           }
         />
-        <div>
-          <Select
-            label="Tech"
-            name="tech"
-            defaultValue={plan?.assigned_user_id ?? ""}
-            options={[
-              { value: "", label: "Nobody yet" },
-              ...techs.map((t) => ({ value: t.id, label: t.name })),
-            ]}
-          />
-          <FieldError name="tech" />
-        </div>
+        <SSelect
+          label="Tech"
+          name="tech"
+          defaultValue={plan?.assigned_user_id ?? ""}
+          options={[
+            { value: "", label: "Nobody yet" },
+            ...techs.map((t) => ({ value: t.id, label: t.name })),
+          ]}
+        />
         <SField
           label="Time (optional)"
           name="visit_time"
@@ -223,12 +227,14 @@ function PlanForm({
         />
         <SField
           label="Visit length (minutes)"
+          stacked
           name="duration_minutes"
           inputMode="numeric"
           defaultValue={String(plan?.duration_minutes ?? visitMinutes)}
         />
         <SField
           label="Price per month ($)"
+          stacked
           name="price"
           inputMode="decimal"
           defaultValue={plan?.price_cents != null ? (plan.price_cents / 100).toFixed(2) : ""}
@@ -250,13 +256,13 @@ function PlanForm({
           type="date"
           defaultValue={plan?.ends_on ?? ""}
         />
-      </div>
-      <STextArea
-        label="Notes for the tech"
-        name="notes"
-        defaultValue={plan?.notes ?? ""}
-        hint="Gate code, dog in the yard, chemicals to bring."
-      />
+        <STextArea
+          label="Notes for the tech"
+          name="notes"
+          defaultValue={plan?.notes ?? ""}
+          hint="Gate code, dog in the yard, chemicals to bring."
+        />
+      </SettingsFields>
       {cleaningTypes.length ? (
         <section aria-labelledby={`cleanings-${plan?.id ?? "new"}`} className="space-y-3 pt-2">
           <div>
@@ -316,7 +322,8 @@ function CleaningFields({
               label: cleaningMonthsLabel(m),
             }))}
           />
-          <div className="grid gap-3 sm:grid-cols-2">
+          {/* The card's full width, to its end. */}
+          <SettingsFields labelWidth="auto" className="-mx-4 -mb-4">
             <SField
               label="Next due"
               name={`${field}_due`}
@@ -326,6 +333,7 @@ function CleaningFields({
             {type.kind === "filter_replace" ? (
               <SField
                 label="Last replaced (optional)"
+                stacked
                 name={`${field}_last`}
                 type="date"
                 defaultValue={cleaning?.last_done_on ?? ""}
@@ -333,12 +341,13 @@ function CleaningFields({
             ) : null}
             <SField
               label="Price each time ($)"
+              stacked
               name={`${field}_price`}
               inputMode="decimal"
               defaultValue={price != null ? (price / 100).toFixed(2) : ""}
               hint="Billed on the month's invoice. Blank: the visit price covers it."
             />
-          </div>
+          </SettingsFields>
         </>
       ) : null}
     </div>

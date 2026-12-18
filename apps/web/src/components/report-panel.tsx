@@ -15,8 +15,14 @@ import { orOffline } from "@/lib/offline";
 import { SavedReportActions, type SavedReportOption } from "./saved-reports";
 import { CopyLink } from "./settings-forms";
 import { useConfirm } from "./sheet";
-import { Button, Notice, buttonClass, cx } from "./ui";
+import { Button, Field, FieldGroup, GroupedTextArea, Notice, buttonClass, cx } from "./ui";
 import { SavedNote, useAutosave } from "./undo";
+
+/**
+ * Fields inside the report's card sit in a gray well, white grouped rows on it, as the quote's
+ * lines (owner, 2026-12-18: fields are iOS grouped rows).
+ */
+const WELL = "well p-3";
 
 function Status({ state }: { state: ReportFormState }) {
   if (state.error) return <Notice tone="error">{state.error}</Notice>;
@@ -255,26 +261,32 @@ export function ReportPanel({
             <form ref={draftForm} key={draftKey} className="mt-4 space-y-4">
               <input type="hidden" name="job" value={jobId} />
               <input type="hidden" name="report" value={draft.id} />
+              {/* Each section's key and title, in the same order as its text below. */}
               {draft.final_sections.map((s) => (
-                <div key={s.key} className="space-y-1">
+                <span key={s.key}>
                   <input type="hidden" name="key" value={s.key} />
                   <input type="hidden" name="title" value={s.title} />
-                  <label htmlFor={`${draft.id}-${s.key}`} className="block font-medium">
-                    {s.title}
-                  </label>
-                  <textarea
-                    // Saves by itself: never counts as unsaved (Discard changes).
-                    data-autosave
-                    id={`${draft.id}-${s.key}`}
-                    name="text"
-                    defaultValue={s.text}
-                    rows={Math.min(12, Math.max(3, s.text.split("\n").length + 2))}
-                    onChange={() => autosave.change(sections())}
-                    onBlur={() => void autosave.flush()}
-                    className="block w-full rounded-[10px] border border-control-border bg-surface px-3 py-2"
-                  />
-                </div>
+                </span>
               ))}
+              {/* The sections as rows of one group: the title above, the text below. */}
+              <div className={WELL}>
+                <FieldGroup>
+                  {draft.final_sections.map((s) => (
+                    <GroupedTextArea
+                      key={s.key}
+                      label={s.title}
+                      // Saves by itself: never counts as unsaved (Discard changes).
+                      data-autosave
+                      id={`${draft.id}-${s.key}`}
+                      name="text"
+                      defaultValue={s.text}
+                      rows={Math.min(12, Math.max(3, s.text.split("\n").length + 2))}
+                      onChange={() => autosave.change(sections())}
+                      onBlur={() => void autosave.flush()}
+                    />
+                  ))}
+                </FieldGroup>
+              </div>
               <SavedNote status={autosave.status} className="block min-h-6" />
 
               <div className="mt-6 border-t-[0.5px] border-separator pt-4">
@@ -439,25 +451,20 @@ function SendControls({
 }) {
   return (
     <>
+      {onFile ? (
+        <p className="mt-3 text-[0.9375rem] text-text-muted">{ON_FILE_NOTE}</p>
+      ) : (
+        <div className={cx(WELL, "mt-3")}>
+          <Field
+            label="Customer email"
+            id={`${id}-to`}
+            name="to"
+            type="email"
+            defaultValue={customerEmail ?? ""}
+          />
+        </div>
+      )}
       <div className="mt-3 flex flex-wrap items-end gap-3">
-        {onFile ? (
-          <p className="min-w-[min(16rem,100%)] flex-1 text-[0.9375rem] text-text-muted">
-            {ON_FILE_NOTE}
-          </p>
-        ) : (
-          <div className="min-w-[min(16rem,100%)] flex-1 space-y-1">
-            <label htmlFor={`${id}-to`} className="block font-medium">
-              Customer email
-            </label>
-            <input
-              id={`${id}-to`}
-              name="to"
-              type="email"
-              defaultValue={customerEmail ?? ""}
-              className="block min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3"
-            />
-          </div>
-        )}
         <Button
           type="submit"
           kind={primary ? "primary" : "secondary"}

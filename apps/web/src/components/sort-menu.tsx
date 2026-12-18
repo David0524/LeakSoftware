@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { cx } from "./ui";
+import { INPUT, cx } from "./ui";
 
 /**
  * A list's sort order as a labeled menu that applies as soon as it's chosen (Invoices, owner
@@ -47,7 +47,9 @@ export function SortMenu({
         value={value}
         onChange={(e) => router.push(hrefFor[e.target.value] ?? "")}
         className={cx(
-          "min-h-11 min-w-0 rounded-[10px] border border-control-border bg-surface px-3 text-[1.0625rem] text-text",
+          // A filled field, as iOS draws a loose control (no outline).
+          INPUT,
+          "min-w-0 text-[1.0625rem]",
           compact && "max-sm:w-full",
         )}
       >

@@ -36,6 +36,7 @@ import {
   GroupedSelect,
   GroupedSwitch,
   GroupedTextArea,
+  INPUT,
   SectionTitle,
   Select,
   TextArea,
@@ -56,7 +57,7 @@ const FieldErrors = createContext<Record<string, string> | undefined>(undefined)
  */
 export const SheetDone = createContext<((message: string) => void) | undefined>(undefined);
 
-/** Set by SettingsFields: fields inside it draw as rows of an iOS grouped block on phones. */
+/** Set by SettingsFields: fields inside it draw as rows of an iOS grouped block. */
 const InGroup = createContext(false);
 /** SettingsFields' labelInside, for the SField rows in it. */
 const LabelInside = createContext(false);
@@ -359,9 +360,9 @@ function SaveBar({
 }
 
 /**
- * A form's fields as one iOS inset grouped block on phones (label on the left of each row,
- * switches at the right); labels above outlined fields on wider screens. SField, STextArea,
- * SSelect, SSwitch, and ColorField inside it draw as its rows.
+ * A form's fields as one iOS inset grouped block at every width (label on the left of each row,
+ * switches at the right). SField, STextArea, SSelect, SSwitch, and ColorField inside it draw as
+ * its rows.
  */
 export function SettingsFields({
   labelWidth = "8rem",
@@ -370,9 +371,9 @@ export function SettingsFields({
   children,
 }: {
   labelWidth?: string;
-  /** Phones: each text field's label is the hint inside it (forms that make something new). */
+  /** Each text field's label is the hint inside it (forms that make something new). */
   labelInside?: boolean;
-  /** Wider screens' layout, e.g. a grid. Defaults to a stack. */
+  /** Spacing around the block (e.g. a top margin). */
   className?: string;
   children: ReactNode;
 }) {
@@ -389,7 +390,7 @@ export function SettingsFields({
 
 /**
  * A titled part of a settings page: the small gray header above it, as iOS groups settings.
- * Phones: the fields' own grouped block sits on the page. Wider: a card.
+ * The fields' own grouped block sits on the page at every width; `boxed` content is a card.
  */
 export function SettingsSection({
   title,
@@ -400,23 +401,18 @@ export function SettingsSection({
   title: ReactNode;
   /** Names the section (a region) by its title. */
   titleId?: string;
-  /** Content that isn't grouped fields (text, a button): a white block on phones too. */
+  /** Content that isn't grouped fields (text, a button): a white block. */
   boxed?: boolean;
   children: ReactNode;
 }) {
   return (
     <section aria-labelledby={titleId}>
       <SectionTitle>{titleId ? <span id={titleId}>{title}</span> : title}</SectionTitle>
-      <div
-        className={cx(
-          "card p-5",
-          boxed
-            ? "max-sm:rounded-xl max-sm:p-4 max-sm:shadow-none"
-            : "max-sm:rounded-none max-sm:bg-transparent max-sm:p-0 max-sm:shadow-none",
-        )}
-      >
-        {children}
-      </div>
+      {boxed ? (
+        <div className="card p-5 max-sm:rounded-xl max-sm:p-4 max-sm:shadow-none">{children}</div>
+      ) : (
+        <div>{children}</div>
+      )}
     </section>
   );
 }
@@ -493,8 +489,8 @@ export function BrandingFields({
 
   return (
     <>
-      <div className={cx("space-y-2", GROUP_ROW, "max-sm:py-2.5")}>
-        <label htmlFor={logoField} className="block sm:font-medium">
+      <div className={cx("space-y-2", GROUP_ROW, "py-2.5")}>
+        <label htmlFor={logoField} className="block">
           Logo
         </label>
         {preview ? (
@@ -674,11 +670,11 @@ export function ColorField({
     </button>
   );
   return (
-    <div className={cx("space-y-2", GROUP_ROW, "max-sm:py-2.5")}>
+    <div className={cx("space-y-2", GROUP_ROW, "py-2.5")}>
       <div className="flex items-center gap-3">
-        <span className="flex-1 sm:font-medium">
+        <span className="flex-1">
           {label}
-          {optional ? <span className="text-text-muted sm:font-normal"> (optional)</span> : null}
+          {optional ? <span className="text-text-muted"> (optional)</span> : null}
         </span>
         <input
           ref={input}
@@ -754,7 +750,7 @@ export function CopyLink({
         value={url}
         aria-label={label}
         onFocus={(e) => e.target.select()}
-        className="min-h-11 min-w-0 flex-1 rounded-xl border border-control-border bg-bg px-3 font-mono text-[0.9375rem]"
+        className={cx(INPUT, "min-w-0 flex-1 font-mono text-[0.9375rem]")}
       />
       <Button
         type="button"
@@ -773,7 +769,7 @@ export function CopyLink({
 
 /**
  * A text field that shows its error from the surrounding SettingsForm. Inside SettingsFields
- * it is a grouped row (`stacked` puts a long label above the field on phones).
+ * it is a grouped row (`stacked` puts a long label above the field).
  */
 /** Typed fields; dates and times draw their own value. */
 const TYPED = new Set([undefined, "text", "tel", "email", "url", "number", "password", "search"]);
@@ -802,29 +798,14 @@ export function SField({ stacked, ...props }: Parameters<typeof Field>[0] & { st
 export function STextArea(props: Parameters<typeof TextArea>[0]) {
   const error = useFieldError(String(props.name));
   if (use(InGroup)) return <GroupedTextArea {...props} error={error} />;
-  return (
-    <div>
-      <TextArea {...props} />
-      {error ? <p className="text-[0.9375rem] text-status-fail">{error}</p> : null}
-    </div>
-  );
+  return <TextArea {...props} error={error} />;
 }
 
-/** A choice; inside SettingsFields, a grouped row with the value on the right (phones). */
+/** A choice; inside SettingsFields, a grouped row with the value on the right. */
 export function SSelect(props: Parameters<typeof GroupedSelect>[0]) {
   const error = useFieldError(String(props.name));
   if (use(InGroup)) return <GroupedSelect {...props} error={error} />;
-  const { hint, ...rest } = props;
-  return (
-    <div>
-      <Select {...rest} />
-      {error || hint ? (
-        <p className={cx("text-[0.9375rem]", error ? "text-status-fail" : "text-text-muted")}>
-          {error ?? hint}
-        </p>
-      ) : null}
-    </div>
-  );
+  return <Select {...props} error={error} />;
 }
 
 /** An on/off setting; inside SettingsFields, a switch row. */

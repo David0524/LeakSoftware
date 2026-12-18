@@ -186,19 +186,25 @@
             return focused
         }
 
-        private var stacked: Bool { multiline || label.count > longFieldLabel }
-
         private var atEnd: Bool { numeric || keyboard == .decimalPad || keyboard == .numberPad }
 
         var body: some View {
             VStack(alignment: .leading, spacing: 0) {
-                if stacked {
+                if multiline {
                     RowLabel(text: label).padding(.top, 10)
                     input(trailing: false)
                 } else {
-                    HStack(spacing: 12) {
-                        RowLabel(text: label).layoutPriority(1)
-                        input(trailing: atEnd)
+                    // The label beside the value; above it only when the two don't fit side by
+                    // side (a long label, large text).
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 12) {
+                            RowLabel(text: label).fixedSize()
+                            input(trailing: atEnd).frame(minWidth: 88)
+                        }
+                        VStack(alignment: .leading, spacing: 0) {
+                            RowLabel(text: label).padding(.top, 10)
+                            input(trailing: false)
+                        }
                     }
                 }
                 RowNotes(hint: hint, error: error)
@@ -228,7 +234,11 @@
                 }
             }
             .padding(.vertical, multiline ? 8 : 0)
-            .frame(maxWidth: .infinity, minHeight: multiline ? 72 : minTarget, alignment: .topLeading)
+            // One line sits in the middle of its row, at its end for numbers; notes start at the top.
+            .frame(
+                maxWidth: .infinity, minHeight: multiline ? 72 : minTarget,
+                alignment: multiline ? .topLeading : (trailing ? .trailing : .leading)
+            )
             // A drag in a field moves the cursor, never the page (owner, 2026-10-20).
             .keepsHorizontalDrags()
         }

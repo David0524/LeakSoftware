@@ -56,13 +56,12 @@ function InspectionFields({ t }: { t?: ComponentType }) {
   return (
     <>
       <input type="hidden" name="job_type" value="inspection" />
-      <SettingsFields labelWidth="8.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+      <SettingsFields labelWidth="8.5rem">
         <SField
           label="Question"
           name="name"
           id={`name-${p}`}
           defaultValue={t?.name}
-          className="sm:col-span-2"
           stacked
           required
         />
@@ -139,7 +138,7 @@ function TypeFields({ t, kind }: { t?: ComponentType; kind: Kind }) {
     return (
       <>
         <input type="hidden" name="job_type" value="maintenance" />
-        <SettingsFields labelWidth="8.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+        <SettingsFields labelWidth="8.5rem">
           <SField label="Name" name="name" id={`name-${p}`} defaultValue={t?.name} required />
           <SSelect
             label="Applies to"
@@ -178,7 +177,7 @@ function TypeFields({ t, kind }: { t?: ComponentType; kind: Kind }) {
   return (
     <>
       <input type="hidden" name="job_type" value="detection" />
-      <SettingsFields labelWidth="8.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+      <SettingsFields labelWidth="8.5rem">
         <SField label="Name" name="name" id={`name-${p}`} defaultValue={t?.name} required />
         <SSelect
           label="Section"
@@ -214,7 +213,6 @@ function TypeFields({ t, kind }: { t?: ComponentType; kind: Kind }) {
           id={`methods-${p}`}
           defaultValue={t?.methods.join(", ") ?? ""}
           hint="Separate with commas, like: Pressure test, Dye test, Visual."
-          className="sm:col-span-2"
           stacked
         />
       </SettingsFields>

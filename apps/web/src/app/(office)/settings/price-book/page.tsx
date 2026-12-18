@@ -52,15 +52,8 @@ function ItemFields({
   const p = item?.id ?? "new";
   return (
     <>
-      <SettingsFields labelWidth="7.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
-        <SField
-          label="Name"
-          name="name"
-          id={`name-${p}`}
-          defaultValue={item?.name}
-          className="sm:col-span-2"
-          required
-        />
+      <SettingsFields labelWidth="7.5rem">
+        <SField label="Name" name="name" id={`name-${p}`} defaultValue={item?.name} required />
         <SField
           label="Price ($)"
           name="price"
@@ -95,7 +88,6 @@ function ItemFields({
           name="description"
           id={`description-${p}`}
           defaultValue={item?.description ?? ""}
-          className="sm:col-span-2"
           hint="Shown on quotes."
         />
       </SettingsFields>

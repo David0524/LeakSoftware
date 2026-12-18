@@ -9,7 +9,7 @@ import {
 } from "@leakbook/core";
 import { saveSavedReport } from "@/app/actions/settings";
 import { Sheet, useConfirm } from "./sheet";
-import { Button, Notice, cx } from "./ui";
+import { Button, Field, Notice } from "./ui";
 import { orOffline } from "@/lib/offline";
 
 export interface SavedReportOption {
@@ -142,22 +142,14 @@ export function SavedReportActions({
           <p className="text-[0.9375rem] text-text-muted">
             Saves this draft’s text, word for word, for the team to use on other reports.
           </p>
-          <label className="block space-y-1">
-            <span className="font-medium">Name</span>
-            <input
-              name="name"
-              required
-              maxLength={80}
-              placeholder="No leak found"
-              className={cx(
-                "block min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3",
-                state.fields?.name && "border-status-fail",
-              )}
-            />
-          </label>
-          {state.fields?.name ? (
-            <p className="text-[0.9375rem] text-status-fail">{state.fields.name}</p>
-          ) : null}
+          <Field
+            label="Name"
+            name="name"
+            required
+            maxLength={80}
+            placeholder="No leak found"
+            error={state.fields?.name}
+          />
           {state.error ? <Notice tone="error">{state.error}</Notice> : null}
           <Button type="submit" disabled={saving} className="w-full">
             {saving ? "Saving…" : "Save"}

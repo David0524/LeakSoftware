@@ -26,7 +26,7 @@ export function OnMyWayForm({ via }: { via: OnMyWayVia }) {
           label: ON_MY_WAY_LABELS[v],
         }))}
       />
-      <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">{NOTE[value]}</p>
+      <p className="px-4 text-[0.9375rem] text-text-muted">{NOTE[value]}</p>
     </SettingsForm>
   );
 }

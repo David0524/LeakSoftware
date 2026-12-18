@@ -20,7 +20,7 @@ export function PasswordField({
   className,
   ...input
 }: Omit<ComponentProps<"input">, "type"> & {
-  /** Phones: the label is the hint inside the field (GroupedField's labelInside). */
+  /** The label is the hint inside the field (GroupedField's labelInside). */
   labelInside?: boolean;
   label: string;
   hint?: string;
@@ -39,18 +39,14 @@ export function PasswordField({
     <div className={cx(GROUP_ROW, className)}>
       {/* Narrower than 280px (a phone zoomed to 200%), the label goes above so the field and
           its eye button keep their room. */}
-      <div className="max-sm:flex max-sm:min-h-11 max-sm:items-center max-sm:gap-3 max-[280px]:flex-col max-[280px]:items-stretch max-[280px]:gap-0 max-[280px]:pt-2.5">
+      <div className="flex min-h-11 items-center gap-3 max-[280px]:flex-col max-[280px]:items-stretch max-[280px]:gap-0 max-[280px]:pt-2.5">
         <label
           htmlFor={id}
-          className={
-            labelInside
-              ? "max-sm:sr-only sm:mb-1 sm:block sm:font-medium"
-              : "block max-sm:w-(--label-w) max-sm:shrink-0 max-[280px]:w-auto sm:mb-1 sm:font-medium"
-          }
+          className={labelInside ? "sr-only" : "block w-(--label-w) shrink-0 max-[280px]:w-auto"}
         >
           {label}
         </label>
-        <div className="relative flex min-w-0 items-center max-sm:flex-1">
+        <div className="relative flex min-w-0 flex-1 items-center">
           <input
             {...input}
             id={id}
@@ -66,11 +62,8 @@ export function PasswordField({
             aria-invalid={error ? true : undefined}
             aria-describedby={describedBy || undefined}
             className={cx(
-              "block w-full min-h-11 min-w-0 text-text placeholder:text-placeholder disabled:text-text-muted",
-              labelInside && "sm:placeholder:text-transparent",
-              "max-sm:flex-1 max-sm:rounded-md max-sm:bg-transparent max-sm:focus-visible:outline-offset-0",
-              "sm:rounded-[10px] sm:border sm:border-control-border sm:bg-surface sm:py-2 sm:pr-12 sm:pl-3",
-              "sm:focus:outline-3 sm:focus:outline-offset-1 sm:focus:outline-focus sm:aria-[invalid=true]:border-status-fail",
+              "block w-full min-h-11 min-w-0 flex-1 rounded-md bg-transparent text-text",
+              "placeholder:text-placeholder disabled:text-text-muted focus-visible:outline-offset-0",
             )}
           />
           <button
@@ -82,7 +75,6 @@ export function PasswordField({
             className={cx(
               "flex size-11 shrink-0 items-center justify-center rounded-full text-text-muted",
               "hover:text-text focus-visible:outline-3 focus-visible:outline-focus",
-              "sm:absolute sm:top-0 sm:right-0.5",
             )}
           >
             {shown ? <EyeSlashIcon /> : <EyeIcon />}
@@ -101,7 +93,7 @@ function PasswordMeter({ id, password }: { id: string; password: string }) {
   const score = passwordScore(password);
   const total = PASSWORD_RULES.length;
   return (
-    <div id={id} className="pt-1 pb-3 sm:pt-2 sm:pb-0" data-testid="password-meter">
+    <div id={id} className="pt-1 pb-3" data-testid="password-meter">
       <div
         role="meter"
         aria-label="Password strength"

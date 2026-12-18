@@ -19,6 +19,7 @@ import {
   cx,
   Empty,
   iconButtonClass,
+  INPUT,
   PageHeader,
   SEGMENT_TRACK,
   segmentClass,
@@ -191,7 +192,7 @@ async function Leads({
                       defaultValue={l.notes ?? ""}
                       rows={1}
                       placeholder="Notes from the call"
-                      className="min-h-11 w-full rounded-[10px] border border-control-border bg-surface px-3 py-2"
+                      className={INPUT}
                     />
                   </label>
                   <Button type="submit" kind="secondary">

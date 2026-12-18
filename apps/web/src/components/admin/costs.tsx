@@ -15,7 +15,14 @@ import {
 import { deleteCost, saveCost, setInternal, type AdminState } from "@/app/actions/admin";
 import { Segmented } from "@/components/segmented";
 import { Sheet, useConfirm } from "@/components/sheet";
-import { Button, Field, Notice, Select, TextArea } from "@/components/ui";
+import {
+  Button,
+  FieldGroup,
+  GroupedField,
+  GroupedSelect,
+  GroupedTextArea,
+  Notice,
+} from "@/components/ui";
 
 // Company finances (owner, 2026-11-16): add and change what Sundeck Pro pays for, and who
 // paid: David, Cole or the company. And Leave Out of Counts for our own shops and accounts.
@@ -80,25 +87,27 @@ export function CostButton({
       <Sheet open={open} onClose={() => setOpen(false)} title={title}>
         <form action={action} className="space-y-4">
           {cost ? <input type="hidden" name="id" value={cost.id} /> : null}
-          <Field
-            label="What"
-            name="name"
-            required
-            maxLength={120}
-            defaultValue={cost?.name}
-            placeholder={repeats === "once" ? "Business cards" : "Supabase"}
-          />
-          <Field
-            label="Amount"
-            name="amount"
-            inputMode="decimal"
-            defaultValue={
-              cost?.amount_cents != null ? (cost.amount_cents / 100).toFixed(2) : undefined
-            }
-            placeholder="$0.00"
-            required={repeats === "once"}
-            hint={repeats === "once" ? undefined : "Leave empty until you know the price."}
-          />
+          <FieldGroup labelWidth="6rem">
+            <GroupedField
+              label="What"
+              name="name"
+              required
+              maxLength={120}
+              defaultValue={cost?.name}
+              placeholder={repeats === "once" ? "Business cards" : "Supabase"}
+            />
+            <GroupedField
+              label="Amount"
+              name="amount"
+              inputMode="decimal"
+              defaultValue={
+                cost?.amount_cents != null ? (cost.amount_cents / 100).toFixed(2) : undefined
+              }
+              placeholder="$0.00"
+              required={repeats === "once"}
+              hint={repeats === "once" ? undefined : "Leave empty until you know the price."}
+            />
+          </FieldGroup>
           <Segmented
             label="How Often"
             name="repeats"
@@ -113,29 +122,36 @@ export function CostButton({
             onChange={setPaidBy}
             options={PAYERS.map((p) => ({ value: p, label: PAYER_LABELS[p] }))}
           />
-          <Select
-            label="Category"
-            name="category"
-            defaultValue={cost?.category ?? (repeats === "once" ? "other" : "software")}
-            options={COST_CATEGORIES.map((c) => ({ value: c, label: COST_CATEGORY_LABELS[c] }))}
-          />
-          <Field
-            label={repeats === "once" ? "Date Paid" : "First Charge"}
-            name="spent_on"
-            type="date"
-            required
-            defaultValue={cost?.spent_on ?? today()}
-          />
-          {repeats === "once" ? null : (
-            <Field
-              label="Canceled On"
-              name="ended_on"
-              type="date"
-              defaultValue={cost?.ended_on ?? undefined}
-              hint="Only when we stopped paying for it."
+          <FieldGroup labelWidth="6rem">
+            <GroupedSelect
+              label="Category"
+              name="category"
+              defaultValue={cost?.category ?? (repeats === "once" ? "other" : "software")}
+              options={COST_CATEGORIES.map((c) => ({ value: c, label: COST_CATEGORY_LABELS[c] }))}
             />
-          )}
-          <TextArea label="Note" name="note" maxLength={1000} defaultValue={cost?.note ?? ""} />
+            <GroupedField
+              label={repeats === "once" ? "Date Paid" : "First Charge"}
+              name="spent_on"
+              type="date"
+              required
+              defaultValue={cost?.spent_on ?? today()}
+            />
+            {repeats === "once" ? null : (
+              <GroupedField
+                label="Canceled On"
+                name="ended_on"
+                type="date"
+                defaultValue={cost?.ended_on ?? undefined}
+                hint="Only when we stopped paying for it."
+              />
+            )}
+            <GroupedTextArea
+              label="Note"
+              name="note"
+              maxLength={1000}
+              defaultValue={cost?.note ?? ""}
+            />
+          </FieldGroup>
           <Result state={state} />
           <Button type="submit" disabled={pending} className="w-full">
             {pending ? "Saving…" : cost ? "Save" : label}

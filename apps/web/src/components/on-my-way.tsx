@@ -8,7 +8,7 @@ import { Sheet, useConfirm } from "./sheet";
 import { NO_CONNECTION, whenOffline } from "@/lib/offline";
 import { CarIcon, CheckIcon, MessageIcon } from "./icons";
 import { showBanner } from "./top-banner";
-import { buttonClass, cx, iconButtonClass } from "./ui";
+import { FieldGroup, GroupedTextArea, buttonClass, cx, iconButtonClass } from "./ui";
 
 /** On My Way's words now: the arrival is now plus the drive (at least 5 minutes). */
 export function onMyWayNow(input: {
@@ -137,16 +137,16 @@ export function OnMyWayMessage({
           }}
           className="space-y-3"
         >
-          <label htmlFor={textId} className="sr-only">
-            Message to {customer}
-          </label>
-          <textarea
-            id={textId}
-            value={draft ?? ""}
-            onChange={(e) => setDraft(e.target.value)}
-            rows={4}
-            className="block w-full rounded-[10px] border border-control-border bg-surface p-3 text-[1.0625rem] text-text"
-          />
+          <FieldGroup>
+            <GroupedTextArea
+              id={textId}
+              label={`Message to ${customer}`}
+              labelHidden
+              value={draft ?? ""}
+              onChange={(e) => setDraft(e.target.value)}
+              rows={4}
+            />
+          </FieldGroup>
           <p className="text-[0.9375rem] text-text-muted">
             From the company number. Sending it marks you On My Way.
           </p>
@@ -317,17 +317,17 @@ export function OnMyWay({
           This browser couldn’t share or copy it. Select the text, copy it, and send it to{" "}
           {customer ?? "the customer"}.
         </p>
-        <label htmlFor={textId} className="sr-only">
-          On My Way text
-        </label>
-        <textarea
-          id={textId}
-          readOnly
-          value={manual ?? ""}
-          rows={4}
-          onFocus={(e) => e.currentTarget.select()}
-          className="block w-full rounded-[10px] border border-control-border bg-surface p-3 text-text"
-        />
+        <FieldGroup>
+          <GroupedTextArea
+            id={textId}
+            label="On My Way text"
+            labelHidden
+            readOnly
+            value={manual ?? ""}
+            rows={4}
+            onFocus={(e) => e.currentTarget.select()}
+          />
+        </FieldGroup>
       </Sheet>
     </>
   );

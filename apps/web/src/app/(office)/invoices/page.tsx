@@ -21,6 +21,8 @@ import {
   PageHeader,
   RowContent,
   pillClass,
+  INPUT,
+  cx,
 } from "@/components/ui";
 import { InvoiceActions, type InvoiceRowData } from "@/components/list-actions";
 import { getLine } from "@/lib/messages";
@@ -158,7 +160,7 @@ export default async function InvoicesPage({ searchParams }: PageProps<"/invoice
                 type="search"
                 defaultValue={q}
                 placeholder="Customer, invoice, or job number"
-                className="min-h-11 min-w-0 flex-1 truncate rounded-[10px] border border-control-border bg-surface px-3 focus:outline-3 focus:outline-focus"
+                className={cx(INPUT, "min-w-0 flex-1 truncate")}
               />
               <Button type="submit" kind="secondary">
                 Search

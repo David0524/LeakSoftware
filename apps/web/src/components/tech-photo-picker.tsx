@@ -111,11 +111,9 @@ export function TechPhotoPicker({
           />
         </li>
       </ul>
-      {footer ? (
-        <p className="px-4 pt-2 text-[0.9375rem] text-text-muted sm:px-0">{footer}</p>
-      ) : null}
+      {footer ? <p className="px-4 pt-2 text-[0.9375rem] text-text-muted">{footer}</p> : null}
       {error ? (
-        <p role="alert" className="px-4 pt-1 text-[0.9375rem] text-status-fail sm:px-0">
+        <p role="alert" className="px-4 pt-1 text-[0.9375rem] text-status-fail">
           {error}
         </p>
       ) : null}

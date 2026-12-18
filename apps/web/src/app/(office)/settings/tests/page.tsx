@@ -38,10 +38,10 @@ function Outcomes({ t, p }: { t?: TestType; p: string }) {
   const on = new Set(t?.result_options ?? ["pass", "fail", "inconclusive"]);
   return (
     <fieldset>
-      <legend className="mb-2 px-4 text-[0.8125rem] text-text-muted uppercase sm:px-0 sm:text-[1.0625rem] sm:font-medium sm:text-text sm:normal-case">
+      <legend className="mb-2 px-4 text-[0.8125rem] text-text-muted uppercase">
         Outcomes offered
       </legend>
-      <SettingsFields className="sm:flex sm:flex-wrap sm:gap-x-6">
+      <SettingsFields>
         <SSwitch
           label="Pass"
           name="outcome_pass"
@@ -98,7 +98,7 @@ export default async function TestTypesPage() {
         label: "Add Test Type",
         form: (
           <SettingsForm action={saveTestType} submit="Add Test Type" full>
-            <SettingsFields labelWidth="5rem" className="sm:grid sm:grid-cols-[1fr_120px] sm:gap-4">
+            <SettingsFields labelWidth="5rem">
               <NameFields p="new" placeholder="Thermal camera scan" />
             </SettingsFields>
             <SettingsFields>
@@ -136,10 +136,7 @@ export default async function TestTypesPage() {
           >
             <SettingsForm action={saveTestType} full>
               <input type="hidden" name="id" value={t.id} />
-              <SettingsFields
-                labelWidth="5rem"
-                className="sm:grid sm:grid-cols-[1fr_120px] sm:gap-4"
-              >
+              <SettingsFields labelWidth="5rem">
                 <NameFields t={t} p={t.id} />
               </SettingsFields>
               {t.calculator ? (
@@ -159,7 +156,7 @@ export default async function TestTypesPage() {
                       />
                     ))}
                   </SettingsFields>
-                  <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">
+                  <p className="px-4 text-[0.9375rem] text-text-muted">
                     Fields: {t.field_schema.fields.map((f) => f.label).join(", ")}. Built-in; the
                     phone calculates the result from these.
                   </p>

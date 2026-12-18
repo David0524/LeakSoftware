@@ -260,7 +260,7 @@ const ROW_INPUT =
   "placeholder:text-placeholder disabled:text-text-muted focus-visible:outline-offset-0";
 
 /** iOS's chevron.up.chevron.down, after a picker's value. */
-function UpDown() {
+export function UpDown() {
   return (
     <svg
       aria-hidden="true"
@@ -277,6 +277,11 @@ function UpDown() {
   );
 }
 
+/** A bare select at a row's end: the chosen value in gray, no box (GroupedSelect's look). */
+export const ROW_SELECT =
+  "min-h-11 min-w-0 cursor-pointer appearance-none truncate rounded-md bg-transparent " +
+  "text-right text-text-muted [text-align-last:right] focus-visible:outline-offset-0";
+
 /** A long label goes above its value in the row instead of beside it. */
 const LONG_LABEL = 18;
 
@@ -285,17 +290,17 @@ export function Field({
   hint,
   error,
   className,
+  tone,
   ...input
-}: ComponentProps<"input"> & { label: string; hint?: string; error?: string }) {
+}: ComponentProps<"input"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  tone?: "card" | "inset";
+}) {
   return (
-    <FieldGroup className={className}>
-      <GroupedField
-        {...input}
-        label={label}
-        hint={hint}
-        error={error}
-        stacked={label.length > LONG_LABEL}
-      />
+    <FieldGroup className={className} tone={tone}>
+      <GroupedField {...input} label={label} hint={hint} error={error} />
     </FieldGroup>
   );
 }
@@ -307,21 +312,25 @@ export function Field({
  */
 export function FieldGroup({
   labelWidth,
+  tone = "card",
   className,
   children,
 }: {
   labelWidth?: string;
+  /** "inset": inside a white card, the white group sits in a gray well so it still shows. */
+  tone?: "card" | "inset";
   className?: string;
   children: ReactNode;
 }) {
-  return (
+  const group = (
     <div
       style={labelWidth ? ({ "--label-w": labelWidth } as CSSProperties) : undefined}
-      className={cx("overflow-hidden rounded-xl bg-surface pl-4", className)}
+      className={cx("overflow-hidden rounded-xl bg-surface pl-4", tone === "card" && className)}
     >
       {children}
     </div>
   );
+  return tone === "inset" ? <div className={cx("well p-3", className)}>{group}</div> : group;
 }
 
 /** One row of a FieldGroup, with a hairline above it that starts where the text does. */
@@ -357,7 +366,7 @@ export function GroupedField({
   label,
   hint,
   error,
-  stacked = false,
+  stacked: stackedProp,
   labelHidden = false,
   labelInside = false,
   className,
@@ -379,18 +388,29 @@ export function GroupedField({
   const auto = useId();
   const id = input.id ?? `${input.name ?? "field"}-${auto}`;
   const picker = PICKER_TYPES.has(String(input.type ?? ""));
+  // A long label goes above its value unless the form says otherwise.
+  // Automatic only on phones; wider rows have room for the label beside the value.
+  const autoStack = stackedProp === undefined && !labelHidden && label.length > LONG_LABEL;
+  const stacked = stackedProp ?? false;
   // Numbers sit at the row's end, as iOS shows a value (Hours 2, Price 649.00).
   const numeric =
     input.type === "number" || input.inputMode === "decimal" || input.inputMode === "numeric";
-  const inside = labelInside && !labelHidden && !stacked && !picker;
+  const inside = labelInside && !labelHidden && !stacked && !autoStack && !picker;
   return (
     <div className={cx(GROUP_ROW, picker && "py-1", className)}>
-      <div className={rowLayout(stacked && !picker)}>
+      <div
+        className={
+          autoStack && !picker
+            ? cx(rowLayout(true), "sm:min-h-11 sm:flex-row sm:items-center sm:gap-3 sm:pt-0")
+            : rowLayout(stacked && !picker)
+        }
+      >
         <label
           htmlFor={id}
           className={cx(
             labelHidden || inside ? "sr-only" : ROW_LABEL,
             stacked && !picker && "w-auto",
+            autoStack && !picker && "max-sm:w-auto",
             picker && "flex-1",
           )}
         >
@@ -403,7 +423,13 @@ export function GroupedField({
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? `${id}-note` : undefined}
           className={
-            picker ? PICKER : cx(ROW_INPUT, numeric && !stacked && "text-right tabular-nums")
+            picker
+              ? PICKER
+              : cx(
+                  ROW_INPUT,
+                  numeric && !stacked && (autoStack ? "sm:text-right" : "text-right"),
+                  numeric && "tabular-nums",
+                )
           }
         />
       </div>
@@ -519,10 +545,16 @@ export function TextArea({
   hint,
   error,
   className,
+  tone,
   ...input
-}: ComponentProps<"textarea"> & { label: string; hint?: string; error?: string }) {
+}: ComponentProps<"textarea"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  tone?: "card" | "inset";
+}) {
   return (
-    <FieldGroup className={className}>
+    <FieldGroup className={className} tone={tone}>
       <GroupedTextArea {...input} label={label} hint={hint} error={error} />
     </FieldGroup>
   );
@@ -534,16 +566,28 @@ export function Select({
   error,
   options,
   className,
+  tone,
+  stacked,
   ...select
 }: ComponentProps<"select"> & {
   label: string;
   hint?: string;
   error?: string;
   options: { value: string; label: string }[];
+  tone?: "card" | "inset";
+  /** The label above the choice (a long label). */
+  stacked?: boolean;
 }) {
   return (
-    <FieldGroup className={className}>
-      <GroupedSelect {...select} label={label} hint={hint} error={error} options={options} />
+    <FieldGroup className={className} tone={tone}>
+      <GroupedSelect
+        {...select}
+        label={label}
+        hint={hint}
+        error={error}
+        options={options}
+        stacked={stacked}
+      />
     </FieldGroup>
   );
 }

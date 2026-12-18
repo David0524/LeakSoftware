@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { saveCompleteJob, saveJobVisibility } from "@/app/actions/settings";
 import { Segmented } from "./segmented";
-import { SSwitch, SettingsForm } from "./settings-forms";
+import { SSwitch, SettingsFields, SettingsForm } from "./settings-forms";
 
 /**
  * Settings › Team: whether techs see every job and everyone's schedule, or only the jobs
@@ -31,11 +31,17 @@ export function JobVisibilityForm({
         ]}
       />
       {value === "own" ? (
-        <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">
+        <p className="px-4 text-[0.9375rem] text-text-muted">
           Techs see only jobs they’re on. Customers stay visible to everyone.
         </p>
       ) : null}
-      <SSwitch label="Techs can make new jobs" name="techs_make_jobs" defaultChecked={makesJobs} />
+      <SettingsFields>
+        <SSwitch
+          label="Techs can make new jobs"
+          name="techs_make_jobs"
+          defaultChecked={makesJobs}
+        />
+      </SettingsFields>
     </SettingsForm>
   );
 }
@@ -47,17 +53,19 @@ export function JobVisibilityForm({
 export function CompleteJobForm({ checklist, photo }: { checklist: boolean; photo: boolean }) {
   return (
     <SettingsForm action={saveCompleteJob} full>
-      <SSwitch
-        label="Finish the checklist first"
-        name="require_checklist_to_finish"
-        defaultChecked={checklist}
-      />
-      <SSwitch
-        label="Take a pool photo first"
-        name="require_finish_photo"
-        defaultChecked={photo}
-        hint="Reports need one too."
-      />
+      <SettingsFields>
+        <SSwitch
+          label="Finish the checklist first"
+          name="require_checklist_to_finish"
+          defaultChecked={checklist}
+        />
+        <SSwitch
+          label="Take a pool photo first"
+          name="require_finish_photo"
+          defaultChecked={photo}
+          hint="Reports need one too."
+        />
+      </SettingsFields>
     </SettingsForm>
   );
 }

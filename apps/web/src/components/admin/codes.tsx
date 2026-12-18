@@ -5,7 +5,7 @@ import { normalizeCode, offerText, PROMO_MAX_FREE_MONTHS } from "@leakbook/core"
 import { addPromoCode, setPromoCodeActive, type AdminState } from "@/app/actions/admin";
 import { Segmented } from "@/components/segmented";
 import { Sheet } from "@/components/sheet";
-import { Button, Field, Notice } from "@/components/ui";
+import { Button, Field, FieldGroup, GroupedField, Notice } from "@/components/ui";
 
 // Admin › Codes (owner, 2026-11-23): New Code and Turn Off / Turn On.
 
@@ -45,40 +45,42 @@ export function NewPromoCode() {
       </Button>
       <Sheet open={open} onClose={() => setOpen(false)} title="New Code">
         <form action={action} className="space-y-4">
-          <Field
-            label="Code"
-            name="code"
-            required
-            value={code}
-            onChange={(e) => setCode(normalizeCode(e.target.value).slice(0, 24))}
-            autoCapitalize="characters"
-            autoComplete="off"
-            spellCheck={false}
-            placeholder="MEETUP"
-            hint="3 to 24 letters and numbers. Shops type it in any case."
-          />
-          <Field
-            label="Free months"
-            name="free_months"
-            type="number"
-            inputMode="numeric"
-            min={0}
-            max={PROMO_MAX_FREE_MONTHS}
-            value={free}
-            onChange={(e) => setFree(e.target.value)}
-            hint="The free trial lasts this long from sign-up: 3 is 3 months free (instead of 30 days). 0 for none."
-          />
-          <Field
-            label="Percent off"
-            name="percent_off"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            max={100}
-            value={percent}
-            onChange={(e) => setPercent(e.target.value)}
-            hint="Off the monthly price once the trial ends. Leave empty for none."
-          />
+          <FieldGroup labelWidth="7.5rem">
+            <GroupedField
+              label="Code"
+              name="code"
+              required
+              value={code}
+              onChange={(e) => setCode(normalizeCode(e.target.value).slice(0, 24))}
+              autoCapitalize="characters"
+              autoComplete="off"
+              spellCheck={false}
+              placeholder="MEETUP"
+              hint="3 to 24 letters and numbers. Shops type it in any case."
+            />
+            <GroupedField
+              label="Free months"
+              name="free_months"
+              type="number"
+              inputMode="numeric"
+              min={0}
+              max={PROMO_MAX_FREE_MONTHS}
+              value={free}
+              onChange={(e) => setFree(e.target.value)}
+              hint="The free trial lasts this long from sign-up: 3 is 3 months free (instead of 30 days). 0 for none."
+            />
+            <GroupedField
+              label="Percent off"
+              name="percent_off"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              max={100}
+              value={percent}
+              onChange={(e) => setPercent(e.target.value)}
+              hint="Off the monthly price once the trial ends. Leave empty for none."
+            />
+          </FieldGroup>
           {percentOff ? (
             <>
               <Segmented
@@ -105,26 +107,30 @@ export function NewPromoCode() {
               ) : null}
             </>
           ) : null}
-          <Field
-            label="Last day (optional)"
-            name="ends_on"
-            type="date"
-            hint="The code stops working after this day."
-          />
-          <Field
-            label="Most uses (optional)"
-            name="max_uses"
-            type="number"
-            inputMode="numeric"
-            min={1}
-            hint="How many shops can use it. Empty for no limit."
-          />
-          <Field
-            label="Note (optional)"
-            name="note"
-            maxLength={500}
-            placeholder="December meetup"
-          />
+          <FieldGroup labelWidth="7.5rem">
+            <GroupedField
+              label="Last day (optional)"
+              stacked
+              name="ends_on"
+              type="date"
+              hint="The code stops working after this day."
+            />
+            <GroupedField
+              label="Most uses (optional)"
+              stacked
+              name="max_uses"
+              type="number"
+              inputMode="numeric"
+              min={1}
+              hint="How many shops can use it. Empty for no limit."
+            />
+            <GroupedField
+              label="Note (optional)"
+              name="note"
+              maxLength={500}
+              placeholder="December meetup"
+            />
+          </FieldGroup>
           {preview ? (
             <p className="rounded-xl bg-bg px-4 py-3 text-[0.9375rem]" data-testid="code-preview">
               Shops will see: <span className="font-semibold">{preview}</span>

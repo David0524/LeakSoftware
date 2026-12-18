@@ -18,11 +18,11 @@ import { NO_CONNECTION, whenOffline } from "@/lib/offline";
 import { saveFailed } from "./instant";
 import { showRemoved } from "./removed";
 import { RowActions, RowMenuButton, type MenuEntry, type SwipeAction } from "./row-actions";
-import { FieldError, SField, SettingsForm, SheetDone } from "./settings-forms";
+import { SField, SSelect, SettingsFields, SettingsForm, SheetDone } from "./settings-forms";
 import { Draft } from "./draft-keeper";
 import { Sheet } from "./sheet";
 import { showBanner } from "./top-banner";
-import { Grouped, Select, buttonClass, cx } from "./ui";
+import { Grouped, buttonClass, cx } from "./ui";
 
 // A repair job's repairs (owner, 2026-10-22: "On repair jobs, (in the intake and actually
 // working the job) we need a button to 'add additional repair'"; packages/core/src/repairs.ts).
@@ -93,37 +93,42 @@ export function NewJobRepairs({ items }: { items: RepairItem[] }) {
                 </button>
               </div>
             ) : null}
-            {items.length ? (
-              <Select
-                label={i === 0 ? REPAIR_LABELS.first : REPAIR_LABELS.item}
-                name={`repair_pick_${i}`}
-                value={draft.pick}
-                onChange={(e) => change(key, pickRepair(draft, e.target.value, items))}
-                options={pickOptions(items)}
-              />
-            ) : null}
-            {typed ? (
+            {/* One grouped card per repair, filling New Job's card (as its IN_CARD). */}
+            <SettingsFields labelWidth="auto" className={cx("-mx-4", i === 0 && "-mt-4")}>
+              {items.length ? (
+                <SSelect
+                  label={i === 0 ? REPAIR_LABELS.first : REPAIR_LABELS.item}
+                  stacked={i === 0}
+                  name={`repair_pick_${i}`}
+                  value={draft.pick}
+                  onChange={(e) => change(key, pickRepair(draft, e.target.value, items))}
+                  options={pickOptions(items)}
+                />
+              ) : null}
+              {typed ? (
+                <SField
+                  label={
+                    items.length
+                      ? REPAIR_LABELS.description
+                      : i === 0
+                        ? REPAIR_LABELS.first
+                        : REPAIR_LABELS.item
+                  }
+                  stacked={items.length > 0 || i === 0}
+                  name={`repair_description_${i}`}
+                  value={draft.description}
+                  maxLength={200}
+                  onChange={(e) => change(key, { ...draft, description: e.target.value })}
+                />
+              ) : null}
               <SField
-                label={
-                  items.length
-                    ? REPAIR_LABELS.description
-                    : i === 0
-                      ? REPAIR_LABELS.first
-                      : REPAIR_LABELS.item
-                }
-                name={`repair_description_${i}`}
-                value={draft.description}
-                maxLength={200}
-                onChange={(e) => change(key, { ...draft, description: e.target.value })}
+                label={REPAIR_LABELS.price}
+                name={`repair_price_${i}`}
+                inputMode="decimal"
+                value={draft.price}
+                onChange={(e) => change(key, { ...draft, price: e.target.value })}
               />
-            ) : null}
-            <SField
-              label={REPAIR_LABELS.price}
-              name={`repair_price_${i}`}
-              inputMode="decimal"
-              value={draft.price}
-              onChange={(e) => change(key, { ...draft, price: e.target.value })}
-            />
+            </SettingsFields>
           </div>
         );
       })}
@@ -162,34 +167,34 @@ function AddRepairForm({ jobId, items }: { jobId: string; items: RepairItem[] })
     <Draft form="repair" id={jobId}>
       <SettingsForm action={addRepairAction} submit={REPAIR_LABELS.save} full>
         <input type="hidden" name="job" value={jobId} />
-        {items.length ? (
-          <div>
-            <Select
+        <SettingsFields labelWidth="auto">
+          {items.length ? (
+            <SSelect
               label={REPAIR_LABELS.item}
               name="pick"
               value={draft.pick}
               onChange={(e) => setDraft(pickRepair(draft, e.target.value, items))}
               options={pickOptions(items)}
             />
-            <FieldError name="pick" />
-          </div>
-        ) : null}
-        {typed ? (
+          ) : null}
+          {typed ? (
+            <SField
+              label={REPAIR_LABELS.description}
+              stacked
+              name="description"
+              value={draft.description}
+              maxLength={200}
+              onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            />
+          ) : null}
           <SField
-            label={REPAIR_LABELS.description}
-            name="description"
-            value={draft.description}
-            maxLength={200}
-            onChange={(e) => setDraft({ ...draft, description: e.target.value })}
+            label={REPAIR_LABELS.price}
+            name="price"
+            inputMode="decimal"
+            value={draft.price}
+            onChange={(e) => setDraft({ ...draft, price: e.target.value })}
           />
-        ) : null}
-        <SField
-          label={REPAIR_LABELS.price}
-          name="price"
-          inputMode="decimal"
-          value={draft.price}
-          onChange={(e) => setDraft({ ...draft, price: e.target.value })}
-        />
+        </SettingsFields>
       </SettingsForm>
     </Draft>
   );

@@ -28,7 +28,6 @@ import { createJobAction } from "@/app/actions/jobs";
 import { NewJobRepairs } from "./job-repairs";
 import { AddressField } from "./address-field";
 import {
-  FieldError,
   SField,
   SSelect,
   SSwitch,
@@ -45,7 +44,7 @@ import { Segmented } from "./segmented";
 import { BusinessField } from "./business-popup";
 import { MoreDetails } from "./more-details";
 import { ShapePicker } from "./shape-picker";
-import { Checkbox, ChipToggle, cx, SectionTitle, Select } from "./ui";
+import { ChipToggle, cx, SectionTitle } from "./ui";
 
 interface CustomerOption {
   id: string;
@@ -86,12 +85,16 @@ export function Section({
 }
 
 /**
- * Text fields with their names inside them on phones (SettingsFields labelInside), filling the
- * section's card there; two columns on wider screens.
+ * Grouped rows (a FieldGroup or SettingsFields) inside a Section's card fill its width, so their
+ * text lines up with the card's other content (owner, 2026-12-18: fields are iOS grouped rows
+ * at every width). IN_CARD_END for a group at the card's end, filling it to the bottom.
  */
-export const HINT_FIELDS = "max-sm:-mx-4 max-sm:-mb-4 sm:grid sm:grid-cols-2 sm:gap-4";
-/** An address the same way: wider, Street across, then City, and State and ZIP side by side. */
-export const HINT_ADDRESS = "max-sm:-mx-4 max-sm:-mb-4 sm:grid sm:grid-cols-4 sm:gap-4";
+export const IN_CARD = "-mx-4";
+export const IN_CARD_END = "-mx-4 -mb-4";
+/** Text fields with their names inside them (SettingsFields labelInside), ending the card. */
+export const HINT_FIELDS = IN_CARD_END;
+/** An address the same way: Street, City, State, ZIP as rows. */
+export const HINT_ADDRESS = IN_CARD_END;
 
 /** The pool's gallons, saved on the pool (owner, 2026-10-19: it replaced "Size of the pool"). */
 function GallonsField({ known }: { known: number | null }) {
@@ -110,6 +113,30 @@ function GallonsField({ known }: { known: number | null }) {
       hint="Saved on the pool for the Chemical calculator."
     />
   );
+}
+
+/** Longer labels than this go above their value (as ui.tsx's Field). */
+const LONG_LABEL = 18;
+
+type IntakeRun =
+  | { chips: IntakeQuestion; rows?: never; last?: never }
+  | { chips?: never; rows: IntakeQuestion[]; last: boolean };
+
+/**
+ * The intake questions in order: each chip question alone, and the questions between them
+ * together, so they share one grouped card.
+ */
+function intakeRuns(questions: IntakeQuestion[]): IntakeRun[] {
+  const runs: IntakeRun[] = [];
+  for (const q of questions) {
+    const prev = runs.at(-1);
+    if (q.type === "multi") runs.push({ chips: q });
+    else if (prev?.rows) prev.rows.push(q);
+    else runs.push({ rows: [q], last: false });
+  }
+  const end = runs.at(-1);
+  if (end?.rows) end.last = true;
+  return runs;
 }
 
 /** Set the named fields inside `container` (the visit's Date, Start, Tech). */
@@ -200,9 +227,11 @@ export function NewJobForm({
       : "";
 
   // The price, in view for a plan and in More Details otherwise.
+  const priceLabel = plan ? "Price per month ($)" : detection ? "Detection fee ($)" : "Price ($)";
   const priceField = (
     <SField
-      label={plan ? "Price per month ($)" : detection ? "Detection fee ($)" : "Price ($)"}
+      label={priceLabel}
+      stacked={priceLabel.length > LONG_LABEL}
       name="fee"
       inputMode="decimal"
       value={fee}
@@ -258,8 +287,8 @@ export function NewJobForm({
             <input type="hidden" name="customer_mode" value="new" />
           )}
           {mode === "existing" ? (
-            <div className="space-y-4">
-              <Select
+            <SettingsFields labelWidth="auto" className={IN_CARD_END}>
+              <SSelect
                 label="Customer"
                 name="customer"
                 value={customerId}
@@ -276,9 +305,8 @@ export function NewJobForm({
                   })),
                 ]}
               />
-              <FieldError name="customer" />
               {customer ? (
-                <Select
+                <SSelect
                   label="Pool"
                   name="property"
                   value={pool}
@@ -289,7 +317,7 @@ export function NewJobForm({
                   ]}
                 />
               ) : null}
-            </div>
+            </SettingsFields>
           ) : (
             // Phones: the iOS New Event look, each field's name the hint inside it (owner,
             // 2026-11-27), filling the card.
@@ -304,9 +332,9 @@ export function NewJobForm({
 
         {newPool ? (
           <Section title="Address">
-            <SettingsFields labelInside className={cx(HINT_ADDRESS, "max-sm:-mt-4")}>
-              <AddressField label="Street address" name="address_line1" className="sm:col-span-4" />
-              <SField label="City" name="city" className="sm:col-span-2" />
+            <SettingsFields labelInside className={cx(HINT_ADDRESS, "-mt-4")}>
+              <AddressField label="Street address" name="address_line1" />
+              <SField label="City" name="city" />
               <SField label="State" name="state" maxLength={2} />
               <SField label="ZIP" name="postal_code" />
             </SettingsFields>
@@ -334,7 +362,7 @@ export function NewJobForm({
             ) : null}
             {maintenance && canPlan ? <PlanRepeat initial="0" once onChange={setRepeat} /> : null}
             {plan ? (
-              <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+              <SettingsFields labelWidth="auto" className={IN_CARD}>
                 <SField
                   label="First visit"
                   name="date"
@@ -355,12 +383,13 @@ export function NewJobForm({
                 />
                 <SField
                   label="Visit length (minutes)"
+                  stacked
                   name="minutes"
                   inputMode="numeric"
                   defaultValue={String(visitMinutes)}
                 />
                 <SField label="Last visit (optional)" name="ends_on" type="date" />
-              </div>
+              </SettingsFields>
             ) : (
               <Segmented
                 label="When"
@@ -389,8 +418,8 @@ export function NewJobForm({
               </div>
             ) : null}
             {!plan && when === "scheduled" ? (
-              // Date, start, and hours on one row, phones included.
-              <div className="grid grid-cols-[minmax(0,1.7fr)_minmax(0,1.15fr)_minmax(0,0.6fr)] gap-2 sm:gap-4 [&>*]:min-w-0">
+              // Date, start, and hours: rows of one group, as the Schedule sheet.
+              <SettingsFields labelWidth="auto" className={IN_CARD}>
                 <SField label="Date" name="date" type="date" />
                 <SField label="Start" name="time" type="time" defaultValue="09:00" />
                 <SField
@@ -400,11 +429,11 @@ export function NewJobForm({
                   inputMode="decimal"
                   defaultValue={maintenance ? String(visitMinutes / 60) : "2"}
                 />
-              </div>
+              </SettingsFields>
             ) : null}
             {!plan && when === "scheduled" ? <ArrivalFields defaultLength={null} /> : null}
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select
+            <SettingsFields labelWidth="auto" className={IN_CARD_END}>
+              <SSelect
                 label="Tech"
                 name="tech"
                 defaultValue={lockedTech ?? ""}
@@ -435,7 +464,7 @@ export function NewJobForm({
                   hint={PLAN_INVOICE_DAY_FOOTER}
                 />
               ) : null}
-            </div>
+            </SettingsFields>
           </div>
         </Section>
 
@@ -447,30 +476,47 @@ export function NewJobForm({
           </Section>
         ) : (detection || kind === "inspection") && intake.length ? (
           <Section title="From the Customer">
-            {intake.map((q) =>
-              q.type === "multi" ? (
-                <fieldset key={q.key}>
-                  <legend className="font-medium">{q.label}</legend>
+            {/* The chips' questions on the card; the others as rows of a group between them. */}
+            {intakeRuns(intake).map((run, n) =>
+              run.chips ? (
+                <fieldset key={run.chips.key}>
+                  <legend className="font-medium">{run.chips.label}</legend>
                   {/* Tap all that apply (Pool Inspection's features, 2026-10-20). */}
                   <div className="mt-2 flex flex-wrap gap-2">
-                    {(q.options ?? []).map((o) => (
-                      <ChipToggle key={o} name={`q_${q.key}`} value={o} label={o} />
+                    {(run.chips.options ?? []).map((o) => (
+                      <ChipToggle key={o} name={`q_${run.chips!.key}`} value={o} label={o} />
                     ))}
                   </div>
                 </fieldset>
-              ) : q.type === "single" ? (
-                <Select
-                  key={q.key}
-                  label={q.label}
-                  name={`q_${q.key}`}
-                  defaultValue=""
-                  options={[
-                    { value: "", label: "Not asked" },
-                    ...(q.options ?? []).map((o) => ({ value: o, label: o })),
-                  ]}
-                />
               ) : (
-                <SField key={q.key} label={q.label} name={`q_${q.key}`} />
+                <SettingsFields
+                  key={run.rows[0]!.key}
+                  labelWidth="auto"
+                  className={cx(run.last ? IN_CARD_END : IN_CARD, n === 0 && "-mt-4")}
+                >
+                  {run.rows.map((q) =>
+                    q.type === "single" ? (
+                      <SSelect
+                        key={q.key}
+                        label={q.label}
+                        stacked={q.label.length > LONG_LABEL}
+                        name={`q_${q.key}`}
+                        defaultValue=""
+                        options={[
+                          { value: "", label: "Not asked" },
+                          ...(q.options ?? []).map((o) => ({ value: o, label: o })),
+                        ]}
+                      />
+                    ) : (
+                      <SField
+                        key={q.key}
+                        label={q.label}
+                        stacked={q.label.length > LONG_LABEL}
+                        name={`q_${q.key}`}
+                      />
+                    ),
+                  )}
+                </SettingsFields>
               ),
             )}
           </Section>
@@ -479,56 +525,65 @@ export function NewJobForm({
         {/* What a call rarely needs, behind one row (owner, 2026-10-29: "New Job in 20
             seconds"). */}
         <MoreDetails hint={moreHint}>
-          {mode === "new" ? (
-            <SField
-              label="Other emails (optional)"
-              name="cc_emails"
-              hint="They get reports too. Separate with spaces."
-            />
+          {mode === "new" || newPool ? (
+            <SettingsFields labelWidth="auto" className={cx(IN_CARD, "-mt-4")}>
+              {mode === "new" ? (
+                <SField
+                  label="Other emails (optional)"
+                  stacked
+                  name="cc_emails"
+                  hint="They get reports too. Separate with spaces."
+                />
+              ) : null}
+              {newPool ? (
+                <SSelect
+                  label="Pool type"
+                  name="pool_type"
+                  defaultValue=""
+                  options={[
+                    { value: "", label: "Not sure" },
+                    ...(Object.keys(POOL_TYPE_LABELS) as PoolType[]).map((k) => ({
+                      value: k,
+                      label: POOL_TYPE_LABELS[k],
+                    })),
+                  ]}
+                />
+              ) : null}
+              {newPool ? <SSwitch name="has_spa" label="Has a spa" /> : null}
+              {newPool && !(detection || kind === "inspection") ? (
+                <GallonsField known={null} />
+              ) : null}
+            </SettingsFields>
           ) : null}
           {newPool ? (
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Select
-                label="Pool type"
-                name="pool_type"
-                defaultValue=""
-                options={[
-                  { value: "", label: "Not sure" },
-                  ...(Object.keys(POOL_TYPE_LABELS) as PoolType[]).map((k) => ({
-                    value: k,
-                    label: POOL_TYPE_LABELS[k],
-                  })),
-                ]}
+            <div className={cx(maintenance && "hidden")}>
+              <ShapePicker
+                name="diagram_shape"
+                value={shape}
+                onChange={setShape}
+                label="Pool shape (optional)"
+                hint="Leave it blank if you don’t know yet; it can be set on the job’s Findings."
               />
-              <div className="self-end">
-                <Checkbox name="has_spa" label="Has a spa" />
-              </div>
-              {detection || kind === "inspection" ? null : <GallonsField known={null} />}
-              <div className={cx("sm:col-span-2", maintenance && "hidden")}>
-                <ShapePicker
-                  name="diagram_shape"
-                  value={shape}
-                  onChange={setShape}
-                  label="Pool shape (optional)"
-                  hint="Leave it blank if you don’t know yet; it can be set on the job’s Findings."
-                />
-              </div>
-              <div className="sm:col-span-2">
-                <STextArea
-                  label="Access notes (optional)"
-                  name="access_notes"
-                  hint="Gate code, dog, where to park."
-                />
-              </div>
             </div>
           ) : null}
-          {detection || kind === "inspection" ? (
-            <GallonsField key={pool} known={knownGallons} />
-          ) : null}
-          {maintenance ? null : (
-            <div>
-              <Select
+          <SettingsFields
+            labelWidth="auto"
+            className={cx(IN_CARD_END, !(mode === "new" || newPool) && "-mt-4")}
+          >
+            {newPool ? (
+              <STextArea
+                label="Access notes (optional)"
+                name="access_notes"
+                hint="Gate code, dog, where to park."
+              />
+            ) : null}
+            {detection || kind === "inspection" ? (
+              <GallonsField key={pool} known={knownGallons} />
+            ) : null}
+            {maintenance ? null : (
+              <SSelect
                 label="Second tech (optional)"
+                stacked
                 name="second_tech"
                 defaultValue=""
                 options={[
@@ -536,38 +591,37 @@ export function NewJobForm({
                   ...team.map((t) => ({ value: t.id, label: t.name })),
                 ]}
               />
-              <FieldError name="second_tech" />
-            </div>
-          )}
-          {fees.length && detection ? (
-            <Select
-              label="Detection price"
-              name="fee_item"
-              defaultValue=""
-              onChange={(e) => {
-                const item = fees.find((f) => f.id === e.target.value);
-                if (item) setFee((item.cents / 100).toFixed(2));
-              }}
-              options={[
-                { value: "", label: "Pick from the price book…" },
-                ...fees.map((f) => ({
-                  value: f.id,
-                  label: `${f.name} ($${(f.cents / 100).toFixed(2)})`,
-                })),
-              ]}
-            />
-          ) : null}
-          {/* A repair's price is its repairs'; a plan's is above. */}
-          {kind === "repair" || plan ? null : priceField}
-          {kind === "repair" ? (
-            <STextArea
-              label="What they said (optional)"
-              name="notes"
-              hint="Shown to the tech with the job."
-            />
-          ) : (
-            <STextArea label="Notes for the tech (optional)" name="notes" />
-          )}
+            )}
+            {fees.length && detection ? (
+              <SSelect
+                label="Detection price"
+                name="fee_item"
+                defaultValue=""
+                onChange={(e) => {
+                  const item = fees.find((f) => f.id === e.target.value);
+                  if (item) setFee((item.cents / 100).toFixed(2));
+                }}
+                options={[
+                  { value: "", label: "Pick from the price book…" },
+                  ...fees.map((f) => ({
+                    value: f.id,
+                    label: `${f.name} ($${(f.cents / 100).toFixed(2)})`,
+                  })),
+                ]}
+              />
+            ) : null}
+            {/* A repair's price is its repairs'; a plan's is above. */}
+            {kind === "repair" || plan ? null : priceField}
+            {kind === "repair" ? (
+              <STextArea
+                label="What they said (optional)"
+                name="notes"
+                hint="Shown to the tech with the job."
+              />
+            ) : (
+              <STextArea label="Notes for the tech (optional)" name="notes" />
+            )}
+          </SettingsFields>
         </MoreDetails>
       </SettingsForm>
     </Draft>

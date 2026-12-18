@@ -18,7 +18,7 @@ function SeverityFields({ s }: { s?: SeverityLevel }) {
   const p = s?.id ?? "new";
   return (
     <>
-      <SettingsFields labelWidth="5rem" className="sm:grid sm:grid-cols-[1fr_120px] sm:gap-4">
+      <SettingsFields labelWidth="5rem">
         <SField label="Name" name="name" id={`name-${p}`} defaultValue={s?.name} required />
         <SField
           label="Order"

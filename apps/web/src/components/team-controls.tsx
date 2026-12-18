@@ -124,7 +124,7 @@ export function ColorPicker({ id, name, color }: { id: string; name: string; col
   }
   return (
     <div>
-      <p aria-hidden="true" className="mb-1.5 px-4 text-[0.9375rem] text-text-muted sm:px-0">
+      <p aria-hidden="true" className="mb-1.5 px-4 text-[0.9375rem] text-text-muted">
         Color
       </p>
       <div

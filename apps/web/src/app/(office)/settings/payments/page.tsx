@@ -189,13 +189,13 @@ export default async function PaymentsSettingsPage({
         <SettingsSection title="Card fee">
           {office.isOwner ? (
             <SettingsForm action={saveCardFee} full>
-              <SSwitch
-                label="Pass the card fee to customers"
-                name="card_fee_on"
-                defaultChecked={cardFeeBps(company.settings) > 0}
-                hint="Customers pick card or bank. Only card adds the fee."
-              />
               <SettingsFields labelWidth="10rem">
+                <SSwitch
+                  label="Pass the card fee to customers"
+                  name="card_fee_on"
+                  defaultChecked={cardFeeBps(company.settings) > 0}
+                  hint="Customers pick card or bank. Only card adds the fee."
+                />
                 <SField
                   label="Card fee (%)"
                   name="card_fee"
@@ -206,7 +206,7 @@ export default async function PaymentsSettingsPage({
               </SettingsFields>
             </SettingsForm>
           ) : (
-            <div className="space-y-2 px-4 sm:px-0">
+            <div className="space-y-2 px-4">
               <p>
                 {cardFeeBps(company.settings)
                   ? `Customers who pay by card pay a ${bpsToPercent(cardFeeBps(company.settings))}% card fee.`
@@ -219,13 +219,13 @@ export default async function PaymentsSettingsPage({
 
         <SettingsSection title="Autopay and pay over time">
           <SettingsForm action={saveAutopaySettings} full>
-            <SSwitch
-              label={AUTOPAY_TEXT.shopSwitch}
-              name="autopay"
-              defaultChecked={autopay.on}
-              hint={AUTOPAY_TEXT.shopFooter}
-            />
             <SettingsFields labelWidth="12rem">
+              <SSwitch
+                label={AUTOPAY_TEXT.shopSwitch}
+                name="autopay"
+                defaultChecked={autopay.on}
+                hint={AUTOPAY_TEXT.shopFooter}
+              />
               <SSelect
                 label={AUTOPAY_TEXT.retries}
                 name="autopay_retries"
@@ -246,12 +246,14 @@ export default async function PaymentsSettingsPage({
                 hint={AUTOPAY_TEXT.retriesFooter}
               />
             </SettingsFields>
-            <SSwitch
-              label={AUTOPAY_TEXT.payOverTime}
-              name="pay_over_time"
-              defaultChecked={laterOn}
-              hint={`${AUTOPAY_TEXT.payOverTimeFooter} ${laterStatus}`}
-            />
+            <SettingsFields>
+              <SSwitch
+                label={AUTOPAY_TEXT.payOverTime}
+                name="pay_over_time"
+                defaultChecked={laterOn}
+                hint={`${AUTOPAY_TEXT.payOverTimeFooter} ${laterStatus}`}
+              />
+            </SettingsFields>
           </SettingsForm>
         </SettingsSection>
 
@@ -268,19 +270,17 @@ export default async function PaymentsSettingsPage({
 
         <SettingsSection title="Deposits, tax, and discounts">
           <SettingsForm action={savePayments} full>
-            <SettingsFields labelWidth="10rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+            <SettingsFields labelWidth="11rem">
               <SSelect
                 label="Deposit on accepted quotes"
+                stacked
                 name="deposit_type"
                 defaultValue={deposit.type === "fixed" ? "fixed" : "percent"}
                 options={[
                   { value: "percent", label: "Percentage of the quote" },
                   { value: "fixed", label: "Fixed amount" },
                 ]}
-                className="sm:col-span-2"
               />
-            </SettingsFields>
-            <SettingsFields labelWidth="10rem" className="sm:grid sm:grid-cols-3 sm:gap-4">
               <SField
                 label="Deposit percentage"
                 name="deposit_percent"
@@ -300,7 +300,7 @@ export default async function PaymentsSettingsPage({
                 defaultValue={dollars(deposit.minimum_cents)}
               />
             </SettingsFields>
-            <SettingsFields labelWidth="10rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+            <SettingsFields labelWidth="11rem">
               <SField
                 label="Sales tax rate (%)"
                 name="tax_rate"
@@ -331,13 +331,13 @@ export default async function PaymentsSettingsPage({
                   options={INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) }))}
                   hint={INVOICE_DAY_FOOTER}
                 />
+                <SSwitch
+                  label={AUTO_SEND_LABEL}
+                  name="send_monthly_invoices"
+                  defaultChecked={sendsMonthlyInvoices(company.settings)}
+                  hint={AUTO_SEND_FOOTER}
+                />
               </SettingsFields>
-              <SSwitch
-                label={AUTO_SEND_LABEL}
-                name="send_monthly_invoices"
-                defaultChecked={sendsMonthlyInvoices(company.settings)}
-                hint={AUTO_SEND_FOOTER}
-              />
             </SettingsForm>
           </SettingsSection>
         ) : null}

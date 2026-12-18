@@ -8,7 +8,7 @@ import { FeatureRequest } from "./feature-request";
 import { ThemeToggle } from "./theme-toggle";
 import { SignOutForm } from "./sign-out-form";
 import { CONTACT_EMAIL, CONTACT_PHONE, CONTACT_PHONE_URL } from "@/lib/site";
-import { cx } from "./ui";
+import { INPUT, cx } from "./ui";
 import { ReferralMenuItem } from "./referral-offer";
 import type { ReferralOffer } from "@/server/referral";
 
@@ -109,7 +109,7 @@ export function AccountMenu({
                 id="company-switch"
                 name="company"
                 defaultValue={company.id}
-                className="min-h-11 min-w-0 flex-1 rounded-lg border border-control-border bg-surface px-2"
+                className={cx(INPUT, "min-w-0 flex-1")}
               >
                 {companies.map((c) => (
                   <option key={c.id} value={c.id}>

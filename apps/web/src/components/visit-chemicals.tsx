@@ -64,7 +64,7 @@ import { NO_CONNECTION, whenOffline } from "@/lib/offline";
 import { saveFailed } from "./instant";
 import { showRemoved } from "./removed";
 import { Sheet } from "./sheet";
-import { Notice, buttonClass, cx } from "./ui";
+import { INPUT, Notice, buttonClass, cx } from "./ui";
 
 // A visit's Chemicals (owner, 2026-10-24: "the actual reading, the aim for, the suggested
 // chemicals to add, and what was actually added"; docs/design/2026-10-24-chemicals-added.md).
@@ -98,8 +98,8 @@ function withCommas(text: string): string {
   return digits ? Number(digits).toLocaleString("en-US") : "";
 }
 
-const FIELD =
-  "block min-h-11 w-full min-w-0 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-right text-text tabular-nums placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus";
+/** A number box in a row: filled gray, as iOS draws a loose field (owner, 2026-12-18). */
+const FIELD = cx(INPUT, "min-w-0 text-right tabular-nums");
 
 /**
  * Number pads have no return key on phones: Done (`enterKeyHint`) and Enter put the keyboard
@@ -620,7 +620,7 @@ export function VisitChemicals(props: VisitChemicalsProps) {
             placeholder="Anything the customer should know"
             onBlur={flush}
             onChange={(e) => change(setNotes)(e.target.value)}
-            className="block min-h-20 w-full rounded-[10px] border border-control-border bg-surface px-3 py-2 text-text placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus"
+            className={cx(INPUT, "min-h-20")}
           />
           {props.lastNote ? (
             <p className="mt-1.5 text-[0.9375rem] text-text-muted" data-testid="last-visit-notes">

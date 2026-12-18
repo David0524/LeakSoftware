@@ -55,7 +55,16 @@ import { DISCARD_PROMPT } from "@/lib/dirty";
 import { useNextStep } from "./next-step-events";
 import { RowActions, RowMenuButton, type MenuEntry } from "./row-actions";
 import { useConfirm } from "./sheet";
-import { Button, Field, Select, buttonClass, cx, iconButtonClass } from "./ui";
+import {
+  Button,
+  Field,
+  FieldGroup,
+  GroupedField,
+  Select,
+  buttonClass,
+  cx,
+  iconButtonClass,
+} from "./ui";
 import { SavedNote, useAutosave } from "./undo";
 
 // Photos, videos, voice notes, markup, and signatures from a browser (M9.5): the phone app's
@@ -371,7 +380,7 @@ export function MediaCapture({
           value={attachTo}
           onChange={(e) => setAttachTo(e.target.value)}
           options={[{ value: "", label: "Whole job" }, ...targets]}
-          className="max-w-md"
+          className="-mx-4 -mt-4"
         />
       ) : null}
       <div className="grid grid-cols-4 gap-2">
@@ -1242,22 +1251,22 @@ export function SignatureForm({
               />
             ) : null}
             <p className="text-[1.1875rem] leading-relaxed">{statement}</p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field
+            <FieldGroup>
+              <GroupedField
                 label="Your name"
                 name="signer_name"
                 value={name}
                 autoComplete="name"
                 onChange={(e) => setName(e.target.value)}
               />
-              <Field
+              <GroupedField
                 label="Role (optional)"
                 name="signer_role"
                 value={role}
                 placeholder="Homeowner, property manager…"
                 onChange={(e) => setRole(e.target.value)}
               />
-            </div>
+            </FieldGroup>
             <SignaturePad strokes={strokes} onChange={setStrokes} />
             {error ? (
               <p role="alert" className="text-status-fail">

@@ -21,7 +21,8 @@ export function DeleteAccount() {
           Removes your sign-in. The jobs, reports, and invoices you worked on stay with the shop. If
           you’re the shop’s only owner, we’ll delete the shop’s data too, within 30 days.
         </p>
-        <Field label="Type DELETE to confirm" name="confirm" autoComplete="off" />
+        {/* On the card, the field is the page's gray. */}
+        <Field label="Type DELETE to confirm" name="confirm" autoComplete="off" tone="inset" />
         {state.error ? <Notice tone="error">{state.error}</Notice> : null}
         {state.message ? <Notice tone="success">{state.message}</Notice> : null}
         <Button type="submit" kind="danger" disabled={pending}>

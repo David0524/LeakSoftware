@@ -28,6 +28,8 @@ import {
   RowContent,
   buttonClass,
   pillClass,
+  INPUT,
+  cx,
 } from "@/components/ui";
 import { LiveStatusBadge } from "@/components/instant";
 import { JobTypeIcon, PinIcon } from "@/components/icons";
@@ -173,7 +175,7 @@ export default async function JobsPage({ searchParams }: PageProps<"/jobs">) {
               type="search"
               defaultValue={search}
               placeholder="Customer name or job number"
-              className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-control-border bg-surface px-3 focus:outline-3 focus:outline-focus"
+              className={cx(INPUT, "min-w-0 flex-1")}
             />
             <Button type="submit" kind="secondary">
               Search

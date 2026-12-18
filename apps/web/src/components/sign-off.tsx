@@ -124,9 +124,9 @@ export function SignOff({
           options={purposes}
         />
       ) : null}
-      <FieldGroup labelWidth="8.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
-        {/* The statement they confirm, then their name and role, as one block on phones. */}
-        <p className="text-[1.1875rem] leading-relaxed max-sm:py-3 max-sm:pr-4 sm:col-span-2">
+      <FieldGroup labelWidth="8.5rem">
+        {/* The statement they confirm, then their name and role, as one block. */}
+        <p className="text-[1.1875rem] leading-relaxed py-3 pr-4">
           {purpose ? signatureStatement(purpose, shop, address) : ""}
         </p>
         <GroupedField

@@ -49,10 +49,7 @@ export default async function ExclusionsPage() {
           >
             <SettingsForm action={saveExclusionReason} full>
               <input type="hidden" name="id" value={r.id} />
-              <SettingsFields
-                labelWidth="5rem"
-                className="sm:grid sm:grid-cols-[1fr_120px] sm:gap-4"
-              >
+              <SettingsFields labelWidth="5rem">
                 <SField
                   label="Reason"
                   name="label"

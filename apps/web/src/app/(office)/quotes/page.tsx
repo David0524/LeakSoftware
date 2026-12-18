@@ -11,7 +11,17 @@ import {
 } from "@leakbook/core";
 import { NavPlus } from "@/components/nav-bar";
 import { QuoteSegments } from "@/components/quote-segments";
-import { Button, ButtonLink, Chip, Empty, Grouped, PageHeader, Row } from "@/components/ui";
+import {
+  Button,
+  ButtonLink,
+  Chip,
+  Empty,
+  Grouped,
+  PageHeader,
+  Row,
+  INPUT,
+  cx,
+} from "@/components/ui";
 import { getOffice } from "@/lib/auth";
 import { listQuotes, mayMakeJobs } from "@/lib/data";
 import { quoteSegmentParam } from "@/lib/quotes";
@@ -62,7 +72,7 @@ export default async function QuotesPage({ searchParams }: PageProps<"/quotes">)
             type="search"
             defaultValue={q}
             placeholder="Search Quotes"
-            className="min-h-11 min-w-0 flex-1 truncate rounded-[10px] border border-control-border bg-surface px-3 focus:outline-3 focus:outline-focus"
+            className={cx(INPUT, "min-w-0 flex-1 truncate")}
           />
           <Button type="submit" kind="secondary">
             Search

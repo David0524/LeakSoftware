@@ -85,13 +85,13 @@ export default async function CompanySettingsPage() {
           buttons on that page and just have one floating one on the bottom"). */}
       <SettingsForm action={saveCompanySettings} floating className="max-w-2xl space-y-6">
         <SettingsSection title="Services">
-          <div className="px-4 sm:px-0">
+          <div className="px-4">
             <ServicesChoice initial={companyServices(company.settings)} />
           </div>
         </SettingsSection>
 
         <SettingsSection title="Company profile">
-          <SettingsFields labelWidth="7.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <SettingsFields labelWidth="8.25rem">
             <SField label="Company name" name="name" defaultValue={company.name} required />
             <SField
               label="Legal name"
@@ -126,18 +126,17 @@ export default async function CompanySettingsPage() {
               type="url"
               defaultValue={str("review_url")}
               hint="Your Google or Yelp page."
-              className="sm:col-span-2"
             />
           </SettingsFields>
         </SettingsSection>
 
         <SettingsSection title="Reminders and Reviews">
-          <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">
+          <p className="px-4 text-[0.9375rem] text-text-muted">
             Sent once a day, in the morning. They stop when a quote is accepted or an invoice is
             paid, and customers can turn them off from any of them.
           </p>
           <ReminderChannelChoice initial={channel} />
-          <SettingsFields className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <SettingsFields>
             <SField
               label="Quote reminders (days after sending)"
               name="quote_days"
@@ -208,7 +207,7 @@ export default async function CompanySettingsPage() {
         </SettingsSection>
 
         <SettingsSection title="Branding">
-          <SettingsFields className="sm:space-y-6">
+          <SettingsFields>
             <BrandingFields
               logoUrl={logoUrl}
               companyName={company.name}
@@ -221,12 +220,11 @@ export default async function CompanySettingsPage() {
         {/* A second business name for one line of work (2026-11-26), for shops doing both. */}
         {both ? (
           <SettingsSection title={SECOND_BUSINESS_TEXT.header}>
-            <SettingsFields labelWidth="8.5rem" className="sm:grid sm:grid-cols-2 sm:gap-4">
+            <SettingsFields labelWidth="8.5rem">
               <SField
                 label={SECOND_BUSINESS_TEXT.name}
                 name="second_name"
                 defaultValue={str("second_name")}
-                className="sm:col-span-2"
               />
               <SField
                 label={SECOND_BUSINESS_TEXT.phone}
@@ -245,13 +243,12 @@ export default async function CompanySettingsPage() {
                 name="second_review_url"
                 type="url"
                 defaultValue={str("second_review_url")}
-                className="sm:col-span-2"
               />
             </SettingsFields>
-            <div className="mt-4 px-4 sm:px-0">
+            <div className="mt-4 px-4">
               <SecondBusinessWork initial={secondBusinessWork(company as BusinessCompany)} />
             </div>
-            <SettingsFields className="mt-4 sm:space-y-6">
+            <SettingsFields className="mt-4">
               <BrandingFields
                 prefix="second_"
                 accent={false}
@@ -263,7 +260,7 @@ export default async function CompanySettingsPage() {
                 secondary={null}
               />
             </SettingsFields>
-            <p className="mt-3 px-4 text-[0.9375rem] text-text-muted sm:px-0">
+            <p className="mt-3 px-4 text-[0.9375rem] text-text-muted">
               {SECOND_BUSINESS_TEXT.footer}
             </p>
           </SettingsSection>

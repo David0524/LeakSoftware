@@ -418,7 +418,7 @@ function LeakChecklist() {
               </div>
               {r.note ? (
                 <p
-                  className="lp-rise mt-1.5 rounded-lg border border-control-border px-2 py-1 text-[0.62rem]"
+                  className="lp-rise mt-1.5 rounded-lg bg-fill px-2 py-1 text-[0.62rem]"
                   style={{ animationDelay: `${0.5 + i * 0.38}s` }}
                 >
                   {r.note}
@@ -709,7 +709,7 @@ function CleanChecklist() {
           ))}
         </div>
         <p
-          className="lp-rise mt-2 rounded-lg border border-control-border bg-surface px-2 py-1.5 text-[0.65rem]"
+          className="lp-rise mt-2 rounded-lg bg-fill px-2 py-1.5 text-[0.65rem]"
           style={{ animationDelay: "2.6s" }}
         >
           Filter at 24 PSI. Clean it next visit.

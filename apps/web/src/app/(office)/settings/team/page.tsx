@@ -115,7 +115,7 @@ function ProfileFields({
           defaultValue={profile?.address ?? ""}
         />
       </SettingsFields>
-      <p className="mt-5 mb-1.5 px-4 text-[0.8125rem] text-text-muted uppercase sm:px-0">
+      <p className="mt-5 mb-1.5 px-4 text-[0.8125rem] text-text-muted uppercase">
         Emergency contact
       </p>
       <SettingsFields labelWidth="5.5rem">
@@ -262,7 +262,7 @@ export default async function TeamSettingsPage() {
           <SettingsForm action={updateMember} submit="Save Role" full>
             <input type="hidden" name="id" value={m.membership_id} />
             <input type="hidden" name="status" value={m.status} />
-            <div className="px-4 sm:px-0">
+            <div className="px-4">
               <RoleChoice
                 roles={roles}
                 initial={m.role === "owner" || m.role === "admin" ? m.role : "tech"}
@@ -313,7 +313,7 @@ export default async function TeamSettingsPage() {
             <SettingsFields labelWidth="4.5rem" labelInside>
               <SField label="Email" name="email" type="email" autoComplete="off" required />
             </SettingsFields>
-            <div className="mt-4 px-4 sm:px-0">
+            <div className="mt-4 px-4">
               <RoleChoice roles={roles} initial="tech" id="invite-role" />
             </div>
           </SettingsForm>
@@ -375,7 +375,7 @@ export default async function TeamSettingsPage() {
           </SheetRow>
         ))}
         <SheetRow title="Add Person" label={<span className="text-link">Add Person</span>}>
-          <p className="mb-4 px-4 text-[0.9375rem] text-text-muted sm:px-0">
+          <p className="mb-4 px-4 text-[0.9375rem] text-text-muted">
             For someone who works for you without using the app. Invite them above to give them the
             app.
           </p>
@@ -391,7 +391,7 @@ export default async function TeamSettingsPage() {
             makesJobs={canMakeJobs("tech", company.settings)}
           />
         ) : (
-          <div className="space-y-2 px-4 sm:px-0">
+          <div className="space-y-2 px-4">
             <p>
               Techs see{" "}
               {seesAllJobs("tech", company.settings) ? "every job" : "only their own jobs"} and{" "}

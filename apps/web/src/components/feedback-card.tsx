@@ -119,6 +119,8 @@ export function FeedbackCard({
             value={comment}
             onChange={(e) => setComment(e.target.value)}
             autoFocus
+            // On the card, the field is the page's gray.
+            tone="inset"
           />
           <Button type="submit" disabled={pending} className="w-full sm:w-auto">
             {pending ? "Sending…" : FEEDBACK_CARD.send}

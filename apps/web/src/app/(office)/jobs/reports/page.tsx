@@ -19,6 +19,8 @@ import {
   RowContent,
   buttonClass,
   pillClass,
+  INPUT,
+  cx,
 } from "@/components/ui";
 import { ReportActions } from "@/components/list-actions";
 import { SortMenu } from "@/components/sort-menu";
@@ -132,7 +134,7 @@ export default async function ReportsPage({ searchParams }: PageProps<"/jobs/rep
             enterKeyHint="search"
             defaultValue={search}
             placeholder="Customer name or job number"
-            className="min-h-11 min-w-0 flex-1 rounded-[10px] border border-control-border bg-surface px-3 focus:outline-3 focus:outline-focus"
+            className={cx(INPUT, "min-w-0 flex-1")}
           />
           <Button type="submit" kind="secondary" className="max-md:hidden">
             Search

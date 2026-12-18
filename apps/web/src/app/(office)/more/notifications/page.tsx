@@ -7,7 +7,7 @@ import {
   weeklySummaryOn,
 } from "@leakbook/core";
 import { saveNotificationPrefs } from "@/app/actions/notifications";
-import { SSwitch, SettingsForm } from "@/components/settings-forms";
+import { SSwitch, SettingsFields, SettingsForm } from "@/components/settings-forms";
 import { PageHeader } from "@/components/ui";
 import { getOffice } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -45,32 +45,36 @@ export default async function NotificationsPage() {
       <PageHeader back={{ href: "/more", label: "More" }} title="Notifications" />
       <div className="max-w-xl space-y-3">
         <SettingsForm action={saveNotificationPrefs} full>
-          {NOTIFICATION_KINDS.map((k) => (
-            <SSwitch
-              key={k.key}
-              label={k.label}
-              name={k.key}
-              defaultChecked={notificationOn(prefs, k.key)}
-              hint={k.hint}
-            />
-          ))}
+          <SettingsFields>
+            {NOTIFICATION_KINDS.map((k) => (
+              <SSwitch
+                key={k.key}
+                label={k.label}
+                name={k.key}
+                defaultChecked={notificationOn(prefs, k.key)}
+                hint={k.hint}
+              />
+            ))}
+          </SettingsFields>
           {isManagerRole(office.company.role) ? (
             <>
-              <h2 className="pt-2 text-[0.9375rem] font-semibold text-text-muted">
+              <h2 className="px-4 pt-2 text-[0.9375rem] font-semibold text-text-muted">
                 {WEEKLY_SUMMARY_PREF.section}
               </h2>
               <input type="hidden" name={`${WEEKLY_SUMMARY_PREF.key}_shown`} value="1" />
-              <SSwitch
-                label={WEEKLY_SUMMARY_PREF.label}
-                name={WEEKLY_SUMMARY_PREF.key}
-                defaultChecked={weeklySummaryOn(prefs, office.company.role)}
-                hint={WEEKLY_SUMMARY_PREF.hint}
-              />
+              <SettingsFields>
+                <SSwitch
+                  label={WEEKLY_SUMMARY_PREF.label}
+                  name={WEEKLY_SUMMARY_PREF.key}
+                  defaultChecked={weeklySummaryOn(prefs, office.company.role)}
+                  hint={WEEKLY_SUMMARY_PREF.hint}
+                />
+              </SettingsFields>
             </>
           ) : null}
         </SettingsForm>
         {phones === 0 ? (
-          <p className="px-4 text-[0.9375rem] text-text-muted sm:px-0">
+          <p className="px-4 text-[0.9375rem] text-text-muted">
             Sign in to the Sundeck Pro app on your phone and allow notifications.
           </p>
         ) : null}

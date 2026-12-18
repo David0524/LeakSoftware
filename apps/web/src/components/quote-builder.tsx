@@ -19,7 +19,7 @@ import {
 } from "@/app/actions/quote-draft";
 import type { QuoteRow } from "@/lib/data";
 import { useConfirm } from "./sheet";
-import { Button, Field, Select, buttonClass } from "./ui";
+import { Button, Field, FieldGroup, GroupedField, GroupedSelect, buttonClass } from "./ui";
 import { Draft } from "./draft-keeper";
 import { QuoteDepositRow } from "./quote-deposit";
 import { NO_CONNECTION, whenOffline } from "@/lib/offline";
@@ -163,21 +163,25 @@ export function QuoteBuilder({
         </section>
 
         {priceBook.length ? (
-          <div className="flex flex-wrap items-end gap-3">
-            <Select
-              label="Add from the price book"
-              name={`item-${quote.id}`}
-              value={itemId}
-              onChange={(e) => setItemId(e.target.value)}
-              className="min-w-0 flex-1"
-              options={[
-                { value: "", label: "Choose…" },
-                ...priceBook.map((i) => ({
-                  value: i.id,
-                  label: `${i.name} (${formatCents(i.price_cents)})`,
-                })),
-              ]}
-            />
+          // Fields inside the quote's card sit in a gray well, white grouped rows on it, as the
+          // lines above (owner, 2026-12-18: fields are iOS grouped rows).
+          <div className="well space-y-3 p-3">
+            <FieldGroup>
+              <GroupedSelect
+                label="Add from the price book"
+                stacked
+                name={`item-${quote.id}`}
+                value={itemId}
+                onChange={(e) => setItemId(e.target.value)}
+                options={[
+                  { value: "", label: "Choose…" },
+                  ...priceBook.map((i) => ({
+                    value: i.id,
+                    label: `${i.name} (${formatCents(i.price_cents)})`,
+                  })),
+                ]}
+              />
+            </FieldGroup>
             <Button
               type="button"
               kind="secondary"
@@ -193,21 +197,24 @@ export function QuoteBuilder({
           </div>
         ) : null}
 
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_auto] sm:items-end">
-          <Field
-            label="Custom line"
-            name={`custom-${quote.id}`}
-            placeholder="Replace skimmer lid"
-            value={custom.description}
-            onChange={(e) => setCustom((c) => ({ ...c, description: e.target.value }))}
-          />
-          <Field
-            label="Price ($)"
-            name={`custom-price-${quote.id}`}
-            inputMode="decimal"
-            value={custom.price}
-            onChange={(e) => setCustom((c) => ({ ...c, price: e.target.value }))}
-          />
+        <div className="well space-y-3 p-3">
+          <FieldGroup>
+            <GroupedField
+              label="Custom line"
+              name={`custom-${quote.id}`}
+              placeholder="Replace skimmer lid"
+              value={custom.description}
+              onChange={(e) => setCustom((c) => ({ ...c, description: e.target.value }))}
+            />
+            <GroupedField
+              label="Price ($)"
+              name={`custom-price-${quote.id}`}
+              inputMode="decimal"
+              placeholder="0.00"
+              value={custom.price}
+              onChange={(e) => setCustom((c) => ({ ...c, price: e.target.value }))}
+            />
+          </FieldGroup>
           <Button
             type="button"
             kind="secondary"
@@ -224,9 +231,10 @@ export function QuoteBuilder({
           </Button>
         </div>
 
-        <div className="max-w-xs">
+        <div className="well p-3">
           <Field
             label="Discount ($)"
+            placeholder="0.00"
             name={`discount-${quote.id}`}
             inputMode="decimal"
             key={quote.discount_cents}
@@ -325,15 +333,15 @@ function QuoteLineRow({
       data-testid="quote-line"
       data-autosave
     >
-      <Field
-        label="Description"
-        name={`desc-${line.id}`}
-        value={values.description}
-        onChange={set("description")}
-        onBlur={commit}
-      />
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,8rem)_minmax(0,10rem)_1fr] sm:items-end">
-        <Field
+      <FieldGroup>
+        <GroupedField
+          label="Description"
+          name={`desc-${line.id}`}
+          value={values.description}
+          onChange={set("description")}
+          onBlur={commit}
+        />
+        <GroupedField
           label="Qty"
           name={`qty-${line.id}`}
           inputMode="decimal"
@@ -341,7 +349,7 @@ function QuoteLineRow({
           onChange={set("quantity")}
           onBlur={commit}
         />
-        <Field
+        <GroupedField
           label="Price each ($)"
           name={`price-${line.id}`}
           inputMode="decimal"
@@ -349,7 +357,9 @@ function QuoteLineRow({
           onChange={set("price")}
           onBlur={commit}
         />
-        <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 sm:col-span-1">
+      </FieldGroup>
+      <div>
+        <div className="flex flex-wrap items-center justify-between gap-x-3 pl-1">
           <span className="font-semibold tabular-nums">
             {formatCents(
               lineTotal({
