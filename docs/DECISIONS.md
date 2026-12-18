@@ -2,6 +2,10 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-18 (owner: "Get everything live on the app store and give me the handoff for Google Play - unless you can push to Google Play yourself")
+- **iPhone 1.0.11 (build 1140) sent to App Review** with arrival windows, locked stops that move, and grouped-row forms; it releases automatically once Apple approves. Sent although the 2026-12-15 entry paused `app-store.yml` during the LLC move: TestFlight uploads worked all day and the owner asked to go live.
+- **Android 1.0.6 (version code 14) uploaded to Internal testing by the Android workflow**, no hand upload. The workflow uploads only to Internal testing; moving a release to Production stays in the Play Console (`docs/play-store/CHROME_RELEASE_1.0.6.md`).
+
 ## 2026-12-18 (owner: "These text boxes don't feel very iOS/Swift. Across the site")
 - **Form fields are iOS inset grouped rows** on the website (every width), the mobile website, the iPhone app and the Android app. Shown three ways (outlined boxes, grouped rows, filled fields; `docs/design/2026-12-18-fields-options.png`), the owner chose grouped rows. Fields sit in white cards with hairlines; the label is on the left and the value on the right; dates and times are gray pills; choices show the value with an up/down chevron; long labels go above their value. Loose inputs (search, filters) are filled gray fields. This replaces the house rule of `controlBorder` outlines on fields. Details: `docs/design/2026-12-18-grouped-fields.md`.
 
