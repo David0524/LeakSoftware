@@ -391,26 +391,26 @@ export function GroupedField({
   // A long label goes above its value unless the form says otherwise.
   // Automatic only on phones; wider rows have room for the label beside the value.
   const autoStack = stackedProp === undefined && !labelHidden && label.length > LONG_LABEL;
-  const stacked = stackedProp ?? false;
+  // Stacking is for phones (as before rows were used everywhere); wider rows keep it beside.
+  const stacked = stackedProp === true || autoStack;
   // Numbers sit at the row's end, as iOS shows a value (Hours 2, Price 649.00).
   const numeric =
     input.type === "number" || input.inputMode === "decimal" || input.inputMode === "numeric";
-  const inside = labelInside && !labelHidden && !stacked && !autoStack && !picker;
+  const inside = labelInside && !labelHidden && !stacked && !picker;
   return (
     <div className={cx(GROUP_ROW, picker && "py-1", className)}>
       <div
         className={
-          autoStack && !picker
+          stacked && !picker
             ? cx(rowLayout(true), "sm:min-h-11 sm:flex-row sm:items-center sm:gap-3 sm:pt-0")
-            : rowLayout(stacked && !picker)
+            : rowLayout(false)
         }
       >
         <label
           htmlFor={id}
           className={cx(
             labelHidden || inside ? "sr-only" : ROW_LABEL,
-            stacked && !picker && "w-auto",
-            autoStack && !picker && "max-sm:w-auto",
+            stacked && !picker && "max-sm:w-auto",
             picker && "flex-1",
           )}
         >
@@ -427,7 +427,7 @@ export function GroupedField({
               ? PICKER
               : cx(
                   ROW_INPUT,
-                  numeric && !stacked && (autoStack ? "sm:text-right" : "text-right"),
+                  numeric && (stacked ? "sm:text-right" : "text-right"),
                   numeric && "tabular-nums",
                 )
           }
@@ -459,8 +459,14 @@ export function GroupedSelect({
   const id = select.id ?? `${select.name ?? "field"}-${auto}`;
   return (
     <div className={cx(GROUP_ROW, className)}>
-      <div className={rowLayout(stacked)}>
-        <label htmlFor={id} className={cx(ROW_LABEL, stacked && "w-auto")}>
+      <div
+        className={
+          stacked
+            ? cx(rowLayout(true), "sm:min-h-11 sm:flex-row sm:items-center sm:gap-3 sm:pt-0")
+            : rowLayout(false)
+        }
+      >
+        <label htmlFor={id} className={cx(ROW_LABEL, stacked && "max-sm:w-auto")}>
           {label}
         </label>
         <div className="flex min-w-0 flex-1 items-center gap-1.5">
@@ -472,7 +478,9 @@ export function GroupedSelect({
             className={cx(
               "block min-h-11 w-full min-w-0 flex-1 cursor-pointer appearance-none truncate rounded-md bg-transparent",
               "focus-visible:outline-offset-0",
-              stacked ? "text-link" : "text-right text-text-muted [text-align-last:right]",
+              stacked
+                ? "max-sm:text-link sm:text-right sm:text-text-muted sm:[text-align-last:right]"
+                : "text-right text-text-muted [text-align-last:right]",
             )}
           >
             {options.map((o) => (
