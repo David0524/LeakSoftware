@@ -83,42 +83,50 @@
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
                     DraftNote(draft: draft)
-                    if form.isNew {
+                    // One card of rows, as iOS forms are (2026-12-18).
+                    Grouped {
+                        if form.isNew {
+                            SelectField(
+                                label: "Test",
+                                selection: Binding(
+                                    get: { self.form?.type.id ?? "" },
+                                    set: { id in
+                                        if let type = types.first(where: { $0.id == id }) {
+                                            self.form?.changeType(type)
+                                        }
+                                    }),
+                                options: types.map(\.id),
+                                optionLabel: { id in types.first { $0.id == id }?.name ?? "Test" })
+                        }
                         SelectField(
-                            label: "Test",
+                            label: "Item (optional)",
                             selection: Binding(
-                                get: { self.form?.type.id ?? "" },
-                                set: { id in
-                                    if let type = types.first(where: { $0.id == id }) { self.form?.changeType(type) }
-                                }),
-                            options: types.map(\.id),
-                            optionLabel: { id in types.first { $0.id == id }?.name ?? "Test" })
+                                get: { self.form?.componentId ?? "" },
+                                set: { self.form?.componentId = $0.isEmpty ? nil : $0 }),
+                            options: [""] + components.map(\.id),
+                            optionLabel: { id in components.first { $0.id == id }?.label ?? "Whole job" })
+                        ForEach(form.type.fieldSchema.fields, id: \.key) { field in
+                            fieldView(field, error: form.errors[field.key])
+                        }
+                        if let summary = form.calculation.summary {
+                            Text(summary)
+                                .textRole(.bodyEmphasis)
+                                .foregroundStyle(Color.text)
+                                .accessibilityAddTraits(.updatesFrequently)
+                                .formRow()
+                        }
+                        SelectField(
+                            label: "Result",
+                            selection: Binding(
+                                get: { self.form?.chosenOutcome }, set: { self.form?.chosenOutcome = $0 }),
+                            options: form.resultChoices,
+                            optionLabel: { self.form?.resultLabel($0) ?? "" })
+                        OutlinedField(
+                            label: "Notes (optional)",
+                            text: Binding(get: { self.form?.notes ?? "" }, set: { self.form?.notes = $0 }),
+                            multiline: true,
+                            chain: $focus, chainKey: notesKey)
                     }
-                    SelectField(
-                        label: "Item (optional)",
-                        selection: Binding(
-                            get: { self.form?.componentId ?? "" },
-                            set: { self.form?.componentId = $0.isEmpty ? nil : $0 }),
-                        options: [""] + components.map(\.id),
-                        optionLabel: { id in components.first { $0.id == id }?.label ?? "Whole job" })
-                    ForEach(form.type.fieldSchema.fields, id: \.key) { field in
-                        fieldView(field, error: form.errors[field.key])
-                    }
-                    if let summary = form.calculation.summary {
-                        Text(summary)
-                            .textRole(.bodyEmphasis)
-                            .foregroundStyle(Color.text)
-                            .accessibilityAddTraits(.updatesFrequently)
-                    }
-                    SelectField(
-                        label: "Result",
-                        selection: Binding(get: { self.form?.chosenOutcome }, set: { self.form?.chosenOutcome = $0 }),
-                        options: form.resultChoices,
-                        optionLabel: { self.form?.resultLabel($0) ?? "" })
-                    OutlinedField(
-                        label: "Notes (optional)",
-                        text: Binding(get: { self.form?.notes ?? "" }, set: { self.form?.notes = $0 }), multiline: true,
-                        chain: $focus, chainKey: notesKey)
                     // Photos for the test (apps, S5), from the start: Add Photo on a new test saves
                     // it first, with the same checks as Save (owner, 2026-10-20).
                     MediaSection(
@@ -188,12 +196,9 @@
             let label = TestForm.label(field)
             switch field.type {
             case .select:
-                VStack(alignment: .leading, spacing: 4) {
-                    SelectField(
-                        label: label, selection: value(field.key), options: [""] + (field.options ?? []),
-                        optionLabel: { $0.isEmpty ? "Choose…" : $0 })
-                    if let error { FieldHint(text: error, error: true) }
-                }
+                SelectField(
+                    label: label, selection: value(field.key), options: [""] + (field.options ?? []),
+                    optionLabel: { $0.isEmpty ? "Choose…" : $0 }, error: error)
             case .textarea:
                 OutlinedField(
                     label: label, text: value(field.key), error: error, multiline: true, chain: $focus,

@@ -411,6 +411,7 @@
                     OutlinedField(label: "Type DELETE to confirm", text: $confirm)
                         .textInputAutocapitalization(.characters)
                         .autocorrectionDisabled()
+                        .fieldsInCard()
                     if let result { Notice(kind: result.error ? .error : .success, text: result.text) }
                     Button {
                         Task { await delete() }

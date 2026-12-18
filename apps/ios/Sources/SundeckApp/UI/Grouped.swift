@@ -36,6 +36,8 @@
                         }
                     }
                 }
+                // Fields in it are its rows, not cards of their own (2026-12-18).
+                .environment(\.inFieldGroup, true)
                 .frame(maxWidth: .infinity)
                 .background(Color.surface)
                 .clipShape(RoundedRectangle(cornerRadius: CGFloat(Radius.grouped), style: .continuous))

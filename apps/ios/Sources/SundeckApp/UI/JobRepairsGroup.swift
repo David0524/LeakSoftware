@@ -137,29 +137,28 @@
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
                         DraftNote(draft: kept)
-                        if !items.isEmpty {
-                            VStack(alignment: .leading, spacing: 4) {
+                        // One card of rows, as iOS forms are (2026-12-18).
+                        Grouped {
+                            if !items.isEmpty {
                                 SelectField(
                                     label: RepairLabels.item,
                                     selection: Binding(
                                         get: { draft.pick }, set: { draft = pickRepair(draft, $0, items) }),
                                     options: [""] + items.map(\.id) + [repairCustom],
-                                    optionLabel: { choiceLabel($0, items) })
-                                if draft.pick != repairCustom, let error = errors.description {
-                                    FieldHint(text: error, error: true)
-                                }
+                                    optionLabel: { choiceLabel($0, items) },
+                                    error: draft.pick != repairCustom ? errors.description : nil)
                             }
-                        }
-                        if items.isEmpty || draft.pick == repairCustom {
+                            if items.isEmpty || draft.pick == repairCustom {
+                                OutlinedField(
+                                    label: RepairLabels.description,
+                                    text: Binding(get: { draft.description }, set: { draft.description = $0 }),
+                                    error: errors.description)
+                            }
                             OutlinedField(
-                                label: RepairLabels.description,
-                                text: Binding(get: { draft.description }, set: { draft.description = $0 }),
-                                error: errors.description)
+                                label: RepairLabels.price,
+                                text: Binding(get: { draft.price }, set: { draft.price = $0 }),
+                                error: errors.price, keyboard: .decimalPad)
                         }
-                        OutlinedField(
-                            label: RepairLabels.price,
-                            text: Binding(get: { draft.price }, set: { draft.price = $0 }),
-                            error: errors.price, keyboard: .decimalPad)
                         if let saveError { Notice(kind: .error, text: saveError) }
                         Button(RepairLabels.save) { saveRepair(items) }
                             .buttonStyle(.primary(fullWidth: true, size: .field))

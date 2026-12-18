@@ -151,19 +151,17 @@
                             selection: $form.mode, options: NewJobForm.Mode.allCases, label: \.label,
                             title: "Who is it for?")
                     }
+                    .formRow()
                 }
                 if form.mode == .existing {
-                    VStack(alignment: .leading, spacing: 4) {
-                        SelectField(
-                            label: "Customer",
-                            selection: Binding(get: { form.customerId }, set: { form.selectCustomer($0) }),
-                            options: [nil] + form.customers.map { Optional($0.id) },
-                            optionLabel: { id in
-                                id.flatMap { id in form.customers.first { $0.id == id } }.map(form.customerLabel)
-                                    ?? "Choose…"
-                            })
-                        if let error = form.errors["customer"] { FieldHint(text: error, error: true) }
-                    }
+                    SelectField(
+                        label: "Customer",
+                        selection: Binding(get: { form.customerId }, set: { form.selectCustomer($0) }),
+                        options: [nil] + form.customers.map { Optional($0.id) },
+                        optionLabel: { id in
+                            id.flatMap { id in form.customers.first { $0.id == id } }.map(form.customerLabel)
+                                ?? "Choose…"
+                        }, error: form.errors["customer"])
                     if form.selectedCustomer != nil {
                         SelectField(
                             label: "Pool", selection: $form.propertyId,
@@ -175,7 +173,7 @@
                     }
                 } else {
                     // The iOS New Event look: each field's name the hint inside it (owner, 2026-11-27).
-                    HintFields(bleed: form.customers.isEmpty ? Edge.Set.all : [.horizontal, .bottom]) {
+                    HintFields {
                         LabeledFieldRow(
                             label: "Name", text: $form.input.customerName, contentType: .name, labelInside: true,
                             error: form.errors["customerName"])
@@ -196,7 +194,7 @@
 
         private var poolCard: some View {
             FormCard("Address") {
-                HintFields(bleed: .all) {
+                HintFields {
                     LabeledFieldRow(
                         label: "Street address", text: $form.input.addressLine1, contentType: .streetAddressLine1,
                         labelInside: true, error: form.errors["addressLine1"], onFocusChange: { streetFocused = $0 }
@@ -241,6 +239,7 @@
                             // segments (owner, 2026-10-20: "Repair is cut off").
                             fillsWidth: true, segmentPadding: 8)
                     }
+                    .formRow()
                 }
                 // Which business the customer sees (2026-11-26), with a second business only.
                 if form.showsBusiness {
@@ -259,6 +258,7 @@
                         Segmented(
                             selection: $form.when, options: NewJobForm.When.allCases, label: \.label, title: "When")
                     }
+                    .formRow()
                 }
                 if form.when == .scheduled && !form.isPlan {
                     if let property = form.selectedProperty, form.mode == .existing {
@@ -272,6 +272,7 @@
                                 Text(form.usualNote).textRole(.secondary).foregroundStyle(Color.pass)
                             }
                         }
+                        .formRow()
                     }
                     scheduleRow
                     ArrivalControls(
@@ -279,13 +280,13 @@
                             get: { form.windowMin == nil ? .exact : .window },
                             set: { form.windowMin = $0 == .exact ? nil : (form.windowMin ?? 120) }),
                         lengthMin: Binding(get: { form.windowMin ?? 120 }, set: { form.windowMin = $0 }),
-                        start: nil, formStart: form.input.scheduleTime, timeZone: form.company.timeZone)
+                        start: nil, formStart: form.input.scheduleTime, timeZone: form.company.timeZone
+                    )
+                    .formRow()
                 }
-                VStack(alignment: .leading, spacing: 4) {
-                    SelectField(
-                        label: "Tech", selection: $form.techId, options: form.techChoices, optionLabel: form.name)
-                    if let error = form.errors["tech"] { FieldHint(text: error, error: true) }
-                }
+                SelectField(
+                    label: "Tech", selection: $form.techId, options: form.techChoices, optionLabel: form.name,
+                    error: form.errors["tech"])
                 // A plan's monthly price is part of starting it, so it stays in view.
                 if form.isPlan {
                     feeField
@@ -327,7 +328,7 @@
                 .card()
                 .accessibilityValue(moreOpen ? "Expanded" : "Collapsed")
                 if moreOpen {
-                    VStack(alignment: .leading, spacing: 16) {
+                    Grouped {
                         if form.mode == .new {
                             OutlinedField(
                                 label: "Other emails (optional)", text: $form.otherEmails,
@@ -341,13 +342,14 @@
                                 label: "Pool type", selection: $form.poolType,
                                 options: [nil] + PoolType.allCases.map { Optional($0) },
                                 optionLabel: { $0?.label ?? "Not sure" })
-                            SwitchRow("Has a spa", isOn: $form.hasSpa).padding(.horizontal, -16)
+                            SwitchRow("Has a spa", isOn: $form.hasSpa)
                             if form.gallonsInPool { gallonsField }
                             if !form.isMaintenance {
                                 ShapePicker(
                                     value: form.shape, label: "Pool shape (optional)",
                                     hint: "Leave it blank if you don’t know yet; it can be set on the job’s Findings."
                                 ) { form.shape = $0 }
+                                .formRow()
                             }
                             OutlinedField(
                                 label: "Access notes (optional)", text: $form.accessNotes,
@@ -355,13 +357,10 @@
                         }
                         if form.gallonsInBooking { gallonsField }
                         if form.showsSecondTech {
-                            VStack(alignment: .leading, spacing: 4) {
-                                SelectField(
-                                    label: "Second tech (optional)", selection: $form.secondTech,
-                                    options: [nil] + form.team.map { Optional($0.id) },
-                                    optionLabel: { $0 == nil ? "None" : form.name($0) })
-                                if let error = form.errors["secondTech"] { FieldHint(text: error, error: true) }
-                            }
+                            SelectField(
+                                label: "Second tech (optional)", selection: $form.secondTech,
+                                options: [nil] + form.team.map { Optional($0.id) },
+                                optionLabel: { $0 == nil ? "None" : form.name($0) }, error: form.errors["secondTech"])
                         }
                         if form.isLeak && !form.feeItems.isEmpty && form.feeInMoreDetails {
                             SelectField(
@@ -381,68 +380,39 @@
                             OutlinedField(label: "Notes for the tech (optional)", text: $form.notes, multiline: true)
                         }
                     }
-                    .card()
                 }
             }
         }
 
-        /// A plan's First visit and Time, then Visit length and Last visit, two to a row as on the
-        /// website.
-        private var planFields: some View {
-            VStack(alignment: .leading, spacing: 16) {
-                HStack(alignment: .top, spacing: 16) {
-                    PlanDateField(
-                        label: "First visit", value: $form.plan.startsOn, timeZone: form.company.timeZone,
-                        start: form.today, hint: form.firstVisitHintText, error: form.planErrors["startsOn"]
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    PlanDateField(
-                        label: "Time (optional)", value: $form.plan.time, kind: .time,
-                        timeZone: form.company.timeZone, start: "09:00", optional: true, placeholder: "Any time",
-                        clearLabel: "Any Time", hint: "Blank: route planning picks it.", error: form.planErrors["time"]
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                HStack(alignment: .top, spacing: 16) {
-                    OutlinedField(
-                        label: "Visit length (minutes)", text: $form.plan.minutes, error: form.planErrors["minutes"],
-                        keyboard: .numberPad
-                    )
-                    .frame(maxWidth: .infinity)
-                    PlanDateField(
-                        label: "Last visit (optional)", value: $form.plan.endsOn, timeZone: form.company.timeZone,
-                        start: form.plan.startsOn.isEmpty ? form.today : form.plan.startsOn, optional: true,
-                        placeholder: "No end date", clearLabel: "No End Date", error: form.planErrors["endsOn"]
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-            }
+        /// A plan's First visit, Time, Visit length and Last visit, each a row of the Visit card.
+        @ViewBuilder private var planFields: some View {
+            PlanDateField(
+                label: "First visit", value: $form.plan.startsOn, timeZone: form.company.timeZone,
+                start: form.today, hint: form.firstVisitHintText, error: form.planErrors["startsOn"])
+            PlanDateField(
+                label: "Time (optional)", value: $form.plan.time, kind: .time,
+                timeZone: form.company.timeZone, start: "09:00", optional: true, placeholder: "Any time",
+                clearLabel: "Any Time", hint: "Blank: route planning picks it.", error: form.planErrors["time"])
+            OutlinedField(
+                label: "Visit length (minutes)", text: $form.plan.minutes, error: form.planErrors["minutes"],
+                keyboard: .numberPad)
+            PlanDateField(
+                label: "Last visit (optional)", value: $form.plan.endsOn, timeZone: form.company.timeZone,
+                start: form.plan.startsOn.isEmpty ? form.today : form.plan.startsOn, optional: true,
+                placeholder: "No end date", clearLabel: "No End Date", error: form.planErrors["endsOn"])
         }
 
-        /// Date, Start and Hours on one row.
-        private var scheduleRow: some View {
-            HStack(alignment: .top, spacing: 8) {
-                VStack(alignment: .leading, spacing: 4) {
-                    FieldLabel("Date")
-                    DatePicker("Date", selection: dateBinding, displayedComponents: .date)
-                        .labelsHidden()
-                        .environment(\.timeZone, zone)
-                        .tint(Color.link)
-                    if let error = form.errors["scheduleDate"] { FieldHint(text: error, error: true) }
-                }
-                VStack(alignment: .leading, spacing: 4) {
-                    FieldLabel("Start")
-                    DatePicker("Start", selection: timeBinding, displayedComponents: .hourAndMinute)
-                        .labelsHidden()
-                        .environment(\.timeZone, zone)
-                        .tint(Color.link)
-                    if let error = form.errors["scheduleTime"] { FieldHint(text: error, error: true) }
-                }
-                OutlinedField(
-                    label: "Hours", text: $form.hours, error: form.errors["hours"], keyboard: .decimalPad, numeric: true
-                )
-                .frame(minWidth: 64)
-            }
+        /// Date, Start and Hours, each a row of the Visit card (2026-12-18: fields are grouped rows,
+        /// as in iPhone Calendar's New Event).
+        @ViewBuilder private var scheduleRow: some View {
+            DateField(label: "Date", selection: dateBinding, error: form.errors["scheduleDate"])
+                .environment(\.timeZone, zone)
+            DateField(
+                label: "Start", selection: timeBinding, components: .hourAndMinute, error: form.errors["scheduleTime"]
+            )
+            .environment(\.timeZone, zone)
+            OutlinedField(
+                label: "Hours", text: $form.hours, error: form.errors["hours"], keyboard: .decimalPad, numeric: true)
         }
 
         @ViewBuilder private var calledCard: some View {
@@ -467,7 +437,8 @@
                                 .monospacedDigit()
                         }
                     }
-                    FieldHint(text: RepairLabels.footer)
+                    .formRow()
+                    FieldHint(text: RepairLabels.footer).formRow()
                 }
             } else if form.showsBooking && !form.questions.isEmpty {
                 // The shop's own booking questions stay in view; gallons and notes are under More Details.
@@ -489,6 +460,7 @@
                                 .accessibilityElement(children: .contain)
                                 .accessibilityLabel(question.label)
                             }
+                            .formRow()
                         case .single:
                             SelectField(
                                 label: question.label,
@@ -509,9 +481,9 @@
         /// One repair: its menu (or Something else, typed) and its price; an added one has Remove.
         @ViewBuilder private func repairFields(index: Int, entry: NewJobForm.RepairEntry) -> some View {
             let errors = form.repairErrors.indices.contains(index) ? form.repairErrors[index] : nil
-            VStack(alignment: .leading, spacing: 16) {
+            // Rows of the card: an added repair's heading, its menu, what it is, its price.
+            Group {
                 if index > 0 {
-                    Divider()
                     HStack {
                         Text(RepairLabels.additional).textRole(.bodyEmphasis)
                         Spacer(minLength: 0)
@@ -521,6 +493,7 @@
                         .buttonStyle(.danger(size: .small))
                         .accessibilityLabel("\(RepairLabels.remove) \(RepairLabels.additional.lowercased()) \(index)")
                     }
+                    .formRow()
                 }
                 if !form.repairItems.isEmpty {
                     SelectField(
@@ -695,11 +668,13 @@
                 .accessibilityLabel(SecondBusinessText.jobRow)
                 .accessibilityValue(name)
             }
-            .frame(maxWidth: .infinity, minHeight: minTarget, alignment: .leading)
+            .fieldRow()
         }
     }
 
-    /// A section label over a card of outlined fields 16 apart (the website's form sections).
+    /// A section label over one inset grouped card of form rows (the website's form sections;
+    /// 2026-12-18: fields are grouped rows): fields are its rows with hairlines between, other
+    /// content takes `.formRow()`.
     struct FormCard<Content: View>: View {
         var title: String
         @ViewBuilder var content: Content
@@ -710,10 +685,7 @@
         }
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 8) {
-                SectionLabel(title)
-                VStack(alignment: .leading, spacing: 16) { content }.card()
-            }
+            Grouped(label: title) { content }
         }
     }
 #endif

@@ -43,16 +43,12 @@
                 if outOfRange {
                     OutOfRangeList(entries: outOfRangeEntries())
                 } else {
-                    VStack(alignment: .leading, spacing: 16) {
-                        CardTitle("Pool")
+                    Grouped(label: "Pool") {
                         OutlinedField(
                             label: "Gallons",
                             text: Binding(get: { form.gallons }, set: { form.gallons = gallonsWithCommas($0) }),
-                            placeholder: "20,000", unit: "gal", keyboard: .numberPad
-                        )
-                        .frame(maxWidth: 320, alignment: .leading)
+                            placeholder: "20,000", unit: "gal", keyboard: .numberPad)
                     }
-                    .card()
                     readings(pool)
                         .card()
                     if let pool {
@@ -239,10 +235,15 @@
                         .foregroundStyle(Color.link)
                         .frame(minHeight: minTarget)
                 }
-                SelectField(
-                    label: "Chlorine", selection: $form.chlorine, options: ChlorineProduct.allCases,
-                    optionLabel: \.label)
-                SelectField(label: "Acid", selection: $form.acid, options: AcidProduct.allCases, optionLabel: \.label)
+                VStack(spacing: 0) {
+                    SelectField(
+                        label: "Chlorine", selection: $form.chlorine, options: ChlorineProduct.allCases,
+                        optionLabel: \.label)
+                    Hairline().padding(.leading, CGFloat(Spacing.rowHorizontal))
+                    SelectField(
+                        label: "Acid", selection: $form.acid, options: AcidProduct.allCases, optionLabel: \.label)
+                }
+                .fieldsInCard()
             }
         }
 

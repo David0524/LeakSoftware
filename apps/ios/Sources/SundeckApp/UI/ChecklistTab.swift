@@ -492,17 +492,10 @@
             .focused($focused)
             .submitLabel(.done)
             .onSubmit { focused = false }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 8)
-            .frame(minHeight: minTarget)
-            .background(RoundedRectangle(cornerRadius: CGFloat(Radius.field), style: .continuous).fill(Color.bg))
-            .overlay(
-                RoundedRectangle(cornerRadius: CGFloat(Radius.field), style: .continuous)
-                    .strokeBorder(focused ? Color.focus : Color.controlBorder, lineWidth: focused ? 2 : 1)
-            )
+            // A filled gray field, no outline (2026-12-18: fields are grouped rows; a loose one is filled).
+            .fieldBox(focused: focused)
             .padding(.bottom, 4)
             .accessibilityLabel("Where: \(item.component.label)")
-            .keepsHorizontalDrags()
             .onChange(of: focused) { _, isFocused in
                 if !isFocused, let draft {
                     save(draft)

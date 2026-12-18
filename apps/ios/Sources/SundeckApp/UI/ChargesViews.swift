@@ -234,14 +234,17 @@
         }
 
         @ViewBuilder private var custom: some View {
-            OutlinedField(label: "Description", text: $description, error: errors["description"])
-                .onChange(of: description) { _, now in if now.count > 200 { description = String(now.prefix(200)) } }
-            OutlinedField(
-                label: "Price ($)", text: $price, placeholder: "24.00", error: errors["price"], keyboard: .decimalPad,
-                numeric: true)
-            OutlinedField(
-                label: "Quantity", text: $quantity, error: errors["quantity"], keyboard: .decimalPad, numeric: true)
+            // One card of rows, as iOS forms are (2026-12-18).
             Grouped {
+                OutlinedField(label: "Description", text: $description, error: errors["description"])
+                    .onChange(of: description) { _, now in
+                        if now.count > 200 { description = String(now.prefix(200)) }
+                    }
+                OutlinedField(
+                    label: "Price ($)", text: $price, placeholder: "24.00", error: errors["price"],
+                    keyboard: .decimalPad, numeric: true)
+                OutlinedField(
+                    label: "Quantity", text: $quantity, error: errors["quantity"], keyboard: .decimalPad, numeric: true)
                 SwitchRow("Taxable", isOn: $taxable)
             }
         }

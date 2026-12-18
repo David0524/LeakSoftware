@@ -63,8 +63,8 @@
         private func content(_ form: SignatureForm) -> some View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    VStack(alignment: .leading, spacing: 16) {
-                        if let heading = form.heading { CardTitle(heading) }
+                    // One card of rows, as iOS forms are (2026-12-18).
+                    Grouped(label: form.heading) {
                         if form.showsPicker {
                             SelectField(
                                 label: form.pickerLabel, selection: binding(\.purpose, nil),
@@ -72,9 +72,11 @@
                                 optionLabel: { value in form.purposes.first { $0.value == value }?.label ?? "Choose…" })
                         }
                         // The signer is the customer, so iPhone doesn't offer to fill in the tech's own name.
-                        VStack(alignment: .leading, spacing: 4) {
-                            FieldLabel(form.nameLabel)
+                        HStack(spacing: 12) {
+                            Text(form.nameLabel).textRole(.body).foregroundStyle(Color.text)
                             TextField("", text: binding(\.nameText, ""))
+                                .textRole(.body)
+                                .foregroundStyle(Color.text)
                                 .textInputAutocapitalization(.words)
                                 .autocorrectionDisabled()
                                 .textContentType(nil)
@@ -82,24 +84,27 @@
                                 .submitLabel(.next)
                                 .onSubmit { focus = .role }
                                 .accessibilityLabel(form.nameLabel)
-                                .fieldBox(focused: focus == .name)
+                                .keepsHorizontalDrags()
                         }
-                        VStack(alignment: .leading, spacing: 4) {
-                            FieldLabel("Role (optional)")
+                        .fieldRow()
+                        HStack(spacing: 12) {
+                            Text("Role (optional)").textRole(.body).foregroundStyle(Color.text)
                             TextField(
                                 "", text: binding(\.role, ""),
                                 prompt: Text(SignatureForm.rolePlaceholder).foregroundStyle(Color.placeholder)
                             )
+                            .textRole(.body)
+                            .foregroundStyle(Color.text)
                             .textInputAutocapitalization(.sentences)
                             .textContentType(nil)
                             .focused($focus, equals: .role)
                             .submitLabel(.done)
                             .onSubmit { focus = nil }
                             .accessibilityLabel("Role (optional)")
-                            .fieldBox(focused: focus == .role)
+                            .keepsHorizontalDrags()
                         }
+                        .fieldRow()
                     }
-                    .card()
 
                     SignaturePad(strokes: form.strokes, onChange: { self.form?.draw($0) }, drawing: $drawing)
 

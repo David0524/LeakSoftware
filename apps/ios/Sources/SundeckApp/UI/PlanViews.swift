@@ -23,7 +23,8 @@
         ]
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 12) {
+            // Rows of the form's card: the choice, then the days under a hairline.
+            VStack(alignment: .leading, spacing: 0) {
                 if once {
                     SelectField(
                         label: "Repeats", selection: $choice, options: [nil] + PlanRepeat.allCases.map { Optional($0) },
@@ -36,8 +37,10 @@
                             options: PlanRepeat.allCases, label: \.label, title: "Repeats", fillsWidth: true,
                             segmentPadding: 6)
                     }
+                    .formRow()
                 }
                 if choice == .days {
+                    Hairline().padding(.leading, CGFloat(Spacing.rowHorizontal))
                     VStack(alignment: .leading, spacing: 4) {
                         FieldLabel("Days")
                         HStack(spacing: 4) {
@@ -62,14 +65,16 @@
                         }
                         if let error { FieldHint(text: error, error: true) }
                     }
+                    .formRow()
                 }
             }
         }
     }
 
-    /// A day ("YYYY-MM-DD") or a time ("HH:MM") as a field opening the system's compact picker,
-    /// in the shop's time zone. Optional ones show `placeholder` while blank ("No end date") and
-    /// a quiet button that clears them ("No End Date").
+    /// A day ("YYYY-MM-DD") or a time ("HH:MM") as a row of a form card: the label on the left,
+    /// the system's compact picker (a gray pill) at the row's end, in the shop's time zone. A long
+    /// label goes above. Optional ones show `placeholder` in the pill while blank ("No end date")
+    /// and a quiet button that clears them ("No End Date"). On its own it is a one-row card.
     struct PlanDateField: View {
         enum Kind { case day, time }
 
@@ -86,41 +91,70 @@
         var error: String?
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                FieldLabel(label)
-                if value.isEmpty && optional {
-                    Button {
-                        value = start
-                    } label: {
-                        Text(placeholder).foregroundStyle(Color.placeholder).fieldBox(error: error != nil)
+            VStack(alignment: .leading, spacing: 0) {
+                if label.count > longFieldLabel {
+                    Text(label).textRole(.body).foregroundStyle(Color.text).padding(.top, 10)
+                    HStack(spacing: 12) {
+                        picker
+                        Spacer(minLength: 8)
+                        clear
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(label)
-                    .accessibilityValue(placeholder)
-                    .accessibilityHint("Picks a \(kind == .day ? "date" : "time")")
+                    .padding(.vertical, 5)
+                    .frame(minHeight: minTarget)
                 } else {
-                    HStack(spacing: 8) {
-                        DatePicker(
-                            label, selection: binding, displayedComponents: kind == .day ? .date : .hourAndMinute
-                        )
-                        .labelsHidden()
-                        .datePickerStyle(.compact)
-                        .environment(\.timeZone, TimeZone(identifier: timeZone) ?? .current)
-                        .tint(Color.link)
-                        if optional {
-                            Spacer(minLength: 0)
-                            Button(clearLabel) { value = "" }
-                                .textRole(.body)
-                                .foregroundStyle(Color.link)
-                                .frame(minHeight: minTarget)
-                        }
+                    HStack(spacing: 12) {
+                        Text(label).textRole(.body).foregroundStyle(Color.text)
+                        Spacer(minLength: 8)
+                        clear
+                        picker
                     }
+                    .padding(.vertical, 5)
+                    .frame(minHeight: minTarget)
                 }
-                if let error {
-                    FieldHint(text: error, error: true)
-                } else if let hint {
-                    FieldHint(text: hint)
+                RowNotes(hint: hint, error: error)
+            }
+            .fieldRow()
+        }
+
+        @ViewBuilder private var picker: some View {
+            if value.isEmpty && optional {
+                Button {
+                    value = start
+                } label: {
+                    Text(placeholder)
+                        .textRole(.body)
+                        .foregroundStyle(Color.textMuted)
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .background(Color.fill, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+                        .overlay {
+                            if error != nil {
+                                RoundedRectangle(cornerRadius: 8, style: .continuous).strokeBorder(
+                                    Color.fail, lineWidth: 2)
+                            }
+                        }
+                        .frame(minHeight: minTarget)
+                        .contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityLabel(label)
+                .accessibilityValue(placeholder)
+                .accessibilityHint("Picks a \(kind == .day ? "date" : "time")")
+            } else {
+                DatePicker(label, selection: binding, displayedComponents: kind == .day ? .date : .hourAndMinute)
+                    .labelsHidden()
+                    .datePickerStyle(.compact)
+                    .environment(\.timeZone, TimeZone(identifier: timeZone) ?? .current)
+                    .tint(Color.link)
+            }
+        }
+
+        @ViewBuilder private var clear: some View {
+            if optional && !value.isEmpty {
+                Button(clearLabel) { value = "" }
+                    .textRole(.body)
+                    .foregroundStyle(Color.link)
+                    .frame(minHeight: minTarget)
             }
         }
 
@@ -150,12 +184,10 @@
         var shopDay: Int
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                SelectField(
-                    label: "Invoice day", selection: $day, options: [nil] + invoiceDayChoices.map { Optional($0) },
-                    optionLabel: { planInvoiceDayLabel($0, shopDay: shopDay) })
-                FieldHint(text: MonthlyBillingText.planInvoiceDayFooter)
-            }
+            SelectField(
+                label: "Invoice day", selection: $day, options: [nil] + invoiceDayChoices.map { Optional($0) },
+                optionLabel: { planInvoiceDayLabel($0, shopDay: shopDay) },
+                hint: MonthlyBillingText.planInvoiceDayFooter)
         }
     }
 
@@ -294,7 +326,7 @@
             let d = Binding(get: { draft ?? PlanDraft(startsOn: "", minutes: "") }, set: { draft = $0 })
             let team = teamMembers(sync.store, kv: sync.kv, companyId: company.id, userId: session.user?.id ?? "")
                 .filter(\.active)
-            VStack(alignment: .leading, spacing: 16) {
+            Grouped {
                 PlanRepeatPicker(
                     choice: Binding(get: { d.wrappedValue.repeats }, set: { d.wrappedValue.repeats = $0 ?? .weekly }),
                     days: d.days, error: errors["weekdays"])
@@ -325,7 +357,6 @@
                     label: "Notes for the tech", text: d.notes, hint: "Gate code, dog in the yard, chemicals to bring.",
                     multiline: true)
             }
-            .card()
             Text("Regular cleanings, like a filter every 3 months, are set on the website.")
                 .textRole(.footnote)
                 .foregroundStyle(Color.textMuted)

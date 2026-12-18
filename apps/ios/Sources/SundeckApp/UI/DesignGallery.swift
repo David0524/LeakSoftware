@@ -231,19 +231,23 @@
         private var fields: some View {
             VStack(alignment: .leading, spacing: 16) {
                 SectionHeading("Fields")
-                OutlinedField(label: "Customer name", text: $name)
-                OutlinedField(
-                    label: "Email (optional)", text: $empty, placeholder: "name@example.com", hint: "For the report.")
-                OutlinedField(
-                    label: "Detection fee", text: $fee, error: "Enter an amount.", unit: "$", keyboard: .decimalPad,
-                    numeric: true)
-                OutlinedField(label: "Notes", text: $notes, placeholder: "What you saw", multiline: true)
-                SelectField(
-                    label: "Severity", selection: $severity, options: ["Minor", "Major", "Critical"],
-                    optionLabel: { $0 })
+                // Fields that belong together share one grouped card (2026-12-18).
+                Grouped {
+                    OutlinedField(label: "Customer name", text: $name)
+                    OutlinedField(
+                        label: "Email (optional)", text: $empty, placeholder: "name@example.com",
+                        hint: "For the report.")
+                    OutlinedField(
+                        label: "Detection fee", text: $fee, error: "Enter an amount.", unit: "$",
+                        keyboard: .decimalPad, numeric: true)
+                    SelectField(
+                        label: "Severity", selection: $severity, options: ["Minor", "Major", "Critical"],
+                        optionLabel: { $0 })
+                    DateField(label: "Date", selection: $date, components: [.date, .hourAndMinute])
+                    OutlinedField(label: "Notes", text: $notes, placeholder: "What you saw", multiline: true)
+                }
                 SearchField(text: $query, placeholder: "Customer name or job number")
                 SearchField(text: $noQuery, placeholder: "Name, phone, or email")
-                DateField(label: "Date", selection: $date, components: [.date, .hourAndMinute])
                 HStack(spacing: 12) {
                     RoundCheck(done: false)
                     RoundCheck(done: true)

@@ -84,28 +84,31 @@
                             label: { v in form.options.first { $0.value == v }?.label ?? "" }, title: "Result",
                             fillsWidth: true, segmentPadding: 6)
                     }
-                    if form.needsWhere {
+                    // One card of rows, as iOS forms are (2026-12-18).
+                    Grouped {
+                        if form.needsWhere {
+                            OutlinedField(
+                                label: "Where", text: typing($form.location),
+                                placeholder: "Where? Under the deck, at the throat…")
+                        }
+                        if !form.type.methods.isEmpty {
+                            SelectField(
+                                label: "Method", selection: $form.method, options: form.methodChoices,
+                                optionLabel: { $0.isEmpty ? "Not recorded" : $0 })
+                        }
+                        if form.asksExclusion {
+                            let choices =
+                                [""] + reasons
+                                + (reasons.contains(form.exclusionReason) || form.exclusionReason.isEmpty
+                                    ? [] : [form.exclusionReason])
+                            SelectField(
+                                label: "Why it was left out (optional)", selection: $form.exclusionReason,
+                                options: choices, optionLabel: { $0.isEmpty ? "Choose…" : $0 })
+                        }
                         OutlinedField(
-                            label: "Where", text: typing($form.location),
-                            placeholder: "Where? Under the deck, at the throat…")
+                            label: "Notes (optional)", text: typing($form.notes), placeholder: "What you saw",
+                            multiline: true)
                     }
-                    if !form.type.methods.isEmpty {
-                        SelectField(
-                            label: "Method", selection: $form.method, options: form.methodChoices,
-                            optionLabel: { $0.isEmpty ? "Not recorded" : $0 })
-                    }
-                    if form.asksExclusion {
-                        let choices =
-                            [""] + reasons
-                            + (reasons.contains(form.exclusionReason) || form.exclusionReason.isEmpty
-                                ? [] : [form.exclusionReason])
-                        SelectField(
-                            label: "Why it was left out (optional)", selection: $form.exclusionReason,
-                            options: choices, optionLabel: { $0.isEmpty ? "Choose…" : $0 })
-                    }
-                    OutlinedField(
-                        label: "Notes (optional)", text: typing($form.notes), placeholder: "What you saw",
-                        multiline: true)
                     HStack(spacing: 12) {
                         Button("Save") { save(form) }.buttonStyle(.primary)
                         if savedText { SavedLabel() }

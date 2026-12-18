@@ -360,8 +360,12 @@
                                 .monospacedDigit()
                                 .focused($focus, equals: .fee)
                                 .onSubmit { focus = nil }
-                                .fieldBox(focused: focus == .fee)
-                                .frame(width: 112)
+                                // The number at the row's end, no box (2026-12-18: fields are rows).
+                                .textRole(.body)
+                                .foregroundStyle(Color.text)
+                                .frame(width: 112, alignment: .trailing)
+                                .frame(minHeight: minTarget)
+                                .keepsHorizontalDrags()
                                 .accessibilityLabel("\(details.feeLabel), dollars")
                         }
                         .padding(.horizontal, CGFloat(Spacing.rowHorizontal))
@@ -382,8 +386,11 @@
                                 .multilineTextAlignment(.trailing)
                                 .monospacedDigit()
                                 .focused($focus, equals: .gallons)
-                                .fieldBox(error: gallonsError != nil, focused: focus == .gallons)
-                                .frame(width: 112)
+                                .textRole(.body)
+                                .foregroundStyle(Color.text)
+                                .frame(width: 112, alignment: .trailing)
+                                .frame(minHeight: minTarget)
+                                .keepsHorizontalDrags()
                                 .accessibilityLabel("Pool gallons")
                                 .onChange(of: gallons) { _, typed in
                                     let shown = gallonsInput(typed)
@@ -404,16 +411,20 @@
                                 get: { job.job["location_marked"]?.bool ?? false },
                                 set: { save(["location_marked": .bool($0)]) }))
                     }
+                    // The label above the text in one row, no box (2026-12-18: fields are rows).
                     VStack(alignment: .leading, spacing: 4) {
-                        Text("Job notes").textRole(.secondary).foregroundStyle(Color.textMuted)
+                        Text("Job notes").textRole(.body).foregroundStyle(Color.text)
                         TextField(
                             "", text: $notes,
                             prompt: Text("Anything the office should know").foregroundStyle(Color.placeholder),
                             axis: .vertical
                         )
                         .lineLimit(3...12)
+                        .textRole(.body)
+                        .foregroundStyle(Color.text)
                         .focused($focus, equals: .notes)
-                        .fieldBox(focused: focus == .notes, minHeight: 96)
+                        .frame(maxWidth: .infinity, minHeight: 72, alignment: .topLeading)
+                        .keepsHorizontalDrags()
                         .accessibilityLabel("Job notes")
                     }
                     .padding(.horizontal, CGFloat(Spacing.rowHorizontal))

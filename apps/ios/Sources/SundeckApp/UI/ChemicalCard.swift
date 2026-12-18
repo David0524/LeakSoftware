@@ -261,19 +261,22 @@
                 }
                 VStack(alignment: .leading, spacing: 8) {
                     SectionLabel("Suggestions use")
-                    VStack(spacing: 12) {
+                    VStack(spacing: 0) {
                         SelectField(
                             label: "Chlorine", selection: $form.chlorine, options: ChlorineProduct.allCases,
                             optionLabel: \.label)
+                        Hairline().padding(.leading, CGFloat(Spacing.rowHorizontal))
                         SelectField(
                             label: "Acid", selection: $form.acid, options: AcidProduct.allCases, optionLabel: \.label)
                     }
+                    .fieldsInCard()
                 }
                 .padding(.top, 20)
                 OutlinedField(
                     label: "Notes", text: $form.notes, placeholder: "Anything the customer should know",
                     multiline: true, chain: $focus, chainKey: "notes"
                 )
+                .fieldsInCard()
                 .padding(.top, 16)
                 // Last visit's notes, where this visit's go (owner, 2026-10-26).
                 if let note = history.note {

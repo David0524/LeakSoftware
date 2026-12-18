@@ -464,7 +464,8 @@
         }
     }
 
-    /// An outlined field that runs `commit` when it loses focus or on return.
+    /// A field that runs `commit` when it loses focus or on return: an `OutlinedField` row (label
+    /// on the left, the value filling the rest; 2026-12-18: fields are grouped rows).
     struct CommitField: View {
         var label: String
         @Binding var text: String
@@ -475,31 +476,14 @@
         var numeric = false
         var multiline = false
         var commit: () -> Void = {}
-        @FocusState private var focused: Bool
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                FieldLabel(label)
-                TextField(
-                    "", text: $text, prompt: Text(placeholder).foregroundStyle(Color.placeholder),
-                    axis: multiline ? .vertical : .horizontal
-                )
-                .lineLimit(multiline ? 3...100 : 1...1)
-                .keyboardType(keyboard)
-                .multilineTextAlignment(numeric ? .trailing : .leading)
-                .monospacedDigit()
-                .focused($focused)
-                .submitLabel(.done)
-                .onSubmit(commit)
-                .accessibilityLabel(label)
-                .fieldBox(error: error != nil, focused: focused, minHeight: multiline ? 96 : minTarget)
-                .onChange(of: focused) { _, now in if !now { commit() } }
-                if let error {
-                    FieldHint(text: error, error: true)
-                } else if let hint {
-                    FieldHint(text: hint)
-                }
-            }
+            OutlinedField(
+                label: label, text: $text, placeholder: placeholder, hint: hint, error: error, keyboard: keyboard,
+                multiline: multiline, numeric: numeric, onFocusChange: { now in if !now { commit() } }
+            )
+            .submitLabel(.done)
+            .onSubmit(commit)
         }
     }
 

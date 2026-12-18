@@ -297,7 +297,7 @@
         var body: some View {
             FormCard(title) {
                 // The iOS New Event look: each field's name the hint inside it (owner, 2026-11-27).
-                HintFields(bleed: .all) {
+                HintFields {
                     LabeledFieldRow(
                         label: "Street address", text: $input.addressLine1, contentType: .streetAddressLine1,
                         labelInside: true, error: error, onFocusChange: { streetFocused = $0 }
@@ -378,7 +378,6 @@
                         BusinessField(choices: form.businessOptions, current: form.shownBusiness) {
                             form.business = $0
                         }
-                        .card()
                     }
                     poolCard
                     if !form.errors.isEmpty { Notice(kind: .error, text: "Fix the highlighted fields.") }
@@ -411,22 +410,20 @@
                             selection: $form.mode, options: NewJobForm.Mode.allCases, label: \.label,
                             title: "Who is it for?")
                     }
+                    .formRow()
                 }
                 if form.mode == .existing {
-                    VStack(alignment: .leading, spacing: 4) {
-                        SelectField(
-                            label: "Customer",
-                            selection: Binding(get: { form.customerId }, set: { form.selectCustomer($0) }),
-                            options: [nil] + form.customers.map { Optional($0.id) },
-                            optionLabel: { id in
-                                id.flatMap { id in form.customers.first { $0.id == id } }.map(form.customerLabel)
-                                    ?? "Choose…"
-                            })
-                        if let error = form.errors["customer"] { FieldHint(text: error, error: true) }
-                    }
+                    SelectField(
+                        label: "Customer",
+                        selection: Binding(get: { form.customerId }, set: { form.selectCustomer($0) }),
+                        options: [nil] + form.customers.map { Optional($0.id) },
+                        optionLabel: { id in
+                            id.flatMap { id in form.customers.first { $0.id == id } }.map(form.customerLabel)
+                                ?? "Choose…"
+                        }, error: form.errors["customer"])
                 } else {
                     // The iOS New Event look: each field's name the hint inside it (owner, 2026-11-27).
-                    HintFields(bleed: form.customers.isEmpty ? Edge.Set.all : [.horizontal, .bottom]) {
+                    HintFields {
                         LabeledFieldRow(
                             label: "Name", text: $form.input.customerName, contentType: .name, labelInside: true,
                             error: form.errors["customerName"])

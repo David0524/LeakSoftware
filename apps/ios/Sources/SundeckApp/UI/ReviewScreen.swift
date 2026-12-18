@@ -177,34 +177,44 @@
                             Text(summary.statement(purpose)).font(.system(size: 19)).foregroundStyle(Color.text)
                         }
                         // The customer types here, so iPhone doesn't offer the tech's own name.
-                        VStack(alignment: .leading, spacing: 4) {
-                            FieldLabel(form.nameLabel)
-                            TextField(
-                                "", text: binding(\.nameText, ""),
-                                prompt: Text("Full name").foregroundStyle(Color.placeholder)
-                            )
-                            .textInputAutocapitalization(.words)
-                            .autocorrectionDisabled()
-                            .textContentType(nil)
-                            .focused($focus, equals: .name)
-                            .submitLabel(.next)
-                            .onSubmit { focus = .role }
-                            .accessibilityLabel(form.nameLabel)
-                            .fieldBox(focused: focus == .name)
-                        }
-                        VStack(alignment: .leading, spacing: 4) {
-                            FieldLabel("Role (optional)")
-                            TextField(
-                                "", text: binding(\.role, ""),
-                                prompt: Text(SignatureForm.rolePlaceholder).foregroundStyle(Color.placeholder)
-                            )
-                            .textInputAutocapitalization(.sentences)
-                            .textContentType(nil)
-                            .focused($focus, equals: .role)
-                            .submitLabel(.done)
-                            .onSubmit { focus = nil }
-                            .accessibilityLabel("Role (optional)")
-                            .fieldBox(focused: focus == .role)
+                        // Rows of the card, label on the left (2026-12-18: fields are grouped rows).
+                        VStack(spacing: 0) {
+                            HStack(spacing: 12) {
+                                Text(form.nameLabel).textRole(.body).foregroundStyle(Color.text)
+                                TextField(
+                                    "", text: binding(\.nameText, ""),
+                                    prompt: Text("Full name").foregroundStyle(Color.placeholder)
+                                )
+                                .textRole(.body)
+                                .foregroundStyle(Color.text)
+                                .textInputAutocapitalization(.words)
+                                .autocorrectionDisabled()
+                                .textContentType(nil)
+                                .focused($focus, equals: .name)
+                                .submitLabel(.next)
+                                .onSubmit { focus = .role }
+                                .accessibilityLabel(form.nameLabel)
+                                .keepsHorizontalDrags()
+                            }
+                            .fieldRow()
+                            Hairline()
+                            HStack(spacing: 12) {
+                                Text("Role (optional)").textRole(.body).foregroundStyle(Color.text)
+                                TextField(
+                                    "", text: binding(\.role, ""),
+                                    prompt: Text(SignatureForm.rolePlaceholder).foregroundStyle(Color.placeholder)
+                                )
+                                .textRole(.body)
+                                .foregroundStyle(Color.text)
+                                .textInputAutocapitalization(.sentences)
+                                .textContentType(nil)
+                                .focused($focus, equals: .role)
+                                .submitLabel(.done)
+                                .onSubmit { focus = nil }
+                                .accessibilityLabel("Role (optional)")
+                                .keepsHorizontalDrags()
+                            }
+                            .fieldRow()
                         }
                     }
                     .card()

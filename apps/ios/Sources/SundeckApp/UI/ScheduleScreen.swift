@@ -2710,8 +2710,8 @@
     /// Move {Customer} (spec 6.3): tech, day, and place in the route; Move or Take Off Schedule.
     /// From the job (Schedule Job, Change Schedule) it's the job's schedule: titled Schedule, with
     /// its Lock (owner, 2026-10-20: None · Day · Time · Both) and Save Schedule.
-    /// A menu's value in a grouped row, as the system's menu picker draws it (the tint and the
-    /// up-down chevron), but wrapping onto more lines so the row grows to fit its text instead of
+    /// A menu's value in a grouped row, as iOS draws a choice in a form (`textMuted` and the
+    /// up-down chevron, 2026-12-18: fields are grouped rows), but wrapping onto more lines so the row grows to fit its text instead of
     /// being cut off (owner, 2026-10-20, of the Move sheet's "Place in the route").
     struct MenuValue: View {
         var text: String
@@ -2726,7 +2726,7 @@
                     .accessibilityHidden(true)
             }
             .textRole(.body)
-            .foregroundStyle(Color.link)
+            .foregroundStyle(Color.textMuted)
             .frame(minHeight: minTarget, alignment: .trailing)
             .contentShape(Rectangle())
         }

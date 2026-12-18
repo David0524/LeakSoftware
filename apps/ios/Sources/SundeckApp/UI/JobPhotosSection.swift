@@ -61,7 +61,9 @@
                                 capture.target = targets[index].target
                                 CaptureTargetMemory.remember(targets[index].target)
                             }),
-                        options: Array(targets.indices), optionLabel: { targets[$0].label })
+                        options: Array(targets.indices), optionLabel: { targets[$0].label }
+                    )
+                    .fieldsInCard()
                 }
                 if capture.recording {
                     VoiceRecorder(

@@ -3,11 +3,32 @@
 
     // Fields, selects, switches, search, checks and dates (spec 3.14).
     //
-    //     OutlinedField(label: "Detection fee", text: $fee, unit: "$", keyboard: .decimalPad)
-    //     SelectField(label: "Severity", selection: $severity, options: severities, optionLabel: \.name)
+    // Fields are iOS inset grouped rows (owner, 2026-12-18: "These text boxes don't feel very
+    // iOS/Swift"; docs/design/2026-12-18-grouped-fields.md): the label on the left, the value
+    // filling the rest, hairlines between rows, no outlined boxes. Fields that belong together sit
+    // in one `Grouped` (or `FormCard`) card; a field on its own is a one-row card.
+    //
+    //     Grouped {
+    //         SelectField(label: "Tech", selection: $tech, options: techs, optionLabel: \.name)
+    //         DateField(label: "Date", selection: $date)
+    //         OutlinedField(label: "Hours", text: $hours, keyboard: .decimalPad)
+    //     }
     //     SearchField(text: $query, placeholder: "Customer name or job number")
     //     SwitchRow("Text the customer", isOn: $text)
     //     RoundCheck(done: item.done)
+
+    extension EnvironmentValues {
+        /// Inside a grouped card (`Grouped`, `FormCard`): a field is a row of the card, not a card
+        /// of its own.
+        @Entry var inFieldGroup = false
+        /// Inside a padded `.card()`: a field is a row lined up with the card's text (no side
+        /// padding), not a card of its own.
+        @Entry var inPaddedCard = false
+    }
+
+    /// A label longer than this goes above its value in the row, not beside it (the website's
+    /// LONG_LABEL).
+    let longFieldLabel = 18
 
     private struct FieldBox: ViewModifier {
         var error: Bool
@@ -22,10 +43,12 @@
                 .padding(.horizontal, 12)
                 .padding(.vertical, 8)
                 .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
-                .background(shape.fill(Color.surface))
-                .overlay(shape.strokeBorder(error ? Color.fail : Color.controlBorder, lineWidth: 1))
+                .background(shape.fill(Color.fill))
                 .overlay {
-                    // A 3 pt focus ring outside the box, 1 pt from it.
+                    if error { shape.strokeBorder(Color.fail, lineWidth: 2) }
+                }
+                .overlay {
+                    // A 3 pt focus ring outside the field, 1 pt from it.
                     if focused {
                         RoundedRectangle(cornerRadius: CGFloat(Radius.field) + 4, style: .continuous)
                             .strokeBorder(Color.focus, lineWidth: 3)
@@ -38,10 +61,55 @@
     }
 
     extension View {
-        /// The outlined box of a field (radius 10, 1 pt `controlBorder`, `surface`): for custom
-        /// field content. `fail` border with an error; the focus ring while focused.
+        /// A loose field that isn't a row of a form (search, a caption, a note under a step): the
+        /// iOS search field's filled gray (`fill`, radius 10), no outline (2026-12-18). A 2 pt
+        /// `fail` edge with an error; the focus ring while focused.
         func fieldBox(error: Bool = false, focused: Bool = false, minHeight: CGFloat = minTarget) -> some View {
             modifier(FieldBox(error: error, focused: focused, minHeight: minHeight))
+        }
+    }
+
+    private struct FieldRowFrame: ViewModifier {
+        var minHeight: CGFloat
+        @Environment(\.inFieldGroup) private var inGroup
+        @Environment(\.inPaddedCard) private var inCard
+
+        func body(content: Content) -> some View {
+            let row =
+                content
+                .padding(.horizontal, !inGroup && inCard ? 0 : CGFloat(Spacing.rowHorizontal))
+                .frame(maxWidth: .infinity, minHeight: minHeight, alignment: .leading)
+            if inGroup || inCard {
+                row
+            } else {
+                row.background(
+                    Color.surface,
+                    in: RoundedRectangle(cornerRadius: CGFloat(Radius.grouped), style: .continuous))
+            }
+        }
+    }
+
+    extension View {
+        /// A row of a form card: 16 in at the sides, at least `minHeight` tall. In a padded
+        /// `.card()` it lines up with the card's text; elsewhere outside a grouped card
+        /// (`Grouped`, `FormCard`) it is a one-row card of its own.
+        func fieldRow(minHeight: CGFloat = minTarget) -> some View {
+            modifier(FieldRowFrame(minHeight: minHeight))
+        }
+
+        /// Fields in a padded `.card()` among other content: rows of that card (no card of their
+        /// own), their text lined up with the card's.
+        func fieldsInCard() -> some View {
+            environment(\.inFieldGroup, true)
+                .padding(.horizontal, -CGFloat(Spacing.rowHorizontal))
+        }
+
+        /// A row of a `FormCard` that isn't a field (a segmented control with its label, a
+        /// button): padded like a list row.
+        func formRow() -> some View {
+            padding(.horizontal, CGFloat(Spacing.rowHorizontal))
+                .padding(.vertical, CGFloat(Spacing.rowVertical))
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
@@ -66,8 +134,34 @@
         }
     }
 
-    /// An outlined text field with its label, an optional unit inside at the right ("gal"), and
-    /// a hint or error under it. `multiline` makes it a text area (at least 96 tall, growing).
+    /// A row's label (body, `text`): on the left, or above a long one's value.
+    private struct RowLabel: View {
+        var text: String
+
+        var body: some View {
+            Text(text).textRole(.body).foregroundStyle(Color.text)
+        }
+    }
+
+    /// The error, else the hint, under a row's value, inside the row.
+    struct RowNotes: View {
+        var hint: String?
+        var error: String?
+
+        var body: some View {
+            if let error {
+                FieldHint(text: error, error: true).padding(.bottom, 10)
+            } else if let hint {
+                FieldHint(text: hint).padding(.bottom, 10)
+            }
+        }
+    }
+
+    /// A text field as a row of a form card (the name is kept from when fields were outlined
+    /// boxes): the label on the left and the text filling the rest, no box; an optional unit at
+    /// the end ("gal"), and a hint or error under it. Numbers (`numeric`, a number or decimal
+    /// pad) sit at the row's end. A long label, and `multiline` (a text area at least 96 tall,
+    /// growing), put the label above the text. On its own it is a one-row card.
     struct OutlinedField: View {
         var label: String
         @Binding var text: String
@@ -77,7 +171,7 @@
         var unit: String?
         var keyboard: UIKeyboardType = .default
         var multiline = false
-        /// Tabular and right-aligned (short money and number fields).
+        /// Tabular and at the row's end (short money and number fields).
         var numeric = false
         /// The form's shared focus and this field's key in it, so the keyboard bar's Previous and
         /// Next move between fields (`.keyboardBar`, owner 2026-10-20). nil: the field's own.
@@ -92,60 +186,79 @@
             return focused
         }
 
+        private var stacked: Bool { multiline || label.count > longFieldLabel }
+
+        private var atEnd: Bool { numeric || keyboard == .decimalPad || keyboard == .numberPad }
+
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                FieldLabel(label)
-                HStack(spacing: 8) {
-                    TextField(
-                        "", text: $text,
-                        prompt: Text(placeholder).foregroundStyle(Color.placeholder),
-                        axis: multiline ? .vertical : .horizontal
-                    )
-                    .lineLimit(multiline ? 3...100 : 1...1)
-                    .keyboardType(keyboard)
-                    .multilineTextAlignment(numeric ? .trailing : .leading)
-                    .monospacedDigit()
-                    .modifier(ChainFocus(chain: chain, key: chainKey, own: $focused))
-                    .phoneTyping($text, active: keyboard == .phonePad && isFocused)
-                    .onChange(of: isFocused) { _, now in onFocusChange?(now) }
-                    .accessibilityLabel(label)
-                    if let unit {
-                        Text(unit).textRole(.secondary).foregroundStyle(Color.textMuted)
+            VStack(alignment: .leading, spacing: 0) {
+                if stacked {
+                    RowLabel(text: label).padding(.top, 10)
+                    input(trailing: false)
+                } else {
+                    HStack(spacing: 12) {
+                        RowLabel(text: label).layoutPriority(1)
+                        input(trailing: atEnd)
                     }
                 }
-                .frame(minHeight: multiline ? 80 : nil, alignment: .topLeading)
-                .fieldBox(error: error != nil, focused: isFocused, minHeight: multiline ? 96 : minTarget)
-                if let error {
-                    FieldHint(text: error, error: true)
-                } else if let hint {
-                    FieldHint(text: hint)
+                RowNotes(hint: hint, error: error)
+            }
+            .fieldRow(minHeight: multiline ? 96 : minTarget)
+        }
+
+        private func input(trailing: Bool) -> some View {
+            HStack(spacing: 8) {
+                TextField(
+                    "", text: $text,
+                    prompt: Text(placeholder).foregroundStyle(Color.placeholder),
+                    axis: multiline ? .vertical : .horizontal
+                )
+                .lineLimit(multiline ? 3...100 : 1...1)
+                .textRole(.body)
+                .foregroundStyle(Color.text)
+                .keyboardType(keyboard)
+                .multilineTextAlignment(trailing ? .trailing : .leading)
+                .monospacedDigit()
+                .modifier(ChainFocus(chain: chain, key: chainKey, own: $focused))
+                .phoneTyping($text, active: keyboard == .phonePad && isFocused)
+                .onChange(of: isFocused) { _, now in onFocusChange?(now) }
+                .accessibilityLabel(label)
+                if let unit {
+                    Text(unit).textRole(.secondary).foregroundStyle(Color.textMuted)
                 }
             }
+            .padding(.vertical, multiline ? 8 : 0)
+            .frame(maxWidth: .infinity, minHeight: multiline ? 72 : minTarget, alignment: .topLeading)
+            // A drag in a field moves the cursor, never the page (owner, 2026-10-20).
+            .keepsHorizontalDrags()
         }
     }
 
     /// Text fields whose names are the gray hint inside them (`LabeledFieldRow(labelInside:)`), one
     /// to a row with hairlines between, filling the card they sit in, as in iOS Calendar's New
     /// Event (owner, 2026-11-27; the website's HINT_FIELDS). `bleed`: the card's edges the rows
-    /// reach, the top too when they start the card.
+    /// reach, the top too when they start the card. In a grouped card (`FormCard`) they are rows
+    /// of it already, so `bleed` is ignored.
     ///
-    ///     FormCard("Address") { HintFields(bleed: .all) { LabeledFieldRow(label: "City", …, labelInside: true) } }
+    ///     FormCard("Address") { HintFields { LabeledFieldRow(label: "City", …, labelInside: true) } }
     struct HintFields<Content: View>: View {
         var bleed: Edge.Set = [.horizontal, .bottom]
         @ViewBuilder var content: Content
+        @Environment(\.inFieldGroup) private var inGroup
 
         var body: some View {
             let inset = CGFloat(Spacing.cardPadding)
+            let row = CGFloat(Spacing.rowHorizontal)
             VStack(spacing: 0) {
                 Group(subviews: content) { rows in
-                    ForEach(rows) { row in
-                        if row.id != rows.first?.id { Hairline().padding(.leading, inset) }
+                    ForEach(rows) { item in
+                        if item.id != rows.first?.id { Hairline().padding(.leading, inGroup ? row : inset) }
                         // The row's own 16 plus 4: its text lines up with the card's 20.
-                        row.padding(.horizontal, inset - CGFloat(Spacing.rowHorizontal))
+                        item.padding(.horizontal, inGroup ? 0 : inset - row)
                     }
                 }
             }
-            .padding(bleed, -inset)
+            .padding(inGroup ? [] : bleed, -inset)
         }
     }
 
@@ -232,40 +345,83 @@
         }
     }
 
-    /// A choice that looks like an outlined field: the chosen value and an up-down chevron;
-    /// tapping opens the system menu.
+    /// A choice as a row of a form card: the label on the left, the chosen value at the row's end
+    /// in `textMuted` with an up-down chevron; tapping opens the system menu. A long label goes
+    /// above, the value then under it in `link`. With no label the value fills the row. On its own
+    /// it is a one-row card.
     struct SelectField<Value: Hashable>: View {
         var label: String?
         @Binding var selection: Value
         var options: [Value]
         var optionLabel: (Value) -> String
+        var hint: String? = nil
+        var error: String? = nil
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                if let label { FieldLabel(label) }
+            VStack(alignment: .leading, spacing: 0) {
                 Menu {
                     Picker(label ?? "", selection: $selection) {
                         ForEach(options, id: \.self) { Text(optionLabel($0)).tag($0) }
                     }
                 } label: {
-                    HStack(spacing: 8) {
-                        Text(optionLabel(selection)).foregroundStyle(Color.text)
-                        Spacer(minLength: 0)
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.footnote)
-                            .foregroundStyle(Color.text)
-                            .accessibilityHidden(true)
-                    }
-                    .fieldBox()
+                    menuLabel
                 }
                 .accessibilityLabel(label ?? "")
                 .accessibilityValue(optionLabel(selection))
+                RowNotes(hint: hint, error: error)
+            }
+            .fieldRow()
+        }
+
+        @ViewBuilder private var menuLabel: some View {
+            let value = optionLabel(selection)
+            if let label, label.count > longFieldLabel {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(label).textRole(.body).foregroundStyle(Color.text)
+                    HStack(spacing: 6) {
+                        Text(value).textRole(.body).foregroundStyle(Color.link).multilineTextAlignment(.leading)
+                        UpDownChevron(color: .link)
+                        Spacer(minLength: 0)
+                    }
+                }
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: minTarget, alignment: .leading)
+                .contentShape(Rectangle())
+            } else if let label {
+                HStack(spacing: 12) {
+                    Text(label).textRole(.body).foregroundStyle(Color.text).layoutPriority(1)
+                    Spacer(minLength: 8)
+                    Text(value).textRole(.body).foregroundStyle(Color.textMuted).multilineTextAlignment(.trailing)
+                    UpDownChevron(color: .textMuted)
+                }
+                .frame(maxWidth: .infinity, minHeight: minTarget)
+                .contentShape(Rectangle())
+            } else {
+                HStack(spacing: 12) {
+                    Text(value).textRole(.body).foregroundStyle(Color.text).multilineTextAlignment(.leading)
+                    Spacer(minLength: 8)
+                    UpDownChevron(color: .textMuted)
+                }
+                .frame(maxWidth: .infinity, minHeight: minTarget)
+                .contentShape(Rectangle())
             }
         }
     }
 
-    /// The compact select in a settings row ("Directions open in"): the value in `link` in a small
-    /// outlined box (radius 12).
+    /// iOS's `chevron.up.chevron.down` after a menu's value.
+    struct UpDownChevron: View {
+        var color: Color
+
+        var body: some View {
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.footnote)
+                .foregroundStyle(color)
+                .accessibilityHidden(true)
+        }
+    }
+
+    /// The compact select in a settings row ("Directions open in"): the value in `textMuted` and an
+    /// up-down chevron at the row's end, as iOS Settings shows a menu (no box, 2026-12-18).
     struct CompactSelect<Value: Hashable>: View {
         var title: String
         @Binding var selection: Value
@@ -279,15 +435,11 @@
                 }
             } label: {
                 HStack(spacing: 6) {
-                    Text(optionLabel(selection)).textRole(.body).foregroundStyle(Color.link)
-                    Image(systemName: "chevron.up.chevron.down").font(.footnote).foregroundStyle(Color.link)
+                    Text(optionLabel(selection)).textRole(.body).foregroundStyle(Color.textMuted)
+                    UpDownChevron(color: .textMuted)
                 }
-                .padding(.horizontal, 12)
                 .frame(minHeight: minTarget)
-                .overlay(
-                    RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(
-                        Color.controlBorder, lineWidth: 1)
-                )
+                .contentShape(Rectangle())
             }
             .accessibilityLabel(title)
             .accessibilityValue(optionLabel(selection))
@@ -380,21 +532,30 @@
         }
     }
 
-    /// A date (and optionally time) with its label, opening the system's compact picker. Shown as
-    /// "Oct 19, 2026" and "9:00 AM".
+    /// A date (and optionally time) as a row of a form card: the label on the left, the system's
+    /// compact picker (a gray pill: "Oct 19, 2026", "9:00 AM") at the row's end, an error under
+    /// it. On its own it is a one-row card.
     struct DateField: View {
         var label: String
         @Binding var selection: Date
         var components: DatePickerComponents = [.date]
+        var error: String? = nil
 
         var body: some View {
-            VStack(alignment: .leading, spacing: 4) {
-                FieldLabel(label)
-                DatePicker(label, selection: $selection, displayedComponents: components)
-                    .labelsHidden()
-                    .datePickerStyle(.compact)
-                    .tint(Color.link)
+            VStack(alignment: .leading, spacing: 0) {
+                HStack(spacing: 12) {
+                    Text(label).textRole(.body).foregroundStyle(Color.text)
+                    Spacer(minLength: 8)
+                    DatePicker(label, selection: $selection, displayedComponents: components)
+                        .labelsHidden()
+                        .datePickerStyle(.compact)
+                        .tint(Color.link)
+                }
+                .padding(.vertical, 5)
+                .frame(minHeight: minTarget)
+                RowNotes(error: error)
             }
+            .fieldRow()
         }
     }
 #endif

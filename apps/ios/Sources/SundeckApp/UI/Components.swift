@@ -94,7 +94,11 @@
         func sheetPresentation(
             dirty: Bool = false, detents: Set<PresentationDetent> = [.large]
         ) -> some View {
-            presentationDetents(detents)
+            // A sheet opened from a card or a grouped row starts afresh: its fields draw their
+            // own cards again.
+            environment(\.inFieldGroup, false)
+                .environment(\.inPaddedCard, false)
+                .presentationDetents(detents)
                 // A sheet's form puts the keyboard away when dragged (the app's root sets it too).
                 .scrollDismissesKeyboard(.interactively)
                 .presentationDragIndicator(.visible)
@@ -324,6 +328,8 @@
             let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
             let shadows = scheme == .light && contrast != .increased
             content
+                // Fields in it are rows lined up with its text, not cards of their own (2026-12-18).
+                .environment(\.inPaddedCard, true)
                 .padding(insets)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .background {
