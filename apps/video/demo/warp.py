@@ -1,15 +1,16 @@
-"""Plays an iPhone recording's slowed animations back at normal speed (demo/prepare.ts).
+"""Plays an iPhone recording's slowed animations back at a calm speed (demo/prepare.ts).
 
 DemoVideoTests runs the app with its animations five times slower (DEMO_ANIMATION_SPEED 0.2),
 because the CI simulator draws only a few pictures per animation at full speed. This gives each
 of the recording's pictures a new time: where the screen moves (a run of pictures that differ,
-close together), the run lasts a fifth as long, its pictures evenly spaced (the simulator hands
+close together), the run lasts k times shorter (3.5: a little slower than the app), its pictures evenly spaced (the simulator hands
 them over in bursts, with exact repeats between them); a still screen and the pause before a
-move keep their length, and so does a change on its own (a tap, a keystroke).
+move keep their length, and so do a change on its own (a tap, a keystroke) and the finger
+drags listed in demo/<name>-realtime.json.
 
-    python3 demo/warp.py iphone 5      # after demo/prepare.ts; writes build/demo/iphone/warp.json
+    python3 demo/warp.py iphone 3.5    # after demo/prepare.ts; writes build/demo/iphone/warp.json
 
-warp.json: {"k": 5, "times": [new time of picture 0, 1, ...]}, in seconds of the film's clip;
+warp.json: {"k": 3.5, "times": [new time of picture 0, 1, ...]}, in seconds of the film's clip;
 prepare.ts then builds the 60 fps frames from these times, and `film_time()` maps a moment of
 the recording (a step or a tap) to the clip.
 """
@@ -44,7 +45,7 @@ def moved(a, b):
     return sum(hist[12:]) / (150 * 326) >= MOVED
 
 
-def warp(pts, changed, k):
+def warp(pts, changed, k, realtime=()):
     """New times: a move (changed pictures less than GAP apart; the simulator's exact repeats
     between them don't end it) lasts k times shorter, its changed pictures evenly spaced."""
     n = len(pts)
@@ -52,7 +53,7 @@ def warp(pts, changed, k):
     times[0] = pts[0]
     i = 1
     while i < n:
-        if not changed[i]:
+        if not changed[i] or any(a <= pts[i] <= b for a, b in realtime):
             times[i] = times[i - 1] + (pts[i] - pts[i - 1])
             i += 1
             continue
@@ -69,9 +70,12 @@ def warp(pts, changed, k):
             times[i] = times[a] + (pts[i] - pts[a])
             i += 1
             continue
-        span = (pts[last] - pts[a]) / k
+        # The still screen before the move keeps its length: the simulator sends no pictures
+        # while nothing changes, so the gap before the first change is mostly that pause.
+        hold = max(0.0, pts[i] - pts[a] - GAP)
+        span = (pts[last] - pts[a] - hold) / k
         for m, c in enumerate(moves, 1):
-            times[c] = times[a] + span * m / len(moves)
+            times[c] = times[a] + hold + span * m / len(moves)
         # A repeat shows what the change before it showed: it keeps that change's time.
         for c in range(a + 1, last + 1):
             if not changed[c]:
@@ -94,7 +98,11 @@ def main():
         cur = thumb(os.path.join(frames, f))
         changed.append(moved(prev, cur))
         prev = cur
-    times = warp(pts, changed, k)
+    # Finger drags happen in real time, not slowed with the animations: demo/<name>-realtime.json lists
+    # them for the run in build/demo/<name> ([[from, to], ...], seconds of the recording).
+    rt_file = os.path.join(os.path.dirname(__file__), f"{name}-realtime.json")
+    realtime = json.load(open(rt_file)) if os.path.exists(rt_file) else []
+    times = warp(pts, changed, k, realtime)
     json.dump({"k": k, "pts": pts, "times": times}, open(os.path.join(ROOT, name, "warp.json"), "w"))
     print(f"{name}: {pts[-1]:.1f} s recorded, {times[-1]:.1f} s played back")
 
