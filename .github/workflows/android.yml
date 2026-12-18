@@ -2,7 +2,10 @@ name: Android
 
 # Builds the Android app (apps/mobile, Expo) for Google Play on EAS Build and, when asked,
 # uploads it to the Play Console's internal testing track (docs/play-store/README.md). Only when
-# asked: Actions › Android › Run workflow. Not on every push: an upload per push would flood the
+# asked: Actions › Android › Run workflow. Action "status" shows what's on each Google Play track;
+# "promote" puts a release that's already on Google Play (blank version code: the newest on
+# Internal testing) in Production with its notes from docs/play-store/README.md section 10, and
+# builds nothing (scripts/google-play.mjs; owner, 2026-12-18). Not on every push: an upload per push would flood the
 # track, and EAS builds count against the Expo plan.
 #
 # Secrets (repository secrets, never in the repo):
@@ -23,6 +26,11 @@ name: Android
 on:
   workflow_dispatch:
     inputs:
+      action:
+        description: "build: build (and upload to Internal testing). status: show Google Play's tracks. promote: put a release already on Google Play in Production."
+        type: choice
+        options: [build, status, promote]
+        default: build
       submit:
         description: "Upload to Google Play (internal testing). Off for the first, manual upload."
         type: boolean
@@ -32,6 +40,14 @@ on:
         type: choice
         options: [dev, production]
         default: dev
+      version_code:
+        description: "promote: version code to put in Production (blank: the newest on Internal testing)"
+        type: string
+        default: ""
+      rollout:
+        description: "promote: percent of users (100: everyone)"
+        type: string
+        default: "100"
 
 concurrency:
   group: android
@@ -40,6 +56,7 @@ concurrency:
 jobs:
   build:
     name: Build for Google Play
+    if: inputs.action == 'build'
     runs-on: ubuntu-24.04
     timeout-minutes: 120
     env:
@@ -209,3 +226,39 @@ jobs:
       - name: Delete the keys
         if: always()
         run: rm -rf "$RUNNER_TEMP/android" "$RUNNER_TEMP/app.config.js"
+
+  play:
+    name: ${{ inputs.action == 'promote' && 'Promote to Production' || 'Google Play status' }}
+    if: inputs.action != 'build'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Write the service account key
+        env:
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+        run: |
+          if [ -z "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" ]; then
+            echo "::error title=Missing secret::GOOGLE_PLAY_SERVICE_ACCOUNT_JSON (docs/play-store/README.md step 8)"
+            exit 1
+          fi
+          dir="$RUNNER_TEMP/play"
+          mkdir -p "$dir"
+          ( umask 077; printf '%s' "$GOOGLE_PLAY_SERVICE_ACCOUNT_JSON" > "$dir/key.json" )
+          echo "GOOGLE_PLAY_KEY_PATH=$dir/key.json" >> "$GITHUB_ENV"
+
+      - name: ${{ inputs.action == 'promote' && 'Promote to Production' || 'Status' }}
+        env:
+          ACTION: ${{ inputs.action }}
+          VERSION_CODE: ${{ inputs.version_code }}
+          ROLLOUT: ${{ inputs.rollout }}
+        run: node scripts/google-play.mjs
+
+      - name: Delete the key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/play"

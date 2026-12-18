@@ -2,6 +2,9 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-18 (owner: "Add the Promote to Production option")
+- **The Android workflow promotes to Production itself:** action `promote` puts a release already on Google Play (default: the newest on Internal testing) in Production with its notes from `docs/play-store/README.md` section 10, through the Play Developer API (`scripts/google-play.mjs`); action `status` shows the tracks. Full rollout unless a percent is given. Claude runs it when the owner asks for an Android release to go live, as with the App Store workflow.
+
 ## 2026-12-18 (owner: "Get everything live on the app store and give me the handoff for Google Play - unless you can push to Google Play yourself")
 - **iPhone 1.0.11 (build 1140) sent to App Review** with arrival windows, locked stops that move, and grouped-row forms; it releases automatically once Apple approves. Sent although the 2026-12-15 entry paused `app-store.yml` during the LLC move: TestFlight uploads worked all day and the owner asked to go live.
 - **Android 1.0.6 (version code 14) uploaded to Internal testing by the Android workflow**, no hand upload. The workflow uploads only to Internal testing; moving a release to Production stays in the Play Console (`docs/play-store/CHROME_RELEASE_1.0.6.md`).

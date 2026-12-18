@@ -159,10 +159,19 @@ fails, send Claude the run's link.
 
 ## 10. Updates
 
-Each update: Actions › Android › Run workflow (with "Upload to Google Play" off until the
-service account in step 8 exists), download the `.aab` from the run's summary, then Test and
-release › **Internal testing › Create new release** › upload it › release notes ›
-**Start rollout**, and promote the same release to Production when it's tested.
+Each update: Actions › Android › Run workflow, action **build**. With the service account in
+step 8 it uploads the bundle to Internal testing itself; without it ("Upload to Google Play"
+off), download the `.aab` from the run's summary and upload it in Test and release › **Internal
+testing › Create new release**.
+
+When it's tested: Run workflow again, action **promote** (owner, 2026-12-18). It puts the newest
+Internal testing release (or the version code given) in Production with the version's release
+notes below, for everyone (or the rollout percent given), and Google reviews it. Action
+**status** shows what's on each track. Promoting needs the service account's "Release to
+production" permission (Users and permissions › the service account › App permissions); without
+it the run says so, and `CHROME_RELEASE_1.0.6.md` does the same by hand. Write each version's
+notes here first (**x.y.z** line, then a `text` block, at most 500 characters): the promote reads
+them.
 
 **1.0.6** (2026-12-18) release notes, en-US (500 characters): everything since 1.0.4 (it includes 1.0.5's changes, in case 1.0.5 never went out), plus arrival windows and iPhone-style forms:
 
