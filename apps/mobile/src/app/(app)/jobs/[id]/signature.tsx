@@ -30,6 +30,7 @@ import {
   Screen,
   Segmented,
   T,
+  Group,
 } from "../../../../ui/components";
 import { signerNameError } from "../../../../lib/limits";
 import { useDiscardChanges } from "../../../../ui/discard";
@@ -159,23 +160,25 @@ export default function SignatureScreen() {
           </Card>
         ) : null}
         {/* The signer is the customer, so the phone doesn't offer the tech's own name. */}
-        <Field
-          label="Your name"
-          value={name ?? customer?.name ?? ""}
-          onChangeText={setName}
-          autoCapitalize="words"
-          autoCorrect={false}
-          autoComplete="off"
-          textContentType="none"
-        />
-        <Field
-          label="Role (optional)"
-          value={role}
-          onChangeText={setRole}
-          placeholder="Homeowner, property manager…"
-          autoComplete="off"
-          textContentType="none"
-        />
+        <Group>
+          <Field
+            label="Your name"
+            value={name ?? customer?.name ?? ""}
+            onChangeText={setName}
+            autoCapitalize="words"
+            autoCorrect={false}
+            autoComplete="off"
+            textContentType="none"
+          />
+          <Field
+            label="Role (optional)"
+            value={role}
+            onChangeText={setRole}
+            placeholder="Homeowner, property manager…"
+            autoComplete="off"
+            textContentType="none"
+          />
+        </Group>
         <PadBlock
           strokes={strokes}
           setStrokes={setStrokes}

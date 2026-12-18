@@ -15,7 +15,8 @@ import {
 } from "@leakbook/core";
 import { AuthFrame } from "../../features/auth/AuthFrame";
 import { API_URL } from "../../lib/config";
-import { Button, FieldGroup, FieldRow, Notice, PickerRow, T } from "../../ui/components";
+import { Button, FieldGroup, FieldRow, Notice, T } from "../../ui/components";
+import { PickerRow } from "../../ui/Select";
 import { PasswordRow } from "../../ui/PasswordRow";
 import { useSession } from "../../state/session";
 import { color } from "../../ui/theme";

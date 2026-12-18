@@ -122,7 +122,6 @@ import {
   gutter,
   ios,
   minTap,
-  shape,
   space,
   tabular,
   type,
@@ -1136,15 +1135,7 @@ function Details({
                   keyboardType="decimal-pad"
                   placeholder="0.00"
                   placeholderTextColor={color.placeholder}
-                  style={[
-                    styles.feeInput,
-                    tabular,
-                    {
-                      color: color.text,
-                      borderColor: color.controlBorder,
-                      backgroundColor: color.surface,
-                    },
-                  ]}
+                  style={[styles.feeInput, tabular, { color: color.text }]}
                 />
               </View>
             </ListRow>
@@ -1165,15 +1156,7 @@ function Details({
                   keyboardType="number-pad"
                   placeholder="20,000"
                   placeholderTextColor={color.placeholder}
-                  style={[
-                    styles.feeInput,
-                    tabular,
-                    {
-                      color: color.text,
-                      borderColor: color.controlBorder,
-                      backgroundColor: color.surface,
-                    },
-                  ]}
+                  style={[styles.feeInput, tabular, { color: color.text }]}
                 />
               </View>
             </ListRow>
@@ -1187,9 +1170,7 @@ function Details({
             />
           ) : null}
           <View style={styles.notes}>
-            <T variant="secondary" muted>
-              Job notes
-            </T>
+            <T>Job notes</T>
             <TextInput
               {...noSwipe}
               accessibilityLabel="Job notes"
@@ -1208,14 +1189,7 @@ function Details({
               multiline
               placeholder="Anything the office should know"
               placeholderTextColor={color.placeholder}
-              style={[
-                styles.textArea,
-                {
-                  color: color.text,
-                  borderColor: color.controlBorder,
-                  backgroundColor: color.surface,
-                },
-              ]}
+              style={[styles.textArea, { color: color.text }]}
             />
           </View>
         </Group>
@@ -1284,12 +1258,11 @@ const styles = StyleSheet.create({
   pinnedBar: { paddingHorizontal: gutter, paddingVertical: space["2"] },
   contact: { flexDirection: "row", gap: space["2"] },
   feeRow: { flexDirection: "row", alignItems: "center", gap: space["2"] },
+  // Numbers at the row's end, no box (iOS grouped rows, 2026-12-18).
   feeInput: {
     width: 112,
     minHeight: minTap,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
+    paddingVertical: 0,
     textAlign: "right",
     ...face.regular,
     fontSize: 17,
@@ -1297,9 +1270,7 @@ const styles = StyleSheet.create({
   notes: { paddingHorizontal: space["4"], paddingVertical: 10, gap: space["1"] },
   textArea: {
     minHeight: 96,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
+    paddingHorizontal: 0,
     paddingVertical: space["2"],
     textAlignVertical: "top",
     ...face.regular,

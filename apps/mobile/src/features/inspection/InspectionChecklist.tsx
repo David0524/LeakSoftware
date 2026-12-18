@@ -518,7 +518,7 @@ function SavedText({
       maxFontSizeMultiplier={MAX_TEXT_SCALE}
       style={[
         styles.textBox,
-        { backgroundColor: color.bg, borderColor: color.controlBorder, color: color.text },
+        { backgroundColor: color.fill, color: color.text },
         focused && { borderColor: color.focus, borderWidth: 2 },
       ]}
     />
@@ -567,9 +567,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
   },
   badgeText: { ...face.semiBold, fontSize: 12, lineHeight: 16 },
+  // A loose field: iOS's filled gray, no outline (2026-12-18).
   textBox: {
     minHeight: minTap,
-    borderWidth: 1,
     borderRadius: shape.field,
     paddingHorizontal: space["3"],
     paddingVertical: space["2"],

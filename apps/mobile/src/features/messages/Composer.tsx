@@ -141,11 +141,7 @@ export function Composer({
           autoFocus={autoFocus}
           maxLength={1600}
           maxFontSizeMultiplier={MAX_TEXT_SCALE}
-          style={[
-            styles.input,
-            type.body,
-            { borderColor: color.controlBorder, backgroundColor: color.surface, color: color.text },
-          ]}
+          style={[styles.input, type.body, { backgroundColor: color.fill, color: color.text }]}
         />
         <Button
           title={sending ? "Sending…" : "Send"}
@@ -199,6 +195,5 @@ const styles = StyleSheet.create({
     paddingTop: 9,
     paddingBottom: 9,
     borderRadius: shape.composer,
-    borderWidth: 1,
   },
 });

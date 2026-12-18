@@ -619,7 +619,7 @@ function WhereField({
         maxFontSizeMultiplier={MAX_TEXT_SCALE}
         style={[
           styles.where,
-          { backgroundColor: color.bg, borderColor: color.controlBorder, color: color.text },
+          { backgroundColor: color.fill, color: color.text },
           focused && { borderColor: color.focus, borderWidth: 2 },
         ]}
       />
@@ -652,9 +652,9 @@ const styles = StyleSheet.create({
   line: { flexDirection: "row", alignItems: "center", gap: space["1"] },
   name: { flex: 1, minHeight: minTap, justifyContent: "center" },
   itemName: { ...face.medium, fontSize: 17, lineHeight: 21 },
+  // A loose field: iOS's filled gray, no outline (2026-12-18).
   where: {
     minHeight: minTap,
-    borderWidth: 1,
     borderRadius: shape.field,
     paddingHorizontal: space["3"],
     paddingVertical: space["2"],

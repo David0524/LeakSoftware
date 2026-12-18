@@ -279,73 +279,75 @@ function PlanSheet({
         onDaysChange={setDays}
         error={errors.weekdays}
       />
-      <DateField
-        label="First visit"
-        value={f.startsOn}
-        onChange={set("startsOn")}
-        today={today}
-        hint={firstVisitHint(repeat)}
-        error={errors.startsOn}
-      />
-      <Select
-        label="Tech"
-        value={f.tech}
-        onChange={set("tech")}
-        options={[
-          { value: "", label: "Nobody yet" },
-          ...techs.map((t) => ({ value: t.id, label: t.name })),
-        ]}
-      />
-      <TimeField
-        label="Time (optional)"
-        value={f.time}
-        onChange={set("time")}
-        placeholder="Any time"
-        hint="Leave blank and route planning picks it."
-        clearLabel="Any Time"
-        error={errors.time}
-      />
-      <Field
-        label="Visit length (minutes)"
-        value={f.minutes}
-        onChangeText={set("minutes")}
-        keyboardType="number-pad"
-        error={errors.minutes}
-      />
-      <Field
-        label="Price per month ($)"
-        value={f.price}
-        onChangeText={set("price")}
-        keyboardType="decimal-pad"
-        hint="Billed once a month on the customer's invoice."
-        error={errors.price}
-      />
-      <Select
-        label="Invoice day"
-        value={f.invoiceDay}
-        onChange={set("invoiceDay")}
-        options={invoiceDayOptions(
-          shopInvoiceDay(company.settings as unknown as Record<string, unknown>),
-        )}
-        hint={PLAN_INVOICE_DAY_FOOTER}
-      />
-      <DateField
-        label="Last visit (optional)"
-        value={f.endsOn}
-        onChange={set("endsOn")}
-        today={f.startsOn || today}
-        min={f.startsOn || undefined}
-        placeholder="No end date"
-        clearLabel="No End Date"
-        error={errors.endsOn}
-      />
-      <Field
-        label="Notes for the tech"
-        value={f.notes}
-        onChangeText={set("notes")}
-        multiline
-        hint="Gate code, dog in the yard, chemicals to bring."
-      />
+      <Group>
+        <DateField
+          label="First visit"
+          value={f.startsOn}
+          onChange={set("startsOn")}
+          today={today}
+          hint={firstVisitHint(repeat)}
+          error={errors.startsOn}
+        />
+        <Select
+          label="Tech"
+          value={f.tech}
+          onChange={set("tech")}
+          options={[
+            { value: "", label: "Nobody yet" },
+            ...techs.map((t) => ({ value: t.id, label: t.name })),
+          ]}
+        />
+        <TimeField
+          label="Time (optional)"
+          value={f.time}
+          onChange={set("time")}
+          placeholder="Any time"
+          hint="Leave blank and route planning picks it."
+          clearLabel="Any Time"
+          error={errors.time}
+        />
+        <Field
+          label="Visit length (minutes)"
+          value={f.minutes}
+          onChangeText={set("minutes")}
+          keyboardType="number-pad"
+          error={errors.minutes}
+        />
+        <Field
+          label="Price per month ($)"
+          value={f.price}
+          onChangeText={set("price")}
+          keyboardType="decimal-pad"
+          hint="Billed once a month on the customer's invoice."
+          error={errors.price}
+        />
+        <Select
+          label="Invoice day"
+          value={f.invoiceDay}
+          onChange={set("invoiceDay")}
+          options={invoiceDayOptions(
+            shopInvoiceDay(company.settings as unknown as Record<string, unknown>),
+          )}
+          hint={PLAN_INVOICE_DAY_FOOTER}
+        />
+        <DateField
+          label="Last visit (optional)"
+          value={f.endsOn}
+          onChange={set("endsOn")}
+          today={f.startsOn || today}
+          min={f.startsOn || undefined}
+          placeholder="No end date"
+          clearLabel="No End Date"
+          error={errors.endsOn}
+        />
+        <Field
+          label="Notes for the tech"
+          value={f.notes}
+          onChangeText={set("notes")}
+          multiline
+          hint="Gate code, dog in the yard, chemicals to bring."
+        />
+      </Group>
       <T variant="footnote" muted>
         Regular cleanings, like a filter every 3 months, are set on the website.
       </T>

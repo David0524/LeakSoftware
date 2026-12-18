@@ -251,6 +251,8 @@ export const radius = tokens.radius;
 /** Corner radii by use (spec 2.3). */
 export const shape = {
   field: tokens.radius.lg,
+  /** A date or time pill at a row's end (iOS's compact DatePicker). */
+  picker: 8,
   grouped: 12,
   actionSheet: 14,
   block: 16,

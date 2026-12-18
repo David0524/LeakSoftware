@@ -346,29 +346,28 @@ function QuoteBuilder({ job, quote }: { job: Job; quote: JobQuote }) {
 
       <View style={styles.stack}>
         <DraftNote draft={draft} />
-        <Field
-          label="Custom line"
-          placeholder="Replace skimmer lid"
-          value={custom.description}
-          onChangeText={(v) => setCustom((c) => ({ ...c, description: v }))}
-        />
-        <View style={styles.addRow}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Price ($)"
-              keyboardType="decimal-pad"
-              value={custom.price}
-              onChangeText={(v) => setCustom((c) => ({ ...c, price: v }))}
-              style={tabular}
-            />
-          </View>
-          <Button
-            title="Add Line"
-            kind="secondary"
-            onPress={addCustom}
-            style={{ alignSelf: "flex-end" }}
+        {/* The line and its price as rows of one card (iOS grouped rows, 2026-12-18). */}
+        <Group>
+          <Field
+            label="Custom line"
+            placeholder="Replace skimmer lid"
+            value={custom.description}
+            onChangeText={(v) => setCustom((c) => ({ ...c, description: v }))}
           />
-        </View>
+          <Field
+            label="Price ($)"
+            keyboardType="decimal-pad"
+            value={custom.price}
+            onChangeText={(v) => setCustom((c) => ({ ...c, price: v }))}
+            style={tabular}
+          />
+        </Group>
+        <Button
+          title="Add Line"
+          kind="secondary"
+          onPress={addCustom}
+          style={{ alignSelf: "flex-start" }}
+        />
       </View>
 
       <View style={{ maxWidth: 320 }}>
@@ -640,32 +639,28 @@ function LineEditor({
 
   return (
     <View style={[styles.well, { backgroundColor: color.well }]} accessibilityLabel={l.description}>
-      <Field
-        label="Description"
-        value={description ?? l.description}
-        onChangeText={setDescription}
-        onBlur={commit}
-      />
-      <View style={styles.pair}>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="Qty"
-            keyboardType="decimal-pad"
-            value={quantity ?? String(Number(l.quantity))}
-            onChangeText={setQuantity}
-            onBlur={commit}
-          />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="Price each ($)"
-            keyboardType="decimal-pad"
-            value={price ?? (l.unit_price_cents / 100).toFixed(2)}
-            onChangeText={setPrice}
-            onBlur={commit}
-          />
-        </View>
-      </View>
+      <Group>
+        <Field
+          label="Description"
+          value={description ?? l.description}
+          onChangeText={setDescription}
+          onBlur={commit}
+        />
+        <Field
+          label="Qty"
+          keyboardType="decimal-pad"
+          value={quantity ?? String(Number(l.quantity))}
+          onChangeText={setQuantity}
+          onBlur={commit}
+        />
+        <Field
+          label="Price each ($)"
+          keyboardType="decimal-pad"
+          value={price ?? (l.unit_price_cents / 100).toFixed(2)}
+          onChangeText={setPrice}
+          onBlur={commit}
+        />
+      </Group>
       <View style={styles.lineFoot}>
         <T variant="bodyEmphasis" style={tabular}>
           {formatCents(lineTotal(l))}
@@ -742,7 +737,7 @@ function SentQuote({ job, quote }: { job: Job; quote: JobQuote }) {
 }
 
 /**
- * The customer link (spec 5.4): the link in a read-only outlined field, in monospace and cut
+ * The customer link (spec 5.4): the link in a read-only gray field, in monospace and cut
  * off, beside a button that shares it (the apps have no clipboard package; the share sheet
  * has Copy).
  */
@@ -750,7 +745,7 @@ export function LinkRow({ url, message }: { url: string; message: string }) {
   return (
     <View style={styles.linkRow}>
       <View
-        style={[styles.linkBox, { borderColor: color.controlBorder }]}
+        style={[styles.linkBox, { backgroundColor: color.fill }]}
         accessible
         accessibilityLabel={`Customer link, ${url}`}
       >
@@ -804,7 +799,6 @@ const styles = StyleSheet.create({
   },
   suggestionText: { ...face.medium, fontSize: 15, lineHeight: 20 },
   well: { borderRadius: shape.block, padding: space["3"], gap: space["2"] },
-  pair: { flexDirection: "row", gap: space["3"] },
   lineFoot: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   addRow: { flexDirection: "row", alignItems: "flex-end", gap: space["3"] },
   totals: { gap: 4, maxWidth: 384 },
@@ -815,7 +809,6 @@ const styles = StyleSheet.create({
   linkBox: {
     flex: 1,
     minHeight: minTap,
-    borderWidth: 1,
     borderRadius: shape.pill,
     paddingHorizontal: space["3"],
     justifyContent: "center",

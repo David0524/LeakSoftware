@@ -118,56 +118,58 @@ export default function ComponentScreen() {
       }
     >
       <View style={styles.form}>
-        <Select
-          label="Result"
-          options={[
-            { value: TO_DO, label: "To Do" },
-            ...verdictOptions(type).map((o) => ({ value: o.value as string, label: o.label })),
-          ]}
-          value={verdict ?? TO_DO}
-          onChange={(v) => choose(v === TO_DO ? null : (v as Verdict))}
-        />
-        {needsWhere ? (
+        <Group>
+          <Select
+            label="Result"
+            options={[
+              { value: TO_DO, label: "To Do" },
+              ...verdictOptions(type).map((o) => ({ value: o.value as string, label: o.label })),
+            ]}
+            value={verdict ?? TO_DO}
+            onChange={(v) => choose(v === TO_DO ? null : (v as Verdict))}
+          />
+          {needsWhere ? (
+            <Field
+              label="Where"
+              value={where.value}
+              onChangeText={where.onChangeText}
+              onBlur={where.onBlur}
+              placeholder="Where? Under the deck, at the throat…"
+              hint={where.justSaved ? "Saved" : undefined}
+            />
+          ) : null}
+          {verdict === "na" && config.exclusionReasons.length ? (
+            <Select
+              label="Why it was skipped (optional)"
+              options={[
+                { value: "", label: "No reason given" },
+                ...config.exclusionReasons.map((r) => ({ value: r.label, label: r.label })),
+              ]}
+              value={result?.exclusion_reason ?? ""}
+              onChange={(v) => save({ exclusion_reason: v || null })}
+            />
+          ) : null}
+          {type.methods.length ? (
+            <Select
+              label="Method (optional)"
+              options={[
+                { value: "", label: "Not recorded" },
+                ...type.methods.map((m) => ({ value: m, label: m })),
+              ]}
+              value={result?.method ?? ""}
+              onChange={(v) => save({ method: v || null })}
+            />
+          ) : null}
           <Field
-            label="Where"
-            value={where.value}
-            onChangeText={where.onChangeText}
-            onBlur={where.onBlur}
-            placeholder="Where? Under the deck, at the throat…"
-            hint={where.justSaved ? "Saved" : undefined}
+            label="Notes (optional)"
+            value={notes.value}
+            onChangeText={notes.onChangeText}
+            onBlur={notes.onBlur}
+            multiline
+            placeholder="What you saw"
+            hint={notes.justSaved ? "Saved" : undefined}
           />
-        ) : null}
-        {verdict === "na" && config.exclusionReasons.length ? (
-          <Select
-            label="Why it was skipped (optional)"
-            options={[
-              { value: "", label: "No reason given" },
-              ...config.exclusionReasons.map((r) => ({ value: r.label, label: r.label })),
-            ]}
-            value={result?.exclusion_reason ?? ""}
-            onChange={(v) => save({ exclusion_reason: v || null })}
-          />
-        ) : null}
-        {type.methods.length ? (
-          <Select
-            label="Method (optional)"
-            options={[
-              { value: "", label: "Not recorded" },
-              ...type.methods.map((m) => ({ value: m, label: m })),
-            ]}
-            value={result?.method ?? ""}
-            onChange={(v) => save({ method: v || null })}
-          />
-        ) : null}
-        <Field
-          label="Notes (optional)"
-          value={notes.value}
-          onChangeText={notes.onChangeText}
-          onBlur={notes.onBlur}
-          multiline
-          placeholder="What you saw"
-          hint={notes.justSaved ? "Saved" : undefined}
-        />
+        </Group>
       </View>
 
       <MediaSection title="Photos and Recordings" target={{ jobId, componentId }} />

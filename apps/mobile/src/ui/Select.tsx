@@ -11,7 +11,7 @@ import {
   type ViewStyle,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { T } from "./components";
+import { ValueRow } from "./components";
 import { Glass } from "./Glass";
 import { TechDot } from "./TechDot";
 import { haptics } from "./haptics";
@@ -153,8 +153,10 @@ function MenuSheet({ config, onClose }: { config: MenuConfig | null; onClose: ()
 }
 
 /**
- * A select (spec 3.14): an outlined field showing the chosen value ("Choose…" until there is
- * one) with an up-down chevron; tapping opens the choices. The label sits above it.
+ * A select (spec 3.14, iOS grouped rows since 2026-12-18): a row with the label on the left
+ * and the chosen value ("Choose…" until there is one) at its end in gray with an up/down
+ * chevron; tapping opens the choices. Alone it is a one-row card; in a Group or FieldGroup,
+ * one of its rows.
  */
 export function Select<V extends string>({
   label,
@@ -166,6 +168,7 @@ export function Select<V extends string>({
   error,
   disabled = false,
   style,
+  testID,
 }: {
   label?: string;
   options: { value: V; label: string }[];
@@ -176,65 +179,68 @@ export function Select<V extends string>({
   error?: string;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
+  testID?: string;
 }) {
   const menu = useMenu();
   const current = options.find((o) => o.value === value)?.label;
   return (
-    <View style={[styles.field, style]}>
-      {label ? <T variant="bodyMedium">{label}</T> : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={
-          label ? `${label}, ${current ?? placeholder}` : (current ?? placeholder)
-        }
-        accessibilityHint={error ?? hint}
-        accessibilityState={{ disabled }}
-        disabled={disabled}
-        android_ripple={{ color: color.ripple }}
-        onPress={() =>
-          menu.open({
-            title: label,
-            items: options.map((o) => ({
-              label: o.label,
-              checked: o.value === value,
-              onPress: () => {
-                if (o.value === value) return;
-                haptics.selection();
-                onChange(o.value);
-              },
-            })),
-          })
-        }
-        style={({ pressed }) => [
-          styles.box,
-          {
-            backgroundColor: color.surface,
-            borderColor: error ? color.fail : color.controlBorder,
-          },
-          pressed && { opacity: 0.7 },
-          disabled && { opacity: 0.5 },
-        ]}
-      >
-        <Text
-          style={[type.body, styles.value, { color: color.text }]}
-          numberOfLines={1}
-          maxFontSizeMultiplier={MAX_TEXT_SCALE}
-        >
-          {current ?? placeholder}
-        </Text>
-        <WebIcon name="updown" size={16} color={color.text} strokeWidth={2.2} />
-      </Pressable>
-      {error ? (
-        <T variant="secondary" style={{ color: color.fail }}>
-          {error}
-        </T>
-      ) : hint ? (
-        <T variant="secondary" muted>
-          {hint}
-        </T>
-      ) : null}
+    <ValueRow
+      kind="menu"
+      label={label}
+      value={current ?? placeholder}
+      empty={current === undefined}
+      hint={hint}
+      error={error}
+      disabled={disabled}
+      style={style}
+      testID={testID}
+      accessibilityLabel={label ? `${label}, ${current ?? placeholder}` : (current ?? placeholder)}
+      onPress={() =>
+        menu.open({
+          title: label,
+          items: options.map((o) => ({
+            label: o.label,
+            checked: o.value === value,
+            onPress: () => {
+              if (o.value === value) return;
+              haptics.selection();
+              onChange(o.value);
+            },
+          })),
+        })
+      }
+    >
       {menu.element}
-    </View>
+    </ValueRow>
+  );
+}
+
+/** Choose one of several values: a Select row that says "Choose" until something is chosen. */
+export function PickerRow<V extends string>({
+  label,
+  options,
+  value,
+  onChange,
+  error,
+  placeholder = "Choose",
+}: {
+  label: string;
+  options: { value: V; label: string }[];
+  value: V | null;
+  onChange: (v: V) => void;
+  error?: string;
+  /** Shown when nothing is chosen yet. */
+  placeholder?: string;
+}) {
+  return (
+    <Select
+      label={label}
+      options={options}
+      value={value}
+      onChange={onChange}
+      error={error}
+      placeholder={placeholder}
+    />
   );
 }
 
@@ -305,16 +311,4 @@ const styles = StyleSheet.create({
     gap: space["2"],
   },
   actionText: { ...face.regular, fontSize: 20, lineHeight: 25, textAlign: "center" },
-  field: { gap: space["1"] },
-  box: {
-    minHeight: minTap,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
-    paddingVertical: space["2"],
-    flexDirection: "row",
-    alignItems: "center",
-    gap: space["2"],
-  },
-  value: { flex: 1 },
 });

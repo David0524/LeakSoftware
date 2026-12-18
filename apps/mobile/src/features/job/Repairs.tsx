@@ -69,8 +69,9 @@ export function RepairFields({
   errors?: RepairCheck["errors"];
 }) {
   const typed = !items.length || draft.pick === REPAIR_CUSTOM;
+  // One card, its fields as rows (iOS grouped rows, 2026-12-18).
   return (
-    <>
+    <Group>
       {items.length ? (
         <Select
           label={label}
@@ -96,7 +97,7 @@ export function RepairFields({
         keyboardType="decimal-pad"
         error={errors?.price}
       />
-    </>
+    </Group>
   );
 }
 

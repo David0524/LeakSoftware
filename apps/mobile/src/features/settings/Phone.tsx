@@ -31,7 +31,6 @@ import {
   FieldGroup,
   FieldRow,
   Group,
-  PickerRow,
   ListRow,
   Notice,
   Screen,
@@ -40,6 +39,7 @@ import {
   T,
   Toggle,
 } from "../../ui/components";
+import { PickerRow } from "../../ui/Select";
 import { confirmDestructive } from "../../ui/confirm";
 import { haptics } from "../../ui/haptics";
 import { color, MAX_TEXT_SCALE, space, type } from "../../ui/theme";

@@ -70,7 +70,17 @@ import {
 } from "../../data/chemicals";
 import { getServices } from "../../lib/services";
 import { useCompany } from "../../state/session";
-import { Button, Check, Chevron, Group, Notice, Section, T, Toggle } from "../../ui/components";
+import {
+  Button,
+  Check,
+  Chevron,
+  Field,
+  Group,
+  Notice,
+  Section,
+  T,
+  Toggle,
+} from "../../ui/components";
 import { haptic, haptics } from "../../ui/haptics";
 import { ModalSheet, useUnsavedChanges } from "../../ui/ModalSheet";
 import { Select } from "../../ui/Select";
@@ -520,7 +530,7 @@ const Body = memo(function Body({
       ) : null}
 
       <Section title="Suggestions Use">
-        <View style={{ gap: space["3"] }}>
+        <Group>
           <Select
             label="Chlorine"
             value={chlorine}
@@ -539,25 +549,17 @@ const Body = memo(function Body({
               label,
             }))}
           />
-        </View>
+        </Group>
       </Section>
 
       <View style={{ gap: 4 }}>
-        <T variant="bodyMedium">Notes</T>
-        <TextInput
-          accessibilityLabel="Notes"
+        <Field
+          label="Notes"
           value={notes}
           multiline
           placeholder="Anything the customer should know"
-          placeholderTextColor={color.placeholder}
-          maxFontSizeMultiplier={MAX_TEXT_SCALE}
           onBlur={flush}
           onChangeText={change(setNotes)}
-          style={[
-            type.body,
-            styles.notes,
-            { borderColor: color.controlBorder, backgroundColor: color.surface, color: color.text },
-          ]}
         />
         {history.note ? (
           // Last visit's notes, where this visit's go (owner, 2026-10-26).
@@ -1393,14 +1395,7 @@ const styles = StyleSheet.create({
     paddingTop: space["4"],
     minHeight: minTap,
   },
-  notes: {
-    minHeight: 80,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    textAlignVertical: "top",
-  },
+
   noteInput: { flex: 1, minHeight: minTap, textAlign: "right" },
   stepper: { height: 44, flexDirection: "row", alignItems: "center", borderRadius: 999 },
   stepButton: { width: 56, height: 44, alignItems: "center", justifyContent: "center" },

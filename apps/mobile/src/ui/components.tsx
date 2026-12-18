@@ -93,7 +93,6 @@ import {
   useKeepFieldVisible,
   useKeyboardOpen,
 } from "./keyboard";
-import { chooseAction } from "./confirm";
 import { phoneEdit } from "../lib/phoneTyping";
 
 // The app's building blocks, drawn like the phone website on iPhone and Android (spec 3).
@@ -559,6 +558,11 @@ function useHeaderHeightSafe(): number {
 // Blocks: cards, grouped lists, section labels, notices, empty states
 // ---------------------------------------------------------------------------
 
+/** Fields inside a grouped card render as its rows; outside one, each is a one-row card. */
+const InFieldGroup = createContext(false);
+/** Inside a soft card: a lone field's card is gray (`fill`) so it still reads on white. */
+const OnCard = createContext(false);
+
 /** A soft card (spec 3.3): surface, radius 20, the soft shadow, 20 padding. */
 export function Card({
   children,
@@ -571,7 +575,9 @@ export function Card({
 }) {
   return (
     <View style={[styles.card, { backgroundColor: color.surface, padding }, cardShadow(), style]}>
-      {children}
+      <OnCard.Provider value>
+        <InFieldGroup.Provider value={false}>{children}</InFieldGroup.Provider>
+      </OnCard.Provider>
     </View>
   );
 }
@@ -996,10 +1002,37 @@ function PillButton({
 // Fields (spec 3.14)
 // ---------------------------------------------------------------------------
 
+/** A label longer than this goes above its value in the row (as the website). */
+const LONG_LABEL = 18;
+
 /**
- * An outlined field: the label above, the box, a hint or error under it. `labelInside` (forms
- * that fill in something new): a one-row grouped card instead, its label the placeholder
- * (FieldRow's `labelInside`).
+ * The card a field sits in (owner, 2026-12-18: "These text boxes don't feel very iOS/Swift"):
+ * inside a Group or FieldGroup the field is just a row; on its own it is a one-row inset
+ * grouped card, as on the website.
+ */
+export function FieldCard({
+  children,
+  style,
+}: {
+  children: ReactNode;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const inGroup = useContext(InFieldGroup);
+  const onCard = useContext(OnCard);
+  if (inGroup) return style ? <View style={style}>{children}</View> : <>{children}</>;
+  return (
+    <View style={[styles.group, { backgroundColor: onCard ? color.fill : color.surface }, style]}>
+      <InFieldGroup.Provider value>{children}</InFieldGroup.Provider>
+    </View>
+  );
+}
+
+/**
+ * A text field (spec 3.14, iOS grouped rows since 2026-12-18): a row with the label on the left
+ * and the borderless field filling the rest; numbers sit at the row's end. A long label, or
+ * longer text (`multiline`), goes above the field in the row. The hint or error sits under it.
+ * In a Group or FieldGroup it is one of its rows; alone it is a one-row card. `labelInside`
+ * (forms that fill in something new): the label is the placeholder (FieldRow's `labelInside`).
  */
 export function Field({
   label,
@@ -1015,58 +1048,20 @@ export function Field({
   ref?: Ref<TextInput>;
   labelInside?: boolean;
 }) {
-  const [focused, setFocused] = useState(false);
-  // Typing and selecting text never change the job section (owner, 2026-10-20).
-  const noSwipe = useNoSwipe();
-  const phone = usePhoneTyping(input);
-  if (labelInside)
-    return (
-      <Group>
-        <FieldRow {...input} ref={ref} label={label} error={error} hint={hint} labelInside />
-      </Group>
-    );
+  const stacked = Boolean(input.multiline) || label.length > LONG_LABEL;
   return (
-    <View style={styles.field}>
-      <T variant="bodyMedium">{label}</T>
-      <TextInput
-        {...noSwipe}
-        ref={ref}
-        placeholderTextColor={color.placeholder}
-        maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    <FieldCard>
+      <FieldRow
         {...input}
-        {...phone}
-        onFocus={(e) => {
-          setFocused(true);
-          noteFieldFocus();
-          input.onFocus?.(e);
-        }}
-        onBlur={(e) => {
-          setFocused(false);
-          input.onBlur?.(e);
-        }}
-        accessibilityLabel={label}
-        accessibilityHint={error ?? hint}
-        style={[
-          styles.input,
-          {
-            backgroundColor: color.surface,
-            borderColor: error ? color.fail : color.controlBorder,
-            color: color.text,
-          },
-          focused && focusRing(),
-          input.multiline && styles.multiline,
-        ]}
+        ref={ref}
+        label={label}
+        error={error}
+        hint={hint}
+        labelInside={labelInside}
+        layout={labelInside ? undefined : stacked ? "stacked" : "inline"}
+        autoLabel
       />
-      {error ? (
-        <T variant="secondary" style={{ color: color.fail }}>
-          {error}
-        </T>
-      ) : hint ? (
-        <T variant="secondary" muted>
-          {hint}
-        </T>
-      ) : null}
-    </View>
+    </FieldCard>
   );
 }
 
@@ -1076,7 +1071,7 @@ function focusRing(): ViewStyle {
 }
 
 /**
- * A search field (Jobs, Customers): outlined, a magnifying glass at the left and a clear
+ * A search field (Jobs, Customers): iOS's filled gray search field, no outline, a magnifying glass at the left and a clear
  * button while it has text. It filters as you type; there is no Search button.
  */
 export function SearchField({
@@ -1092,13 +1087,7 @@ export function SearchField({
 }) {
   const [focused, setFocused] = useState(false);
   return (
-    <View
-      style={[
-        styles.search,
-        { backgroundColor: color.surface, borderColor: color.controlBorder },
-        focused && focusRing(),
-      ]}
-    >
+    <View style={[styles.search, { backgroundColor: color.fill }, focused && focusRing()]}>
       <WebIcon name="search" size={20} color={color.textMuted} />
       <TextInput
         value={value}
@@ -1549,24 +1538,37 @@ export function Group({
   /** Where the hairline starts; larger when rows lead with an icon or number. */
   separatorInset?: number;
 }) {
-  const rows = Children.toArray(children).filter(isValidElement);
+  const rows = groupRows(children);
   return (
     <View style={[styles.group, { backgroundColor: color.surface }, style]}>
-      {rows.map((row, i) => (
-        <Fragment key={row.key ?? i}>
-          {i > 0 ? (
-            <View
-              style={[
-                styles.separator,
-                { marginLeft: separatorInset, backgroundColor: color.separator },
-              ]}
-            />
-          ) : null}
-          {row}
-        </Fragment>
-      ))}
+      <InFieldGroup.Provider value>
+        {rows.map(([key, row], i) => (
+          <Fragment key={key}>
+            {i > 0 ? (
+              <View
+                style={[
+                  styles.separator,
+                  { marginLeft: separatorInset, backgroundColor: color.separator },
+                ]}
+              />
+            ) : null}
+            {row}
+          </Fragment>
+        ))}
+      </InFieldGroup.Provider>
     </View>
   );
+}
+
+/** A Group's rows, with the rows inside fragments (`<>…</>`) counted one by one. */
+function groupRows(children: ReactNode, prefix = ""): [string, ReactElement][] {
+  return Children.toArray(children).flatMap((child, i): [string, ReactElement][] => {
+    if (!isValidElement(child)) return [];
+    const key = `${prefix}${child.key ?? i}`;
+    if (child.type === Fragment)
+      return groupRows((child.props as { children?: ReactNode }).children, `${key}/`);
+    return [[key, child]];
+  });
 }
 
 /** The row chevron: "›" in the muted color at 70%. */
@@ -1880,9 +1882,12 @@ export function FieldRow({
   ref,
   accessory,
   footer,
+  autoLabel = false,
   ...input
 }: TextInputProps & {
   label: string;
+  /** The label takes its own width instead of the group's (a lone Field). */
+  autoLabel?: boolean;
   /** The label is the placeholder, with none beside the field (see above). */
   labelInside?: boolean;
   error?: string;
@@ -1925,6 +1930,11 @@ export function FieldRow({
   const shown = mode === "inline" && fontScale >= 1.35 ? "stacked" : mode;
   const numeric = ios && NUMERIC_KEYBOARDS.has(String(input.keyboardType ?? ""));
   const scaledWidth = labelWidth * Math.min(fontScale, 1.35);
+  // Numbers (hours, prices, gallons) sit at the row's end, as iOS shows a value.
+  const atEnd =
+    shown === "inline" &&
+    !accessory &&
+    ["decimal-pad", "number-pad", "numeric"].includes(String(input.keyboardType ?? ""));
 
   const noSwipe = useNoSwipe();
   const phone = usePhoneTyping(input);
@@ -1940,6 +1950,10 @@ export function FieldRow({
       {...(wrap ? { multiline: true, submitBehavior: "blurAndSubmit" as const } : null)}
       {...input}
       {...phone}
+      onFocus={(e) => {
+        noteFieldFocus();
+        input.onFocus?.(e);
+      }}
       placeholder={inside ? label : (input.placeholder ?? (shown === "full" ? label : undefined))}
       accessibilityLabel={label}
       accessibilityHint={error ?? hint}
@@ -1950,6 +1964,7 @@ export function FieldRow({
         shown === "stacked" && styles.rowInputStacked,
         multiline && styles.rowMultiline,
         wrap && shown !== "stacked" && styles.rowWrap,
+        atEnd && [styles.rowNumber, tabular],
       ]}
     />
   );
@@ -1968,7 +1983,11 @@ export function FieldRow({
       {shown === "inline" ? (
         <View style={styles.formInline}>
           <Text
-            style={[type.body, { color: color.text, width: scaledWidth }]}
+            style={[
+              type.body,
+              { color: color.text },
+              autoLabel ? styles.rowLabelAuto : { width: scaledWidth },
+            ]}
             maxFontSizeMultiplier={MAX_TEXT_SCALE}
             importantForAccessibility="no"
             accessibilityElementsHidden
@@ -1982,7 +2001,7 @@ export function FieldRow({
         <>
           {shown === "stacked" ? (
             <Text
-              style={[type.secondary, { color: color.textMuted }]}
+              style={[type.body, { color: color.text }]}
               maxFontSizeMultiplier={MAX_TEXT_SCALE}
               importantForAccessibility="no"
               accessibilityElementsHidden
@@ -2032,65 +2051,132 @@ export function FieldRow({
 }
 
 /**
- * Choose one of several values. iPhone: a row showing the current value with a chevron that
- * opens an action sheet of the choices. Android: the pills (Choice) until the drawn dropdown
- * menu lands with the forms' restyle.
+ * A row that opens a picker (spec 3.14, iOS grouped rows): the label on the left and, at the
+ * row's end, either the chosen value in muted gray with an up/down chevron (`kind` "menu", a
+ * select) or the value in a gray pill (`kind` "pill", a date or time, as iOS's compact
+ * DatePicker). A long label goes above a menu's value, which then reads in link blue. Alone
+ * it is a one-row card; in a Group or FieldGroup, one of its rows. The whole row is the tap
+ * target.
  */
-export function PickerRow<V extends string>({
+export function ValueRow({
   label,
-  options,
   value,
-  onChange,
+  empty = false,
+  kind,
+  onPress,
+  accessibilityLabel,
+  hint,
   error,
-  placeholder = "Choose",
+  disabled = false,
+  style,
+  testID,
+  children,
 }: {
-  label: string;
-  options: { value: V; label: string }[];
-  value: V | null;
-  onChange: (v: V) => void;
+  label?: string;
+  /** What is shown: the choice, "Dec 18, 2026", "9:00 AM", or the placeholder. */
+  value: string;
+  /** `value` is the placeholder: shown in placeholder gray. */
+  empty?: boolean;
+  kind: "menu" | "pill";
+  onPress: () => void;
+  accessibilityLabel: string;
+  hint?: string;
   error?: string;
-  /** Shown when nothing is chosen yet (iPhone). */
-  placeholder?: string;
+  disabled?: boolean;
+  style?: StyleProp<ViewStyle>;
+  testID?: string;
+  /** Anything the row brings along (a drawn menu, a sheet). */
+  children?: ReactNode;
 }) {
-  if (!ios)
-    return (
-      <View style={[styles.field, styles.rowPad]}>
-        <Choice label={label} options={options} value={value} onChange={onChange} />
+  const { fontScale } = useWindowDimensions();
+  // On a white card the rows are gray, so the pill is white there.
+  const onCard = useContext(OnCard);
+  const pill = kind === "pill";
+  const stacked = !pill && Boolean(label) && (label!.length > LONG_LABEL || fontScale >= 1.35);
+  const valueColor = empty
+    ? color.placeholder
+    : pill || !label
+      ? color.text
+      : stacked
+        ? color.link
+        : color.textMuted;
+  const shownValue = (
+    <Text
+      style={[
+        type.body,
+        pill && tabular,
+        { color: valueColor },
+        !pill && (label && !stacked ? styles.valueEnd : styles.valueStart),
+      ]}
+      numberOfLines={1}
+      maxFontSizeMultiplier={MAX_TEXT_SCALE}
+    >
+      {value}
+    </Text>
+  );
+  return (
+    <FieldCard style={style}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={accessibilityLabel}
+        accessibilityHint={error ?? hint}
+        accessibilityState={{ disabled }}
+        disabled={disabled}
+        testID={testID}
+        onPress={onPress}
+        android_ripple={{ color: color.ripple }}
+        style={({ pressed }) => [
+          styles.formRow,
+          pill && styles.valueRowPill,
+          stacked && styles.formRowStacked,
+          (error || hint) && styles.formRowNote,
+          pressed && ios && { backgroundColor: color.rowPressed },
+          disabled && { opacity: 0.5 },
+        ]}
+      >
+        {stacked ? (
+          <Text style={[type.body, { color: color.text }]} maxFontSizeMultiplier={MAX_TEXT_SCALE}>
+            {label}
+          </Text>
+        ) : null}
+        <View style={styles.valueRow}>
+          {label && !stacked ? (
+            <Text
+              style={[type.body, { color: color.text }, pill ? styles.valueLabelFill : null]}
+              maxFontSizeMultiplier={MAX_TEXT_SCALE}
+            >
+              {label}
+            </Text>
+          ) : null}
+          {pill ? (
+            <View
+              style={[
+                styles.valuePill,
+                { backgroundColor: onCard ? color.surface : color.fill },
+                error ? { borderWidth: 2, borderColor: color.fail } : null,
+              ]}
+            >
+              {shownValue}
+            </View>
+          ) : (
+            <>
+              {shownValue}
+              <WebIcon name="updown" size={16} color={color.textMuted} strokeWidth={2.2} />
+            </>
+          )}
+        </View>
         {error ? (
           <T variant="secondary" style={{ color: color.fail }}>
             {error}
           </T>
-        ) : null}
-      </View>
-    );
-  const current = options.find((o) => o.value === value)?.label;
-  return (
-    <ListRow
-      title={label}
-      detail={current ?? placeholder}
-      subtitle={
-        error ? (
-          <T variant="secondary" style={{ color: color.fail }}>
-            {error}
+        ) : hint ? (
+          <T variant="secondary" muted>
+            {hint}
           </T>
-        ) : undefined
-      }
-      accessibilityLabel={`${label}, ${current ?? placeholder}`}
-      accessibilityHint={error}
-      onPress={() =>
-        chooseAction({
-          title: label,
-          actions: options.map((o) => ({
-            label: o.value === value ? `${o.label} ✓` : o.label,
-            onPress: () => {
-              if (o.value === value) return;
-              haptics.selection();
-              onChange(o.value);
-            },
-          })),
-        })
-      }
-    />
+        ) : null}
+      </Pressable>
+      {children}
+    </FieldCard>
   );
 }
 
@@ -2331,19 +2417,8 @@ const styles = StyleSheet.create({
   },
   pillDot: { flexDirection: "row", alignItems: "center", gap: space["2"] },
   field: { gap: space["1"] },
-  input: {
-    minHeight: minTap,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
-    paddingVertical: space["2"],
-    ...face.regular,
-    fontSize: 17,
-  },
-  multiline: { minHeight: 96, textAlignVertical: "top" },
   search: {
     minHeight: minTap,
-    borderWidth: 1,
     borderRadius: shape.field,
     paddingLeft: space["3"],
     flexDirection: "row",
@@ -2459,6 +2534,20 @@ const styles = StyleSheet.create({
   rowInputStacked: { minHeight: 34 },
   rowMultiline: { minHeight: 96, paddingTop: 11, paddingBottom: 11, textAlignVertical: "top" },
   rowWrap: { paddingTop: 11, paddingBottom: 11 },
+  rowNumber: { textAlign: "right" },
+  rowLabelAuto: { flexShrink: 0, maxWidth: "50%" },
+  valueRow: { flexDirection: "row", alignItems: "center", gap: space["3"], minHeight: 34 },
+  valueRowPill: { paddingVertical: 5 },
+  valueLabelFill: { flex: 1 },
+  valueStart: { flex: 1 },
+  valueEnd: { flex: 1, textAlign: "right" },
+  valuePill: {
+    minHeight: 34,
+    borderRadius: shape.picker,
+    paddingHorizontal: space["3"],
+    justifyContent: "center",
+    flexShrink: 0,
+  },
   accessory: {
     flexDirection: "row",
     justifyContent: "flex-end",

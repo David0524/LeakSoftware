@@ -788,7 +788,8 @@ function NewJobForm() {
           />
         ) : null}
         {plan ? (
-          <>
+          // One card for the plan's fields (iOS grouped rows, owner 2026-12-18).
+          <Group>
             <DateField
               label="First visit"
               value={planForm.startsOn}
@@ -853,7 +854,7 @@ function NewJobForm() {
               )}
               hint={PLAN_INVOICE_DAY_FOOTER}
             />
-          </>
+          </Group>
         ) : (
           <>
             <Segmented
@@ -879,25 +880,22 @@ function NewJobForm() {
                   }
                   onChange={set("scheduleDate")}
                 />
-                <View style={styles.cols}>
-                  <View style={{ flex: 1 }}>
-                    <DateField
-                      label="Date"
-                      value={form.scheduleDate}
-                      onChange={set("scheduleDate")}
-                      today={today}
-                      error={errors.scheduleDate}
-                    />
-                  </View>
-                  <View style={{ flex: 1 }}>
-                    <TimeField
-                      label="Time"
-                      value={form.scheduleTime}
-                      onChange={set("scheduleTime")}
-                      error={errors.scheduleTime}
-                    />
-                  </View>
-                </View>
+                {/* Date and Time as rows of one card, as iPhone Calendar's New Event. */}
+                <Group>
+                  <DateField
+                    label="Date"
+                    value={form.scheduleDate}
+                    onChange={set("scheduleDate")}
+                    today={today}
+                    error={errors.scheduleDate}
+                  />
+                  <TimeField
+                    label="Time"
+                    value={form.scheduleTime}
+                    onChange={set("scheduleTime")}
+                    error={errors.scheduleTime}
+                  />
+                </Group>
                 {usualNote ? (
                   <T variant="secondary" style={{ color: color.pass }}>
                     {usualNote}
@@ -973,8 +971,10 @@ function NewJobForm() {
               value={poolType}
               onChange={setPoolType}
             />
-            <Toggle label="Has a spa" value={hasSpa} onChange={setHasSpa} />
-            {leak || inspection ? null : gallonsField}
+            <Group>
+              <Toggle inList label="Has a spa" value={hasSpa} onChange={setHasSpa} />
+              {leak || inspection ? null : gallonsField}
+            </Group>
             {leak ? (
               <ShapePicker
                 value={shape}
@@ -1059,7 +1059,6 @@ function NewJobForm() {
 }
 
 const styles = StyleSheet.create({
-  cols: { flexDirection: "row", gap: space["3"] },
   // Each added repair under a hairline, its name and Remove on one line.
   addedRepair: {
     gap: space["3"],

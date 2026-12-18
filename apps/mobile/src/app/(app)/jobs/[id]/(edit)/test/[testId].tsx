@@ -13,7 +13,15 @@ import type { JsonValue } from "@leakbook/sync";
 import { useInspectionConfig, useJobInspection } from "../../../../../../data/inspection";
 import { useCompany, useSession } from "../../../../../../state/session";
 import { MediaSection } from "../../../../../../features/media/MediaSection";
-import { Button, Field, HeaderButton, Notice, Screen, T } from "../../../../../../ui/components";
+import {
+  Button,
+  Field,
+  HeaderButton,
+  Notice,
+  Screen,
+  T,
+  Group,
+} from "../../../../../../ui/components";
 import { OUTCOME_LABELS } from "../../../../../../features/inspection/OutcomeChip";
 import { deleteTest } from "../../../../../../features/inspection/remove";
 import { haptics } from "../../../../../../ui/haptics";
@@ -196,93 +204,97 @@ export default function TestScreen() {
       {bar}
       <View style={styles.form}>
         <DraftNote draft={draft} />
-        {existing || savedId ? null : (
+        <Group>
+          {existing || savedId ? null : (
+            <Select
+              label="Test"
+              options={config.testTypes.map((t) => ({ value: t.id, label: t.name }))}
+              value={typeId}
+              onChange={(v) => {
+                setTypeId(v);
+                setValues({});
+                setResult("");
+              }}
+              error={errors.type}
+            />
+          )}
           <Select
-            label="Test"
-            options={config.testTypes.map((t) => ({ value: t.id, label: t.name }))}
-            value={typeId}
-            onChange={(v) => {
-              setTypeId(v);
-              setValues({});
-              setResult("");
-            }}
-            error={errors.type}
+            label="Item (optional)"
+            options={[
+              { value: "", label: "Whole job" },
+              ...insp.components.map((c) => ({ value: c.id, label: c.label })),
+            ]}
+            value={componentId}
+            onChange={setComponentId}
           />
-        )}
-        <Select
-          label="Item (optional)"
-          options={[
-            { value: "", label: "Whole job" },
-            ...insp.components.map((c) => ({ value: c.id, label: c.label })),
-          ]}
-          value={componentId}
-          onChange={setComponentId}
-        />
-        {fields.map((f) => {
-          const label = f.unit ? `${f.label} (${f.unit})` : f.label;
-          const set = (v: string) => {
-            setValues((s) => ({ ...s, [f.key]: v }));
-            // A field's error goes once it's edited.
-            setErrors(({ [f.key]: _, ...rest }) => rest);
-          };
-          if (f.type === "select")
+          {fields.map((f) => {
+            const label = f.unit ? `${f.label} (${f.unit})` : f.label;
+            const set = (v: string) => {
+              setValues((s) => ({ ...s, [f.key]: v }));
+              // A field's error goes once it's edited.
+              setErrors(({ [f.key]: _, ...rest }) => rest);
+            };
+            if (f.type === "select")
+              return (
+                <Select
+                  key={f.key}
+                  label={label}
+                  options={[
+                    { value: "", label: "Choose…" },
+                    ...(f.options ?? []).map((o) => ({ value: o, label: o })),
+                  ]}
+                  value={values[f.key] ?? ""}
+                  onChange={set}
+                  error={errors[f.key]}
+                />
+              );
+            const next = f.type === "textarea" ? undefined : nextOf(f.key);
             return (
-              <Select
+              <Field
                 key={f.key}
+                ref={refFor(f.key)}
                 label={label}
-                options={[
-                  { value: "", label: "Choose…" },
-                  ...(f.options ?? []).map((o) => ({ value: o, label: o })),
-                ]}
                 value={values[f.key] ?? ""}
-                onChange={set}
+                onChangeText={set}
+                {...(f.type === "textarea"
+                  ? null
+                  : {
+                      returnKeyType: next ? ("next" as const) : ("done" as const),
+                      submitBehavior: next ? ("submit" as const) : ("blurAndSubmit" as const),
+                      onSubmitEditing: () => (next ? refFor(next.key).current?.focus() : undefined),
+                    })}
+                multiline={f.type === "textarea"}
+                keyboardType={f.type === "number" ? "decimal-pad" : "default"}
+                autoCapitalize={f.type === "number" ? "none" : "sentences"}
                 error={errors[f.key]}
               />
             );
-          const next = f.type === "textarea" ? undefined : nextOf(f.key);
-          return (
-            <Field
-              key={f.key}
-              ref={refFor(f.key)}
-              label={label}
-              value={values[f.key] ?? ""}
-              onChangeText={set}
-              {...(f.type === "textarea"
-                ? null
-                : {
-                    returnKeyType: next ? ("next" as const) : ("done" as const),
-                    submitBehavior: next ? ("submit" as const) : ("blurAndSubmit" as const),
-                    onSubmitEditing: () => (next ? refFor(next.key).current?.focus() : undefined),
-                  })}
-              multiline={f.type === "textarea"}
-              keyboardType={f.type === "number" ? "decimal-pad" : "default"}
-              autoCapitalize={f.type === "number" ? "none" : "sentences"}
-              error={errors[f.key]}
-            />
-          );
-        })}
+          })}
+        </Group>
         {calc?.summary ? (
           <View accessibilityLiveRegion="polite">
             <T variant="bodyEmphasis">{calc.summary}</T>
           </View>
         ) : null}
-        <Select
-          label="Result"
-          options={[
-            {
-              value: "" as const,
-              label: calc?.suggested
-                ? `Use the calculation (${OUTCOME_LABELS[calc.suggested]})`
-                : "Not decided",
-            },
-            ...(type?.result_options ?? (["pass", "fail", "inconclusive"] as Outcome[])).map(
-              (o) => ({ value: o, label: OUTCOME_LABELS[o] }),
-            ),
-          ]}
-          value={result}
-          onChange={setResult}
-        />
-        <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+        <Group>
+          <Select
+            label="Result"
+            options={[
+              {
+                value: "" as const,
+                label: calc?.suggested
+                  ? `Use the calculation (${OUTCOME_LABELS[calc.suggested]})`
+                  : "Not decided",
+              },
+              ...(type?.result_options ?? (["pass", "fail", "inconclusive"] as Outcome[])).map(
+                (o) => ({ value: o, label: OUTCOME_LABELS[o] }),
+              ),
+            ]}
+            value={result}
+            onChange={setResult}
+          />
+          <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline />
+        </Group>
         {/* Shown from the start: Add Photo saves a new test first (owner, 2026-10-20). */}
         <MediaSection
           title="Photos"

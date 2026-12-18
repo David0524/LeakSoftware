@@ -42,7 +42,7 @@ import {
 import { queuedMessage } from "../../lib/reportRequests";
 import { getServices } from "../../lib/services";
 import { useCanContact, useCompany, useSession } from "../../state/session";
-import { Button, Card, Field, Notice, T } from "../../ui/components";
+import { Button, Card, Field, Notice, T, Group } from "../../ui/components";
 import { confirmDestructive } from "../../ui/confirm";
 import { haptic, haptics } from "../../ui/haptics";
 import { color, face, MAX_TEXT_SCALE, minTap, space } from "../../ui/theme";
@@ -546,21 +546,27 @@ export function ReportTab({
                 disabled={busy !== null}
                 onPress={() => setPicking(true)}
               />
-              {sections.map((s) => (
-                <Field
-                  key={`${draft.id}-${s.key}`}
-                  label={s.title}
-                  value={edits[s.key] ?? s.text}
-                  onChangeText={(v) => {
-                    setSaved(false);
-                    setEdits((e) => ({ ...e, [s.key]: v }));
-                    if (timer.current) clearTimeout(timer.current);
-                    timer.current = setTimeout(() => persistNow.current(false), AUTOSAVE_DELAY_MS);
-                  }}
-                  onBlur={() => persist(true)}
-                  multiline
-                />
-              ))}
+              {/* The sections as rows of one card; gray on the report's white card. */}
+              <Group style={{ backgroundColor: color.fill }}>
+                {sections.map((s) => (
+                  <Field
+                    key={`${draft.id}-${s.key}`}
+                    label={s.title}
+                    value={edits[s.key] ?? s.text}
+                    onChangeText={(v) => {
+                      setSaved(false);
+                      setEdits((e) => ({ ...e, [s.key]: v }));
+                      if (timer.current) clearTimeout(timer.current);
+                      timer.current = setTimeout(
+                        () => persistNow.current(false),
+                        AUTOSAVE_DELAY_MS,
+                      );
+                    }}
+                    onBlur={() => persist(true)}
+                    multiline
+                  />
+                ))}
+              </Group>
               {saved ? (
                 <View accessibilityLiveRegion="polite">
                   <T variant="secondary" muted>

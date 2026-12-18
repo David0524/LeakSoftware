@@ -17,7 +17,7 @@ import {
 } from "@leakbook/core";
 import { getServices } from "../../lib/services";
 import { useCompany } from "../../state/session";
-import { Button, Notice, T } from "../../ui/components";
+import { Button, Notice, T, Group } from "../../ui/components";
 import { Select } from "../../ui/Select";
 import {
   color,
@@ -103,7 +103,7 @@ export function Cell({
         styles.cell,
         type.body,
         tabular,
-        { borderColor: color.controlBorder, backgroundColor: color.surface, color: color.text },
+        { backgroundColor: color.fill, color: color.text },
         focused && { borderColor: color.focus, borderWidth: 2 },
         style,
       ]}
@@ -290,24 +290,27 @@ export function ReadingsFields({ calc }: { calc: ChemCalculatorState }) {
           </Text>
         </Pressable>
       ) : null}
-      <Select
-        label="Chlorine"
-        value={calc.chlorine}
-        onChange={calc.setChlorine}
-        options={Object.entries(CHLORINE_PRODUCTS).map(([value, label]) => ({
-          value: value as ChlorineProduct,
-          label,
-        }))}
-      />
-      <Select
-        label="Acid"
-        value={calc.acid}
-        onChange={calc.setAcid}
-        options={Object.entries(ACID_PRODUCTS).map(([value, label]) => ({
-          value: value as AcidProduct,
-          label,
-        }))}
-      />
+      {/* The products as rows of one card; gray, since it sits on a white card. */}
+      <Group style={{ backgroundColor: color.fill }}>
+        <Select
+          label="Chlorine"
+          value={calc.chlorine}
+          onChange={calc.setChlorine}
+          options={Object.entries(CHLORINE_PRODUCTS).map(([value, label]) => ({
+            value: value as ChlorineProduct,
+            label,
+          }))}
+        />
+        <Select
+          label="Acid"
+          value={calc.acid}
+          onChange={calc.setAcid}
+          options={Object.entries(ACID_PRODUCTS).map(([value, label]) => ({
+            value: value as AcidProduct,
+            label,
+          }))}
+        />
+      </Group>
     </>
   );
 }
@@ -419,7 +422,6 @@ const styles = StyleSheet.create({
   cell: {
     width: 80,
     minHeight: minTap,
-    borderWidth: 1,
     borderRadius: shape.field,
     paddingHorizontal: 12,
     paddingVertical: 8,

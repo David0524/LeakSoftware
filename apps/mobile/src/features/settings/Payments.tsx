@@ -190,22 +190,24 @@ function AutopaySettings() {
             {AUTOPAY_TEXT.shopFooter}
           </T>
         </View>
-        <Select
-          label={AUTOPAY_TEXT.retries}
-          value={f.retries}
-          onChange={(v) => set("retries", v)}
-          options={AUTOPAY_RETRY_CHOICES.map((c) => ({ value: String(c.value), label: c.label }))}
-        />
-        <Select
-          label={AUTOPAY_TEXT.retryEvery}
-          value={f.days}
-          onChange={(v) => set("days", v)}
-          options={AUTOPAY_RETRY_DAY_CHOICES.map((c) => ({
-            value: String(c.value),
-            label: c.label,
-          }))}
-          hint={AUTOPAY_TEXT.retriesFooter}
-        />
+        <Group>
+          <Select
+            label={AUTOPAY_TEXT.retries}
+            value={f.retries}
+            onChange={(v) => set("retries", v)}
+            options={AUTOPAY_RETRY_CHOICES.map((c) => ({ value: String(c.value), label: c.label }))}
+          />
+          <Select
+            label={AUTOPAY_TEXT.retryEvery}
+            value={f.days}
+            onChange={(v) => set("days", v)}
+            options={AUTOPAY_RETRY_DAY_CHOICES.map((c) => ({
+              value: String(c.value),
+              label: c.label,
+            }))}
+            hint={AUTOPAY_TEXT.retriesFooter}
+          />
+        </Group>
         <View style={{ gap: space["2"] }}>
           <SwitchRow
             label={AUTOPAY_TEXT.payOverTime}

@@ -171,10 +171,7 @@ export function SkipVisitSheet({
           placeholder="Optional"
           placeholderTextColor={color.placeholder}
           accessibilityLabel="Note"
-          style={[
-            styles.note,
-            { color: color.text, borderColor: color.controlBorder, backgroundColor: color.surface },
-          ]}
+          style={[styles.note, { color: color.text, backgroundColor: color.surface }]}
         />
       </Section>
       <View style={styles.photo}>
@@ -247,12 +244,13 @@ export function SkippedCard({
 }
 
 const styles = StyleSheet.create({
+  // Longer text as a one-row grouped card (iOS grouped rows, 2026-12-18).
   note: {
     minHeight: 96,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
-    paddingVertical: space["2"],
+    borderRadius: shape.grouped,
+    paddingHorizontal: space["4"],
+    paddingTop: 11,
+    paddingBottom: 11,
     textAlignVertical: "top",
     ...face.regular,
     fontSize: 17,

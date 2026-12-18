@@ -115,7 +115,13 @@ export function CustomerPicker({
           onChangeText={onField("customerPhone")}
           keyboardType="phone-pad"
         />
-        <Toggle label={OK_TO_TEXT} hint={OK_TO_TEXT_HINT} value={textOk} onChange={onTextOk} />
+        <Toggle
+          inList
+          label={OK_TO_TEXT}
+          hint={OK_TO_TEXT_HINT}
+          value={textOk}
+          onChange={onTextOk}
+        />
         <FieldRow
           label="Email"
           value={fields.customerEmail}

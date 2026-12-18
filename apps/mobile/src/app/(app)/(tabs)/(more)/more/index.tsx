@@ -23,7 +23,6 @@ import { useDirectionsChoice, type DirectionsChoice } from "../../../../../state
 import {
   Button,
   Card,
-  Chevron,
   Field,
   Group,
   ListRow,
@@ -34,6 +33,7 @@ import {
 } from "../../../../../ui/components";
 import { confirmDestructive, chooseAction } from "../../../../../ui/confirm";
 import { syncSummary } from "../../../../../ui/SyncBar";
+import { WebIcon } from "../../../../../ui/WebIcon";
 import { appearance, color, space, type Scheme } from "../../../../../ui/theme";
 
 /** Sundeck Pro's contact address, as the website's CONTACT_EMAIL (owner, 2026-10-19). */
@@ -205,12 +205,10 @@ export default function More() {
                   })),
                 })
               }
-              style={[styles.select, { borderColor: color.controlBorder }]}
+              style={styles.select}
             >
-              <T style={{ color: color.link }}>
-                {DIRECTIONS.find((d) => d.value === directions)?.label}
-              </T>
-              <Chevron />
+              <T muted>{DIRECTIONS.find((d) => d.value === directions)?.label}</T>
+              <WebIcon name="updown" size={16} color={color.textMuted} strokeWidth={2.2} />
             </Pressable>
           </View>
         </Group>
@@ -354,9 +352,6 @@ const styles = StyleSheet.create({
   },
   select: {
     minHeight: 44,
-    borderWidth: 1,
-    borderRadius: 12,
-    paddingHorizontal: space["3"],
     flexDirection: "row",
     alignItems: "center",
     gap: space["2"],

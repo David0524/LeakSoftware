@@ -1,10 +1,10 @@
 import DateTimePicker, { DateTimePickerAndroid } from "@react-native-community/datetimepicker";
 import { useState } from "react";
-import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Platform, View } from "react-native";
 import { dateFormat, formatDay } from "@leakbook/core";
-import { Button, Field, T } from "../../ui/components";
+import { Button, Field, ValueRow } from "../../ui/components";
 import { ModalSheet } from "../../ui/ModalSheet";
-import { color, face, MAX_TEXT_SCALE, minTap, shape, space } from "../../ui/theme";
+import { color, space } from "../../ui/theme";
 import { DatePicker } from "./Calendar";
 
 /** Today on this phone, as YYYY-MM-DD. */
@@ -36,8 +36,8 @@ function fromDate(d: Date): string {
 }
 
 /**
- * A date field (New Job's Date, an invoice's Due date; spec 3.14): an outlined field showing the
- * date that opens the system picker: Android's date dialog, the iPhone's calendar in a sheet
+ * A date field (New Job's Date, an invoice's Due date; spec 3.14): a row with the date in a gray
+ * pill at its end, as iOS's compact DatePicker, that opens the system picker: Android's date dialog, the iPhone's calendar in a sheet
  * (the drawn month calendar in the browser preview). No typing, so no date can be malformed.
  * `clearLabel` lets the date be empty.
  */
@@ -66,49 +66,30 @@ export function DateField({
   const [open, setOpen] = useState(false);
   const valid = /^\d{4}-\d{2}-\d{2}$/.test(value);
   return (
-    <View style={styles.field}>
-      <T variant="bodyMedium">{label}</T>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}, ${valid ? formatDay(value, "long") : placeholder}`}
-        accessibilityHint={error ?? hint}
-        onPress={() => {
-          if (Platform.OS === "android") {
-            DateTimePickerAndroid.open({
-              value: toDate(valid ? value : today),
-              mode: "date",
-              minimumDate: min ? toDate(min) : undefined,
-              // Android's dialog empties the date with a third button.
-              neutralButton: clearLabel && valid ? { label: clearLabel } : undefined,
-              onChange: (event, d) => {
-                if (event.type === "neutralButtonPressed") onChange("");
-                else if (event.type === "set" && d) onChange(fromDate(d));
-              },
-            });
-          } else setOpen(true);
-        }}
-        style={[
-          styles.input,
-          { backgroundColor: color.surface, borderColor: error ? color.fail : color.controlBorder },
-        ]}
-      >
-        <Text
-          style={[styles.text, { color: valid ? color.text : color.placeholder }]}
-          maxFontSizeMultiplier={MAX_TEXT_SCALE}
-          numberOfLines={1}
-        >
-          {valid ? shown(value) : placeholder}
-        </Text>
-      </Pressable>
-      {error ? (
-        <T variant="secondary" style={{ color: color.fail }}>
-          {error}
-        </T>
-      ) : hint ? (
-        <T variant="secondary" muted>
-          {hint}
-        </T>
-      ) : null}
+    <ValueRow
+      kind="pill"
+      label={label}
+      value={valid ? shown(value) : placeholder}
+      empty={!valid}
+      hint={hint}
+      error={error}
+      accessibilityLabel={`${label}, ${valid ? formatDay(value, "long") : placeholder}`}
+      onPress={() => {
+        if (Platform.OS === "android") {
+          DateTimePickerAndroid.open({
+            value: toDate(valid ? value : today),
+            mode: "date",
+            minimumDate: min ? toDate(min) : undefined,
+            // Android's dialog empties the date with a third button.
+            neutralButton: clearLabel && valid ? { label: clearLabel } : undefined,
+            onChange: (event, d) => {
+              if (event.type === "neutralButtonPressed") onChange("");
+              else if (event.type === "set" && d) onChange(fromDate(d));
+            },
+          });
+        } else setOpen(true);
+      }}
+    >
       <ModalSheet visible={open} onClose={() => setOpen(false)} title={label} cancel="Done">
         {Platform.OS === "ios" ? (
           <DateTimePicker
@@ -145,21 +126,9 @@ export function DateField({
           </View>
         ) : null}
       </ModalSheet>
-    </View>
+    </ValueRow>
   );
 }
-
-const styles = StyleSheet.create({
-  field: { gap: space["1"] },
-  input: {
-    minHeight: minTap,
-    borderWidth: 1,
-    borderRadius: shape.field,
-    paddingHorizontal: space["3"],
-    justifyContent: "center",
-  },
-  text: { ...face.regular, fontSize: 17 },
-});
 
 /** "08:00" as "8:00 AM". */
 function shownTime(t: string): string {
@@ -168,8 +137,8 @@ function shownTime(t: string): string {
 }
 
 /**
- * A time field (New Job's Time): an outlined field showing "9:00 AM" that opens the system time
- * picker (Android's dialog, the iPhone's wheels in a sheet). The browser preview types it.
+ * A time field (New Job's Time): a row with "9:00 AM" in a gray pill at its end that opens the
+ * system time picker (Android's dialog, the iPhone's wheels in a sheet). The browser preview types it.
  * `value` is "HH:MM", 24-hour.
  */
 export function TimeField({
@@ -213,47 +182,28 @@ export function TimeField({
     );
   }
   return (
-    <View style={styles.field}>
-      <T variant="bodyMedium">{label}</T>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}, ${valid ? shownTime(value) : placeholder}`}
-        accessibilityHint={error ?? hint}
-        onPress={() => {
-          if (Platform.OS === "android") {
-            DateTimePickerAndroid.open({
-              value: asDate(),
-              mode: "time",
-              neutralButton: clearLabel && valid ? { label: clearLabel } : undefined,
-              onChange: (event, d) => {
-                if (event.type === "neutralButtonPressed") onChange("");
-                else if (event.type === "set" && d) onChange(fromTime(d));
-              },
-            });
-          } else setOpen(true);
-        }}
-        style={[
-          styles.input,
-          { backgroundColor: color.surface, borderColor: error ? color.fail : color.controlBorder },
-        ]}
-      >
-        <Text
-          style={[styles.text, { color: valid ? color.text : color.placeholder }]}
-          maxFontSizeMultiplier={MAX_TEXT_SCALE}
-          numberOfLines={1}
-        >
-          {valid ? shownTime(value) : placeholder}
-        </Text>
-      </Pressable>
-      {error ? (
-        <T variant="secondary" style={{ color: color.fail }}>
-          {error}
-        </T>
-      ) : hint ? (
-        <T variant="secondary" muted>
-          {hint}
-        </T>
-      ) : null}
+    <ValueRow
+      kind="pill"
+      label={label}
+      value={valid ? shownTime(value) : placeholder}
+      empty={!valid}
+      hint={hint}
+      error={error}
+      accessibilityLabel={`${label}, ${valid ? shownTime(value) : placeholder}`}
+      onPress={() => {
+        if (Platform.OS === "android") {
+          DateTimePickerAndroid.open({
+            value: asDate(),
+            mode: "time",
+            neutralButton: clearLabel && valid ? { label: clearLabel } : undefined,
+            onChange: (event, d) => {
+              if (event.type === "neutralButtonPressed") onChange("");
+              else if (event.type === "set" && d) onChange(fromTime(d));
+            },
+          });
+        } else setOpen(true);
+      }}
+    >
       <ModalSheet visible={open} onClose={() => setOpen(false)} title={label} cancel="Done">
         <DateTimePicker
           value={asDate()}
@@ -277,6 +227,6 @@ export function TimeField({
           </View>
         ) : null}
       </ModalSheet>
-    </View>
+    </ValueRow>
   );
 }

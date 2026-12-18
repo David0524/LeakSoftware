@@ -36,7 +36,7 @@ import { reportsOnline } from "../../data/reports";
 import { API_URL } from "../../lib/config";
 import { getServices } from "../../lib/services";
 import { useCanContact, useCompany, useSession } from "../../state/session";
-import { Button, Card, Empty, Field, Notice, T, Toggle } from "../../ui/components";
+import { Button, Card, Empty, Field, Notice, T, Toggle, Group } from "../../ui/components";
 import { confirmDestructive } from "../../ui/confirm";
 import { parseLineQuantity } from "../../lib/lineQuantity";
 import { discountTooLarge, lineDescriptionError } from "../../lib/limits";
@@ -497,64 +497,58 @@ function DraftParts({ invoice, customer }: { invoice: JobInvoice; customer?: Cus
       <View style={styles.stack}>
         <DraftNote draft={lineDraft} />
         <T variant="subHeading">Add a Line</T>
-        <Field
-          label="Description"
-          value={line.description}
-          onChangeText={(v) => setLine((l) => ({ ...l, description: v }))}
-          error={lineErrors.description}
-        />
-        <View style={styles.pair}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Quantity"
-              keyboardType="decimal-pad"
-              value={line.quantity}
-              onChangeText={(v) => setLine((l) => ({ ...l, quantity: v }))}
-              error={lineErrors.quantity}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Price ($)"
-              keyboardType="decimal-pad"
-              value={line.price}
-              onChangeText={(v) => setLine((l) => ({ ...l, price: v }))}
-              error={lineErrors.price}
-            />
-          </View>
-        </View>
-        <Toggle
-          label="Taxable"
-          value={line.taxable}
-          onChange={(v) => setLine((l) => ({ ...l, taxable: v }))}
-        />
+        {/* One card of rows; gray, since it sits on the invoice's white card. */}
+        <Group style={{ backgroundColor: color.fill }}>
+          <Field
+            label="Description"
+            value={line.description}
+            onChangeText={(v) => setLine((l) => ({ ...l, description: v }))}
+            error={lineErrors.description}
+          />
+          <Field
+            label="Quantity"
+            keyboardType="decimal-pad"
+            value={line.quantity}
+            onChangeText={(v) => setLine((l) => ({ ...l, quantity: v }))}
+            error={lineErrors.quantity}
+          />
+          <Field
+            label="Price ($)"
+            keyboardType="decimal-pad"
+            value={line.price}
+            onChangeText={(v) => setLine((l) => ({ ...l, price: v }))}
+            error={lineErrors.price}
+          />
+          <Toggle
+            inList
+            label="Taxable"
+            value={line.taxable}
+            onChange={(v) => setLine((l) => ({ ...l, taxable: v }))}
+          />
+        </Group>
         <Button title="Add Line" kind="secondary" onPress={addLine} />
       </View>
 
       <View style={styles.stack}>
         <T variant="subHeading">Details</T>
-        <View style={styles.pair}>
-          <View style={{ flex: 1 }}>
-            <Field
-              label="Discount ($)"
-              keyboardType="decimal-pad"
-              value={discount}
-              onChangeText={setDiscount}
-            />
-          </View>
-          <View style={{ flex: 1 }}>
-            <DateField
-              label="Due date"
-              value={due}
-              onChange={setDue}
-              placeholder="On receipt"
-              hint="Empty: due on receipt."
-              clearLabel="Due on Receipt"
-            />
-          </View>
-        </View>
         <DraftNote draft={detailsDraft} />
-        <Field label="Note to the customer" value={notes} onChangeText={setNotes} multiline />
+        <Group style={{ backgroundColor: color.fill }}>
+          <Field
+            label="Discount ($)"
+            keyboardType="decimal-pad"
+            value={discount}
+            onChangeText={setDiscount}
+          />
+          <DateField
+            label="Due date"
+            value={due}
+            onChange={setDue}
+            placeholder="On receipt"
+            hint="Empty: due on receipt."
+            clearLabel="Due on Receipt"
+          />
+          <Field label="Note to the customer" value={notes} onChangeText={setNotes} multiline />
+        </Group>
         <View style={styles.row}>
           <Button title="Save" onPress={saveDetails} />
           {detailsMessage ? (
@@ -685,6 +679,5 @@ const styles = StyleSheet.create({
   totals: { gap: 4 },
   payment: { flexDirection: "row", alignItems: "center", gap: space["2"] },
   amount: { flexDirection: "row", justifyContent: "space-between", gap: space["4"] },
-  pair: { flexDirection: "row", gap: space["3"] },
   row: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: space["3"] },
 });

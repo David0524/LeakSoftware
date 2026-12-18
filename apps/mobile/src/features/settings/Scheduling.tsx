@@ -183,18 +183,20 @@ function WorkingDay({ onSaved }: { onSaved: Said }) {
   return (
     <Section title="Working day">
       <View style={styles.part}>
-        <TimeField
-          label="Day starts"
-          value={f.start}
-          onChange={set("start")}
-          error={errors.start}
-        />
-        <TimeField
-          label="Back at the shop by"
-          value={f.end}
-          onChange={set("end")}
-          error={errors.end}
-        />
+        <Group>
+          <TimeField
+            label="Day starts"
+            value={f.start}
+            onChange={set("start")}
+            error={errors.start}
+          />
+          <TimeField
+            label="Back at the shop by"
+            value={f.end}
+            onChange={set("end")}
+            error={errors.end}
+          />
+        </Group>
         <FieldGroup labelWidth={190}>
           <FieldRow
             label="Usual job length (hours)"

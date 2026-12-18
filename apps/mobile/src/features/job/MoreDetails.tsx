@@ -42,7 +42,8 @@ export function MoreDetails({
           </View>
         </Card>
       </Pressable>
-      {open ? <Card style={styles.body}>{children}</Card> : null}
+      {/* The fields sit on the page as grouped cards (iOS grouped rows, 2026-12-18). */}
+      {open ? <View style={styles.body}>{children}</View> : null}
     </View>
   );
 }

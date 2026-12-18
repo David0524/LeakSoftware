@@ -23,6 +23,7 @@ import {
   Segmented,
   T,
   Toggle,
+  Group,
 } from "../../../../../../ui/components";
 import { deleteFinding } from "../../../../../../features/inspection/remove";
 import { haptics } from "../../../../../../ui/haptics";
@@ -183,44 +184,46 @@ export default function FindingScreen() {
       {bar}
       <View style={styles.form}>
         <DraftNote draft={draft} />
-        <Field
-          label="What"
-          value={title}
-          onChangeText={setTitle}
-          error={errors.title}
-          placeholder="Crack at the skimmer throat"
-          autoCapitalize="sentences"
-          returnKeyType="next"
-          submitBehavior="submit"
-          onSubmitEditing={() => whereRef.current?.focus()}
-        />
-        <Select
-          label="Severity"
-          options={[
-            { value: "", label: "Choose…" },
-            ...config.severities.map((s) => ({ value: s.key, label: s.name })),
-          ]}
-          value={severity}
-          onChange={setSeverity}
-          error={errors.severity_key}
-        />
-        <Select
-          label="Item (optional)"
-          options={[
-            { value: "", label: "None" },
-            ...insp.components.map((c) => ({ value: c.id, label: c.label })),
-          ]}
-          value={componentId}
-          onChange={setComponentId}
-        />
-        <Field
-          ref={whereRef}
-          label="Where (optional)"
-          returnKeyType="done"
-          value={location}
-          onChangeText={setLocation}
-          placeholder="Two feet left of the skimmer"
-        />
+        <Group>
+          <Field
+            label="What"
+            value={title}
+            onChangeText={setTitle}
+            error={errors.title}
+            placeholder="Crack at the skimmer throat"
+            autoCapitalize="sentences"
+            returnKeyType="next"
+            submitBehavior="submit"
+            onSubmitEditing={() => whereRef.current?.focus()}
+          />
+          <Select
+            label="Severity"
+            options={[
+              { value: "", label: "Choose…" },
+              ...config.severities.map((s) => ({ value: s.key, label: s.name })),
+            ]}
+            value={severity}
+            onChange={setSeverity}
+            error={errors.severity_key}
+          />
+          <Select
+            label="Item (optional)"
+            options={[
+              { value: "", label: "None" },
+              ...insp.components.map((c) => ({ value: c.id, label: c.label })),
+            ]}
+            value={componentId}
+            onChange={setComponentId}
+          />
+          <Field
+            ref={whereRef}
+            label="Where (optional)"
+            returnKeyType="done"
+            value={location}
+            onChangeText={setLocation}
+            placeholder="Two feet left of the skimmer"
+          />
+        </Group>
         <Segmented
           label="Status"
           fill={false}

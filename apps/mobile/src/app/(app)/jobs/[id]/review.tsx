@@ -43,6 +43,7 @@ import {
   Screen,
   Segmented,
   T,
+  Group,
 } from "../../../../ui/components";
 import { PadBlock } from "../../../../features/report/PadBlock";
 import { InspectionReview } from "../../../../features/report/InspectionReport";
@@ -313,23 +314,25 @@ export default function ReviewScreen() {
               </Card>
             ) : null}
             {/* The customer types here, so the phone doesn't offer the tech's own name. */}
-            <Field
-              label="Your name"
-              value={name ?? customer?.name ?? ""}
-              onChangeText={setName}
-              autoCapitalize="words"
-              autoCorrect={false}
-              autoComplete="off"
-              textContentType="none"
-            />
-            <Field
-              label="Role (optional)"
-              value={role}
-              onChangeText={setRole}
-              placeholder="Homeowner, property manager…"
-              autoComplete="off"
-              textContentType="none"
-            />
+            <Group>
+              <Field
+                label="Your name"
+                value={name ?? customer?.name ?? ""}
+                onChangeText={setName}
+                autoCapitalize="words"
+                autoCorrect={false}
+                autoComplete="off"
+                textContentType="none"
+              />
+              <Field
+                label="Role (optional)"
+                value={role}
+                onChangeText={setRole}
+                placeholder="Homeowner, property manager…"
+                autoComplete="off"
+                textContentType="none"
+              />
+            </Group>
             <PadBlock
               strokes={strokes}
               setStrokes={setStrokes}

@@ -1,7 +1,5 @@
-import { StyleSheet, View } from "react-native";
 import { AddressSuggestions, useAddressSuggestions } from "../address/AddressSuggestions";
-import { Field, FieldGroup, FieldRow } from "../../ui/components";
-import { space } from "../../ui/theme";
+import { Field, FieldGroup, FieldRow, Group } from "../../ui/components";
 
 export interface AddressForm {
   addressLine1: string;
@@ -83,31 +81,24 @@ export function AddressFields<F extends AddressForm>({
           }))
         }
       />
-      <View style={styles.cols}>
-        <View style={{ flex: 2 }}>
-          <Field label="City" value={form.city} onChangeText={set("city")} />
-        </View>
-        <View style={{ flex: 1 }}>
-          <Field
-            label="State"
-            value={form.state}
-            onChangeText={set("state")}
-            autoCapitalize="characters"
-            maxLength={2}
-          />
-        </View>
-      </View>
-      <Field
-        label="ZIP"
-        value={form.postalCode}
-        onChangeText={set("postalCode")}
-        keyboardType="number-pad"
-        maxLength={10}
-      />
+      {/* City, State and ZIP as rows of one card (iOS grouped rows, 2026-12-18). */}
+      <Group>
+        <Field label="City" value={form.city} onChangeText={set("city")} />
+        <Field
+          label="State"
+          value={form.state}
+          onChangeText={set("state")}
+          autoCapitalize="characters"
+          maxLength={2}
+        />
+        <Field
+          label="ZIP"
+          value={form.postalCode}
+          onChangeText={set("postalCode")}
+          keyboardType="number-pad"
+          maxLength={10}
+        />
+      </Group>
     </>
   );
 }
-
-const styles = StyleSheet.create({
-  cols: { flexDirection: "row", gap: space["3"] },
-});

@@ -31,11 +31,11 @@ import {
   Group,
   ListRow,
   Notice,
-  PickerRow,
   Screen,
   Section,
   T,
 } from "../../../../ui/components";
+import { PickerRow } from "../../../../ui/Select";
 import { useDiscardChanges } from "../../../../ui/discard";
 import { DraftNote } from "../../../../ui/DraftNote";
 import { useDraft } from "../../../../ui/useDraft";
