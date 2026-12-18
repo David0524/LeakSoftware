@@ -164,6 +164,17 @@ service account in step 8 exists), download the `.aab` from the run's summary, t
 release › **Internal testing › Create new release** › upload it › release notes ›
 **Start rollout**, and promote the same release to Production when it's tested.
 
+**1.0.6** (2026-12-18) release notes, en-US (500 characters): everything since 1.0.4 (it includes 1.0.5's changes, in case 1.0.5 never went out), plus arrival windows and iPhone-style forms:
+
+```text
+Arrival windows: tell a customer 9:00–11:00 AM instead of an exact time; planning keeps the stop inside it.
+Forms look like iPhone: labels on the left, values on the right.
+Today, redesigned: a blue header and a card for each stop.
+Lock a stop's time, then move it anywhere on the route: its time stays.
+Videos: pick from your library; customers play them in the report.
+Clearer messages when something can't sync.
+```
+
 **1.0.5** (2026-12-17) release notes, en-US (500 characters): everything since 1.0.4, the iPhone 1.0.8 to 1.0.11 changes (Today redesign, videos, Jobs sort, clearer messages, time-locked stops that move):
 
 ```text

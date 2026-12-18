@@ -120,13 +120,15 @@ https://sundeckpro.com/
 
 ### 1.9 What's New in This Version (4,000)
 
-1.0.0 (the first release) had none. This is **1.0.10**'s; the App Store workflow's `submit`
+1.0.0 (the first release) had none. This is **1.0.11**'s; the App Store workflow's `submit`
 sends it, so replace it for each update (raise `CFBundleShortVersionString` in
 `apps/ios/Info.plist` and `apps/ios/LiveActivity-Info.plist` together).
 
 <!-- field:whats-new limit:4000 -->
 ```text
-- Today: while your day loads, the screen shows the shape of the new Today, with the blue header and the stop's card, instead of the old layout.
+- Arrival windows: tell a customer "9:00–11:00 AM" instead of an exact time. Planning keeps the stop inside its window and says when a route can't make it.
+- Lock a stop's time, then move it anywhere on the route: its time stays.
+- Forms look like the rest of iPhone: labels on the left, values on the right, dates and times as pills.
 ```
 
 ### 1.10 Build
