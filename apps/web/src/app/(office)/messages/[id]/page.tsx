@@ -12,7 +12,6 @@ import {
 } from "@leakbook/core";
 import { ConversationList, Thread, conversationName } from "@/components/inbox";
 import {
-  AutoRefresh,
   CallButton,
   Composer,
   MarkRead,
@@ -20,6 +19,7 @@ import {
   MarkUnreadButton,
   ScrollToEnd,
 } from "@/components/messages";
+import { LiveRefresh } from "@/components/live-refresh";
 import { Grouped, Notice, PageHeader, Row, StatusBadge } from "@/components/ui";
 import { getOffice, type Office } from "@/lib/auth";
 import { getCustomer, getTeam } from "@/lib/data";
@@ -132,7 +132,7 @@ export default async function ConversationPage({ params }: PageProps<"/messages/
         </aside>
       </div>
       <MarkRead conversationId={c.id} unread={c.unread} lastAt={c.last_at} />
-      <AutoRefresh />
+      <LiveRefresh src={`/api/live/messages?conversation=${id}`} seconds={10} hold={false} />
     </>
   );
 }

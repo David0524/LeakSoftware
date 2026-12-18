@@ -117,6 +117,19 @@ test("customers text and call the company number, and the team answers", async (
     await expect(thread.getByText(`Yes, about 20 minutes out. ${RUN}`)).toBeVisible();
     await expect(thread.getByText(/· Sent ·/)).toBeVisible();
 
+    // Their reply shows while the conversation is open, without a reload: the page asks for a
+    // small fingerprint every 10 seconds and fetches itself again when it changes (2026-12-18).
+    await twilio(request, "/api/twilio/sms", {
+      MessageSid: `SM${RUN}live`,
+      From: customer,
+      To: line!.number,
+      Body: `Thanks, see you soon. ${RUN}`,
+      NumMedia: "0",
+    });
+    await expect(thread.getByText(`Thanks, see you soon. ${RUN}`)).toBeVisible({
+      timeout: 25_000,
+    });
+
     // They call; nobody's phone is set up to ring, so it goes to voicemail.
     const call = await twilio(request, "/api/twilio/voice", {
       CallSid: `CA${RUN}`,

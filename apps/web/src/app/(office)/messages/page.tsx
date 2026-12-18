@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { userAgent } from "next/server";
 import { ConversationList, LineNotice } from "@/components/inbox";
-import { AutoRefresh } from "@/components/messages";
+import { LiveRefresh } from "@/components/live-refresh";
 import { ButtonLink, PageHeader } from "@/components/ui";
 import { getOffice } from "@/lib/auth";
 import { getLine, listConversations } from "@/lib/messages";
@@ -44,7 +44,7 @@ export default async function MessagesPage({ searchParams }: PageProps<"/message
           Pick a conversation to read it and reply.
         </p>
       </div>
-      <AutoRefresh seconds={20} />
+      <LiveRefresh src="/api/live/messages" seconds={20} hold={false} />
     </>
   );
 }

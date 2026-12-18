@@ -5,8 +5,10 @@ import {
   applyBillingEvent,
   subscriptionStatus,
   pickTeamSize,
+  readPrices,
   syncSubscriptionPrice,
 } from "../src/server/billing";
+import { DEFAULT_PRICES } from "@leakbook/core";
 
 /** Records `from("subscription").update(values).eq(column, value)` calls. */
 function fakeDb() {
@@ -207,5 +209,20 @@ describe("the team size the owner picks (owner, 2026-11-12)", () => {
     expect(db.saved).toEqual([{ settings: { services: "pool", team_size: 4 } }]);
     expect(await pickTeamSize("co_1", 1, db)).toBe("Choose 2 to 50 people.");
     expect(db.saved).toHaveLength(1);
+  });
+});
+
+describe("Published prices", () => {
+  const rpcDb = (result: { data: unknown; error: { message: string } | null }) =>
+    ({ rpc: async () => result }) as unknown as SupabaseClient;
+
+  // The home page keeps prices from the database for a day, but the defaults (shown when the
+  // database didn't answer) only a minute, so they can't stand in for real prices all day.
+  it("says whether the prices came from the database", async () => {
+    expect(await readPrices(null)).toEqual({ prices: DEFAULT_PRICES, fromDatabase: false });
+    const failed = await readPrices(rpcDb({ data: null, error: { message: "timeout" } }));
+    expect(failed).toEqual({ prices: DEFAULT_PRICES, fromDatabase: false });
+    const saved = await readPrices(rpcDb({ data: {}, error: null }));
+    expect(saved.fromDatabase).toBe(true);
   });
 });

@@ -31,16 +31,22 @@ function busyHere(): boolean {
  *
  * It holds off while a finger or the mouse is down (a drag), something is being typed, or a
  * sheet is open, and catches up on the next check. Coming back to the tab checks at once.
+ *
+ * Messages uses it too, with its own fingerprint (`src`, /api/live/messages).
  */
-export function LiveRefresh({
-  from,
-  to,
-  seconds = LIVE_SECONDS,
-}: {
-  from: string;
-  to: string;
-  seconds?: number;
-}) {
+export function LiveRefresh(
+  props: ({ from: string; to: string } | { src: string }) & {
+    seconds?: number;
+    /** Hold off while typing or a sheet is open (default). Messages doesn't: a reply arriving
+     * while you type yours should show. */
+    hold?: boolean;
+  },
+) {
+  const { seconds = LIVE_SECONDS, hold = true } = props;
+  const url =
+    "src" in props
+      ? props.src
+      : `/api/live/jobs?${new URLSearchParams({ from: props.from, to: props.to })}`;
   const router = useRouter();
   const seen = useRef<string | null>(null);
   useEffect(() => {
@@ -48,7 +54,6 @@ export function LiveRefresh({
     let pressed = false;
     let asking = false;
     let gone = false;
-    const url = `/api/live/jobs?${new URLSearchParams({ from, to })}`;
     const check = async () => {
       if (asking || gone || document.visibilityState !== "visible" || !navigator.onLine) return;
       asking = true;
@@ -59,7 +64,7 @@ export function LiveRefresh({
         if (!token || gone) return;
         if (seen.current !== null && token !== seen.current) {
           // Not now: the next check sees the same change and refreshes then.
-          if (pressed || busyHere()) return;
+          if (hold && (pressed || busyHere())) return;
           router.refresh();
         }
         seen.current = token;
@@ -90,6 +95,6 @@ export function LiveRefresh({
       document.removeEventListener("visibilitychange", shown);
       window.removeEventListener("online", shown);
     };
-  }, [from, to, seconds, router]);
+  }, [url, seconds, hold, router]);
   return null;
 }

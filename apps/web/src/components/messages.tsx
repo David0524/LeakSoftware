@@ -268,18 +268,6 @@ export function MarkRead({
   return null;
 }
 
-/** New texts and calls appear without reloading (every 10 s while the page is showing). */
-export function AutoRefresh({ seconds = 10 }: { seconds?: number }) {
-  const router = useRouter();
-  useEffect(() => {
-    const t = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, seconds * 1000);
-    return () => clearInterval(t);
-  }, [router, seconds]);
-  return null;
-}
-
 /** Scroll a thread to its newest message. */
 export function ScrollToEnd({ count }: { count: number }) {
   const end = useRef<HTMLDivElement>(null);

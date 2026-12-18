@@ -141,22 +141,37 @@ export async function shopBillingPrice(
 /** The tag Admin › Pricing refreshes when staff save a list. */
 export const PRICES_TAG = "prices";
 
-/** `currentPrices`, cached for the public pages until staff save new prices. */
+/**
+ * `currentPrices`, cached for the public pages. Saving a list in Admin › Pricing refreshes it at
+ * once (`updateTag(PRICES_TAG)`), so the timer is only a backstop for a list added another way
+ * (a migration): a day, not a minute, so the home page isn't rebuilt every minute for nothing
+ * (owner, 2026-12-18: cut Vercel's cost). When the database didn't answer and these are the
+ * default prices, keep them a minute only.
+ */
 export async function publishedPrices(): Promise<PriceList> {
   "use cache";
-  cacheLife("minutes");
   cacheTag(PRICES_TAG);
-  return currentPrices();
+  const { prices, fromDatabase } = await readPrices();
+  if (fromDatabase) cacheLife("days");
+  else cacheLife("minutes");
+  return prices;
 }
 
 export async function currentPrices(db: SupabaseClient | null = adminClient()): Promise<PriceList> {
-  if (!db) return DEFAULT_PRICES;
+  return (await readPrices(db)).prices;
+}
+
+/** The newest price list, and whether it came from the database (false: the defaults). */
+export async function readPrices(
+  db: SupabaseClient | null = adminClient(),
+): Promise<{ prices: PriceList; fromDatabase: boolean }> {
+  if (!db) return { prices: DEFAULT_PRICES, fromDatabase: false };
   const { data, error } = await db.rpc("current_prices");
   if (error) {
     console.error("[billing] current_prices:", error.message);
-    return DEFAULT_PRICES;
+    return { prices: DEFAULT_PRICES, fromDatabase: false };
   }
-  return priceListFromJson(data);
+  return { prices: priceListFromJson(data), fromDatabase: true };
 }
 
 /**
