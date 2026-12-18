@@ -10,7 +10,7 @@ import { JOB_LOCKS, JOB_LOCK_HELP, JOB_LOCK_LABELS, type JobLock } from "@leakbo
 import { LockIcon } from "./icons";
 import { Segmented } from "./segmented";
 import { ArrivalFields } from "./arrival-fields";
-import { Button, Field, Notice, Select } from "./ui";
+import { Button, FieldGroup, GroupedField, GroupedSelect, Notice } from "./ui";
 import { NO_CONNECTION, orOffline, whenOffline } from "@/lib/offline";
 
 type ScheduleFormProps = Parameters<typeof ScheduleForm>[0];
@@ -180,22 +180,21 @@ function ScheduleForm({
       ) : null}
       <form action={action} className="space-y-3">
         <input type="hidden" name="job" value={jobId} />
-        <Select
-          label="Tech"
-          name="tech"
-          defaultValue={defaults.tech}
-          options={allowNobody ? [{ value: "", label: "Nobody yet" }, ...techs] : techs}
-        />
-        {/* Date, start, and hours on one row, phones included. */}
-        <div className="grid grid-cols-[minmax(0,1.35fr)_minmax(0,1.45fr)_minmax(0,0.5fr)] gap-2 sm:gap-4 [&>*]:min-w-0">
-          <Field
+        <FieldGroup>
+          <GroupedSelect
+            label="Tech"
+            name="tech"
+            defaultValue={defaults.tech}
+            options={allowNobody ? [{ value: "", label: "Nobody yet" }, ...techs] : techs}
+          />
+          <GroupedField
             label="Date"
             name="date"
             type="date"
             defaultValue={defaults.date}
             error={state.fields?.date}
           />
-          <Field
+          <GroupedField
             label="Start"
             name="time"
             type="time"
@@ -203,14 +202,14 @@ function ScheduleForm({
             onChange={(e) => setTime(e.target.value)}
             error={state.fields?.time}
           />
-          <Field
+          <GroupedField
             label="Hours"
             name="hours"
             inputMode="decimal"
             defaultValue={defaults.hours}
             error={state.fields?.hours}
           />
-        </div>
+        </FieldGroup>
         <ArrivalFields time={time} defaultLength={defaults.window ?? null} />
         {/* Locks (owner, 2026-10-20): what Optimize and Plan Week leave alone. */}
         <div>

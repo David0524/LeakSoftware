@@ -237,12 +237,48 @@ export function SectionTitle({ children }: { children: ReactNode }) {
   );
 }
 
-// iOS-style fields: rounded rectangles (not pills). The outline stays at color.controlBorder so
-// fields are visible in direct sun (house rule).
-const INPUT =
-  "block w-full min-h-11 rounded-[10px] border border-control-border bg-surface px-3 py-2 text-text " +
+// Fields are iOS inset grouped rows at every width (owner, 2026-12-18: "These text boxes don't
+// feel very iOS/Swift. Across the site"): a white card on the gray page, the label on the left,
+// the value filling the rest, hairlines between rows, no outlined boxes. A field outside a
+// FieldGroup is a one-row card. A loose input (search, a filter) is a filled gray field, as
+// iOS draws its search field.
+export const INPUT =
+  "block w-full min-h-11 rounded-[10px] bg-fill px-3 py-2 text-text " +
   "placeholder:text-placeholder focus:outline-3 focus:outline-offset-1 focus:outline-focus " +
-  "aria-[invalid=true]:border-status-fail";
+  "aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-status-fail";
+
+/** Date and time pickers in a row: a gray pill at the row's end, as iOS's compact DatePicker. */
+const PICKER_TYPES = new Set(["date", "time", "datetime-local", "month", "week"]);
+const PICKER =
+  "ml-auto w-auto min-h-11 shrink-0 rounded-lg bg-fill px-3 text-text tabular-nums " +
+  "focus-visible:outline-3 focus-visible:outline-offset-1 focus-visible:outline-focus " +
+  "aria-[invalid=true]:outline-2 aria-[invalid=true]:outline-status-fail";
+
+/** Text in a row: no box; the row is the field. */
+const ROW_INPUT =
+  "block min-h-11 w-full min-w-0 flex-1 truncate rounded-md bg-transparent text-text " +
+  "placeholder:text-placeholder disabled:text-text-muted focus-visible:outline-offset-0";
+
+/** iOS's chevron.up.chevron.down, after a picker's value. */
+function UpDown() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 10 16"
+      className="pointer-events-none h-4 w-2.5 shrink-0 text-text-muted"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M1.5 6 5 2.5 8.5 6M1.5 10 5 13.5 8.5 10" />
+    </svg>
+  );
+}
+
+/** A long label goes above its value in the row instead of beside it. */
+const LONG_LABEL = 18;
 
 export function Field({
   label,
@@ -251,83 +287,71 @@ export function Field({
   className,
   ...input
 }: ComponentProps<"input"> & { label: string; hint?: string; error?: string }) {
-  // Unique even when two forms share a field name: recently visited pages stay mounted (hidden),
-  // so an id taken from the name alone can point a label at another page's field.
-  const auto = useId();
-  const id = input.id ?? `${input.name ?? "field"}-${auto}`;
   return (
-    <div className={cx("space-y-1", className)}>
-      <label htmlFor={id} className="block font-medium">
-        {label}
-      </label>
-      <input
+    <FieldGroup className={className}>
+      <GroupedField
         {...input}
-        id={id}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={error || hint ? `${id}-note` : undefined}
-        className={INPUT}
+        label={label}
+        hint={hint}
+        error={error}
+        stacked={label.length > LONG_LABEL}
       />
-      {error || hint ? (
-        <p
-          id={`${id}-note`}
-          className={cx("text-[0.9375rem]", error ? "text-status-fail" : "text-text-muted")}
-        >
-          {error ?? hint}
-        </p>
-      ) : null}
-    </div>
+    </FieldGroup>
   );
 }
 
 /**
- * A form's text fields. Phones: one iOS inset grouped block, each a row with its label on the
- * left and the field filling the rest (labelWidth lines the fields up). Wider: labels above
- * outlined fields, as on the rest of the site.
+ * A form's fields: one iOS inset grouped card, each a row with its label on the left and the
+ * value filling the rest (labelWidth lines the values up; without it each label takes its
+ * own width).
  */
 export function FieldGroup({
   labelWidth,
   className,
   children,
 }: {
-  labelWidth: string;
+  labelWidth?: string;
   className?: string;
   children: ReactNode;
 }) {
   return (
     <div
-      style={{ "--label-w": labelWidth } as CSSProperties}
-      className={cx(
-        "max-sm:overflow-hidden max-sm:rounded-xl max-sm:bg-surface max-sm:pl-4",
-        className ?? "sm:space-y-4",
-      )}
+      style={labelWidth ? ({ "--label-w": labelWidth } as CSSProperties) : undefined}
+      className={cx("overflow-hidden rounded-xl bg-surface pl-4", className)}
     >
       {children}
     </div>
   );
 }
 
-/** Phones: one row of a FieldGroup, with a hairline above it that starts where the text does. */
-export const GROUP_ROW =
-  "max-sm:pr-4 max-sm:not-first:border-t-[0.5px] max-sm:not-first:border-separator";
+/** One row of a FieldGroup, with a hairline above it that starts where the text does. */
+export const GROUP_ROW = "pr-4 not-first:border-t-[0.5px] not-first:border-separator";
 
-/** A field's hint or error, under it (in its row on phones). */
+/** A field's hint or error, under it in its row. */
 export function FieldNote({ id, hint, error }: { id: string; hint?: string; error?: string }) {
   return error || hint ? (
     <p
       id={`${id}-note`}
-      className={cx(
-        "text-[0.9375rem] max-sm:pb-2.5 sm:mt-1",
-        error ? "text-status-fail" : "text-text-muted",
-      )}
+      className={cx("pb-2.5 text-[0.9375rem]", error ? "text-status-fail" : "text-text-muted")}
     >
       {error ?? hint}
     </p>
   ) : null;
 }
 
+/** The label and value side by side (or the label above, `stacked`). */
+function rowLayout(stacked: boolean) {
+  return stacked
+    ? "flex flex-col pt-2.5"
+    : // Narrower than 280px (a phone zoomed to 200%), the label goes above, as in PasswordField.
+      "flex min-h-11 items-center gap-3 max-[280px]:flex-col max-[280px]:items-stretch max-[280px]:gap-0 max-[280px]:pt-2.5";
+}
+
+const ROW_LABEL = "block shrink-0 w-(--label-w) max-[280px]:w-auto";
+
 /**
- * One field in a FieldGroup. Its hint or error sits under it, in the row on phones. `stacked`
- * puts a long label above the field on phones too. className goes on the row (grid spans).
+ * One field in a FieldGroup. Its hint or error sits under it, in the row. `stacked` puts a long
+ * label above the field. className goes on the row (grid spans).
  */
 export function GroupedField({
   label,
@@ -346,35 +370,28 @@ export function GroupedField({
   /** Only for screen readers: the field's placeholder and the row above say what it is. */
   labelHidden?: boolean;
   /**
-   * Phones: the label is the gray hint inside the field, gone once you type, as in iOS
-   * Calendar's New Event (owner, 2026-11-27). For forms that make something new and for signing
-   * in; settings keep their labels. Wider screens keep the label above.
+   * The label is the gray hint inside the field, gone once you type, as in iOS Calendar's New
+   * Event (owner, 2026-11-27). For forms that make something new and for signing in; settings
+   * keep their labels.
    */
   labelInside?: boolean;
 }) {
   const auto = useId();
   const id = input.id ?? `${input.name ?? "field"}-${auto}`;
-  const inside = labelInside && !labelHidden && !stacked;
+  const picker = PICKER_TYPES.has(String(input.type ?? ""));
+  // Numbers sit at the row's end, as iOS shows a value (Hours 2, Price 649.00).
+  const numeric =
+    input.type === "number" || input.inputMode === "decimal" || input.inputMode === "numeric";
+  const inside = labelInside && !labelHidden && !stacked && !picker;
   return (
-    <div className={cx(GROUP_ROW, className)}>
-      <div
-        className={cx(
-          "max-sm:flex max-sm:min-h-11 max-sm:gap-3",
-          stacked
-            ? "max-sm:flex-col max-sm:gap-0 max-sm:pt-2.5"
-            : // Narrower than 280px (a phone zoomed to 200%), the label goes above, as in PasswordField.
-              "max-sm:items-center max-[280px]:flex-col max-[280px]:items-stretch max-[280px]:gap-0 max-[280px]:pt-2.5",
-        )}
-      >
+    <div className={cx(GROUP_ROW, picker && "py-1", className)}>
+      <div className={rowLayout(stacked && !picker)}>
         <label
           htmlFor={id}
           className={cx(
-            labelHidden
-              ? "sr-only"
-              : inside
-                ? "max-sm:sr-only sm:mb-1 sm:block sm:font-medium"
-                : "block max-sm:shrink-0 sm:mb-1 sm:font-medium",
-            !stacked && !labelHidden && !inside && "max-sm:w-(--label-w) max-[280px]:w-auto",
+            labelHidden || inside ? "sr-only" : ROW_LABEL,
+            stacked && !picker && "w-auto",
+            picker && "flex-1",
           )}
         >
           {label}
@@ -385,15 +402,9 @@ export function GroupedField({
           placeholder={inside ? label : input.placeholder}
           aria-invalid={error ? true : undefined}
           aria-describedby={error || hint ? `${id}-note` : undefined}
-          className={cx(
-            "block w-full min-h-11 min-w-0 text-text placeholder:text-placeholder disabled:text-text-muted",
-            // Wider screens show the label above, so the hint inside would repeat it.
-            inside && "sm:placeholder:text-transparent",
-            // A value too long for the row ends in "…" until it's tapped, instead of being cut.
-            "max-sm:flex-1 max-sm:truncate max-sm:rounded-md max-sm:bg-transparent max-sm:focus-visible:outline-offset-0",
-            "sm:rounded-[10px] sm:border sm:border-control-border sm:bg-surface sm:px-3 sm:py-2",
-            "sm:focus:outline-3 sm:focus:outline-offset-1 sm:focus:outline-focus sm:aria-[invalid=true]:border-status-fail",
-          )}
+          className={
+            picker ? PICKER : cx(ROW_INPUT, numeric && !stacked && "text-right tabular-nums")
+          }
         />
       </div>
       <FieldNote id={String(id)} hint={hint} error={error} />
@@ -401,7 +412,7 @@ export function GroupedField({
   );
 }
 
-/** A choice in a FieldGroup: the label on the left, the chosen value on the right (phones). */
+/** A choice in a FieldGroup: the label on the left, the chosen value on the right. */
 export function GroupedSelect({
   label,
   hint,
@@ -415,68 +426,63 @@ export function GroupedSelect({
   hint?: string;
   error?: string;
   options: { value: string; label: string }[];
-  /** A long label above the choice on phones too, the choice then on the left. */
+  /** A long label above the choice, the choice then on the left. */
   stacked?: boolean;
 }) {
   const auto = useId();
   const id = select.id ?? `${select.name ?? "field"}-${auto}`;
   return (
     <div className={cx(GROUP_ROW, className)}>
-      <div
-        className={cx(
-          "max-sm:flex max-sm:min-h-11 max-sm:gap-3",
-          stacked ? "max-sm:flex-col max-sm:gap-0 max-sm:pt-2.5" : "max-sm:items-center",
-        )}
-      >
-        <label
-          htmlFor={id}
-          className={cx(
-            "block max-sm:shrink-0 sm:mb-1 sm:font-medium",
-            !stacked && "max-sm:w-(--label-w)",
-          )}
-        >
+      <div className={rowLayout(stacked)}>
+        <label htmlFor={id} className={cx(ROW_LABEL, stacked && "w-auto")}>
           {label}
         </label>
-        <select
-          {...select}
-          id={id}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={error || hint ? `${id}-note` : undefined}
-          className={cx(
-            "block min-h-11 w-full min-w-0 text-text",
-            "max-sm:flex-1 max-sm:rounded-md max-sm:bg-transparent",
-            stacked
-              ? "max-sm:text-link"
-              : "max-sm:text-right max-sm:text-text-muted max-sm:[text-align-last:right]",
-            "sm:rounded-[10px] sm:border sm:border-control-border sm:bg-surface sm:px-3 sm:py-2",
-            "sm:focus:outline-3 sm:focus:outline-offset-1 sm:focus:outline-focus",
-          )}
-        >
-          {options.map((o) => (
-            <option key={o.value} value={o.value}>
-              {o.label}
-            </option>
-          ))}
-        </select>
+        <div className="flex min-w-0 flex-1 items-center gap-1.5">
+          <select
+            {...select}
+            id={id}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error || hint ? `${id}-note` : undefined}
+            className={cx(
+              "block min-h-11 w-full min-w-0 flex-1 cursor-pointer appearance-none truncate rounded-md bg-transparent",
+              "focus-visible:outline-offset-0",
+              stacked ? "text-link" : "text-right text-text-muted [text-align-last:right]",
+            )}
+          >
+            {options.map((o) => (
+              <option key={o.value} value={o.value}>
+                {o.label}
+              </option>
+            ))}
+          </select>
+          <UpDown />
+        </div>
       </div>
       <FieldNote id={String(id)} hint={hint} error={error} />
     </div>
   );
 }
 
-/** Longer text in a FieldGroup: the label above, the text below it, in one row on phones. */
+/** Longer text in a FieldGroup: the label above, the text below it, in one row. */
 export function GroupedTextArea({
   label,
   hint,
   error,
+  labelHidden = false,
   className,
   ...input
-}: ComponentProps<"textarea"> & { label: string; hint?: string; error?: string }) {
+}: ComponentProps<"textarea"> & {
+  label: string;
+  hint?: string;
+  error?: string;
+  /** Only for screen readers: the placeholder says what it is. */
+  labelHidden?: boolean;
+}) {
   const auto = useId();
   const id = input.id ?? `${input.name ?? "field"}-${auto}`;
   return (
-    <div className={cx(GROUP_ROW, "max-sm:pt-2.5", className)}>
-      <label htmlFor={id} className="block sm:mb-1 sm:font-medium">
+    <div className={cx(GROUP_ROW, "pt-2.5", className)}>
+      <label htmlFor={id} className={labelHidden ? "sr-only" : "block"}>
         {label}
       </label>
       <textarea
@@ -485,10 +491,8 @@ export function GroupedTextArea({
         aria-invalid={error ? true : undefined}
         aria-describedby={error || hint ? `${id}-note` : undefined}
         className={cx(
-          "block min-h-24 w-full text-text placeholder:text-placeholder",
-          "max-sm:rounded-md max-sm:bg-transparent max-sm:py-2 max-sm:focus-visible:outline-offset-0",
-          "sm:rounded-[10px] sm:border sm:border-control-border sm:bg-surface sm:px-3 sm:py-2",
-          "sm:focus:outline-3 sm:focus:outline-offset-1 sm:focus:outline-focus sm:aria-[invalid=true]:border-status-fail",
+          "block min-h-24 w-full rounded-md bg-transparent py-2 text-text placeholder:text-placeholder",
+          "focus-visible:outline-offset-0",
         )}
       />
       <FieldNote id={String(id)} hint={hint} error={error} />
@@ -505,7 +509,7 @@ export function GroupedSwitch({
   return (
     <div className={cx(GROUP_ROW, className)}>
       <Checkbox {...input} />
-      {hint ? <p className="text-[0.9375rem] text-text-muted max-sm:pb-2.5">{hint}</p> : null}
+      {hint ? <p className="pb-2.5 text-[0.9375rem] text-text-muted">{hint}</p> : null}
     </div>
   );
 }
@@ -513,46 +517,34 @@ export function GroupedSwitch({
 export function TextArea({
   label,
   hint,
+  error,
   className,
   ...input
-}: ComponentProps<"textarea"> & { label: string; hint?: string }) {
-  const auto = useId();
-  const id = input.id ?? `${input.name ?? "field"}-${auto}`;
+}: ComponentProps<"textarea"> & { label: string; hint?: string; error?: string }) {
   return (
-    <div className={cx("space-y-1", className)}>
-      <label htmlFor={id} className="block font-medium">
-        {label}
-      </label>
-      <textarea {...input} id={id} className={cx(INPUT, "min-h-24")} />
-      {hint ? <p className="text-[0.9375rem] text-text-muted">{hint}</p> : null}
-    </div>
+    <FieldGroup className={className}>
+      <GroupedTextArea {...input} label={label} hint={hint} error={error} />
+    </FieldGroup>
   );
 }
 
 export function Select({
   label,
+  hint,
+  error,
   options,
   className,
   ...select
 }: ComponentProps<"select"> & {
   label: string;
+  hint?: string;
+  error?: string;
   options: { value: string; label: string }[];
 }) {
-  const auto = useId();
-  const id = select.id ?? `${select.name ?? "field"}-${auto}`;
   return (
-    <div className={cx("space-y-1", className)}>
-      <label htmlFor={id} className="block font-medium">
-        {label}
-      </label>
-      <select {...select} id={id} className={INPUT}>
-        {options.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
-    </div>
+    <FieldGroup className={className}>
+      <GroupedSelect {...select} label={label} hint={hint} error={error} options={options} />
+    </FieldGroup>
   );
 }
 
