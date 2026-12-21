@@ -77,7 +77,7 @@ function Form({ entry, onDone }: { entry: PhoneCardEntry; onDone: (message: stri
       probe.remove();
       return color;
     };
-     
+
     setColors({
       text: read("text-text"),
       hint: read("text-placeholder"),
