@@ -6,12 +6,15 @@ import Foundation
 // same thing.
 
 public enum NotificationKind: String, Codable, CaseIterable, Sendable {
-    case text, job, quote, payment, report, opened, skip, feedback, issue, live, day, chemistry
+    case text, call, job, quote, payment, report, opened, skip, feedback, issue, live, day, chemistry
 }
 
 /// Each kind a person can turn off in More › Notifications (`NOTIFICATION_KINDS`).
 public let notificationKinds: [(key: NotificationKind, label: String, hint: String?)] = [
     (.text, "Customer texts", nil),
+    // Owner, 2026-12-21: missed calls and voicemails on the company number, to the same people as
+    // a text. Follows Customer texts until it's changed (`notificationOn`).
+    (.call, "Missed calls and voicemails", nil),
     (.job, "New and moved jobs", nil),
     (.quote, "Accepted quotes", nil),
     (.payment, "Payments", nil),
@@ -31,9 +34,14 @@ public let notificationKinds: [(key: NotificationKind, label: String, hint: Stri
     (.chemistry, "Out-of-range readings", "A pool's water test far outside its range. Owners and admins."),
 ]
 
-/// Whether a person gets a kind: on unless their notification prefs turn it off.
+/// Whether a person gets a kind: on unless their notification prefs turn it off. Missed calls and
+/// voicemails follow Customer texts until they're chosen.
 public func notificationOn(_ prefs: JSONValue?, _ kind: NotificationKind) -> Bool {
     guard case .object(let p)? = prefs else { return true }
+    if kind == .call {
+        if case .bool(let on)? = p[NotificationKind.call.rawValue] { return on }
+        return p[NotificationKind.text.rawValue] != .bool(false)
+    }
     return p[kind.rawValue] != .bool(false)
 }
 
@@ -68,6 +76,22 @@ public func textNotification(_ from: String, _ body: String) -> NotificationText
     let cut =
         units.count > 180 ? String(decoding: units.prefix(177), as: UTF16.self) + "…" : text
     return NotificationText(title: from, body: cut.isEmpty ? "Sent a picture" : cut)
+}
+
+/// A call to the company number nobody answered, with no voicemail left: "Missed call".
+public func missedCallNotification(_ from: String) -> NotificationText {
+    NotificationText(title: from, body: "Missed call")
+}
+
+/// A voicemail on the company number: its words when the transcript came in time, else
+/// "New voicemail".
+public func voicemailNotification(_ from: String, _ transcript: String?) -> NotificationText {
+    let text = ECMA.trim(transcript ?? "").replacing(/\s+/, with: " ")
+    if text.isEmpty { return NotificationText(title: from, body: "New voicemail") }
+    let units = Array(text.utf16)
+    let cut =
+        units.count > 168 ? String(decoding: units.prefix(167), as: UTF16.self) + "…" : text
+    return NotificationText(title: from, body: "Voicemail: \(cut)")
 }
 
 /// A job given to you or moved: "New stop Tue 9:30 AM" / "Stop moved to Tue 9:30 AM".

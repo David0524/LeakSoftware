@@ -222,11 +222,12 @@ export const team: ChapterDef = {
       <Section kicker="Staying informed" title="Notifications, each person’s own">
         <p>
           Everyone chooses what pings them, in <Path items={["More", "Notifications"]} />. All of
-          them start on: <Ui>Customer texts</Ui>, <Ui>New and moved jobs</Ui>,{" "}
-          <Ui>Accepted quotes</Ui>, <Ui>Payments</Ui>, <Ui>Signed reports</Ui>,{" "}
-          <Ui>Opened reports</Ui>, <Ui>Live Activity</Ui> (the current stop on the Lock Screen) and{" "}
-          <Ui>Start of the day</Ui>. Owners and admins also get a <Ui>Weekly summary</Ui> email on
-          Monday morning, which is on for owners and off for admins.
+          them start on: <Ui>Customer texts</Ui>, <Ui>Missed calls and voicemails</Ui>,{" "}
+          <Ui>New and moved jobs</Ui>, <Ui>Accepted quotes</Ui>, <Ui>Payments</Ui>,{" "}
+          <Ui>Signed reports</Ui>, <Ui>Opened reports</Ui>, <Ui>Live Activity</Ui> (the current stop
+          on the Lock Screen) and <Ui>Start of the day</Ui>. Owners and admins also get a{" "}
+          <Ui>Weekly summary</Ui> email on Monday morning, which is on for owners and off for
+          admins.
         </p>
         <Browser
           src="notifications"

@@ -1,4 +1,5 @@
 import "server-only";
+import { after } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import {
   conversationPreview,
@@ -15,11 +16,19 @@ import {
 import { friendlyDbError } from "@/lib/limits";
 import { isUuid } from "@/lib/uuid";
 import { adminClient } from "./admin";
-import { notifyText } from "./notify-events";
+import { notifyCall, notifyText } from "./notify-events";
 import { REVIEW_CALLS_MESSAGE, isReviewShop } from "./review-shop";
 import { LIMIT_MESSAGE, READ_ONLY_MESSAGE, shopWritable, takeAllowance } from "./usage";
 import { lineRoute } from "./texting-registration";
-import { fetchTwilioFile, sendText, startBridgeCall, twilioConfigured, twiml, xml } from "./twilio";
+import {
+  callHasRecording,
+  fetchTwilioFile,
+  sendText,
+  startBridgeCall,
+  twilioConfigured,
+  twiml,
+  xml,
+} from "./twilio";
 
 // Company texting and calls (owner, 2026-10-16), as Housecall Pro does them: one company number
 // per shop; texts and calls with each customer in one conversation the whole team sees. The
@@ -498,6 +507,8 @@ function voicemail(origin: string, greeting: string): Response {
       `<Record maxLength="120" playBeep="true" transcribe="true"` +
       ` transcribeCallback="${origin}/api/twilio/transcription"` +
       ` recordingStatusCallback="${origin}/api/twilio/recording"` +
+      // "absent": the caller hung up without saying anything, a missed call after all.
+      ` recordingStatusCallbackEvent="completed absent"` +
       ` action="${origin}/api/twilio/voice/done"/>`,
   );
 }
@@ -567,9 +578,24 @@ export async function afterDial(params: Record<string, string>, origin: string) 
   return voicemail(origin, line && company ? greetingFor(line, company.name) : "Leave a message.");
 }
 
+/** The caller finished their voicemail (or hung up during it): the recording, if there is one. */
+export async function voicemailDone(params: Record<string, string>) {
+  if (!params.CallSid || !params.RecordingSid || !(Number(params.RecordingDuration) > 0)) return;
+  await admin()
+    .from("call_log")
+    .update({ recording_sid: params.RecordingSid })
+    .eq("provider_sid", params.CallSid)
+    .is("recording_sid", null);
+}
+
 /** A voicemail was recorded. */
 export async function voicemailRecorded(params: Record<string, string>) {
-  if (params.RecordingStatus && params.RecordingStatus !== "completed") return;
+  if (params.RecordingStatus && params.RecordingStatus !== "completed") {
+    // Nothing was recorded: the team hears about a missed call.
+    if (["absent", "failed"].includes(params.RecordingStatus) && params.CallSid)
+      await noticeCall(admin(), params.CallSid, false);
+    return;
+  }
   const db = admin();
   const { data: call } = await db
     .from("call_log")
@@ -582,15 +608,106 @@ export async function voicemailRecorded(params: Record<string, string>) {
     .select("conversation_id")
     .maybeSingle();
   if (call?.conversation_id) await touch(db, call.conversation_id as string, "Voicemail", true);
+  // The transcript usually follows within a minute and notifies with the words
+  // (voicemailTranscribed). If it hasn't come by then, the voicemail notifies without them.
+  const callSid = params.CallSid;
+  if (callSid)
+    after(async () => {
+      await pause(CALL_TIMING.transcriptWaitMs);
+      await noticeCall(db, callSid, true);
+    });
 }
 
 /** The voicemail's words, when Twilio has them. */
 export async function voicemailTranscribed(params: Record<string, string>) {
-  if (params.TranscriptionStatus !== "completed" || !params.TranscriptionText) return;
-  await admin()
+  if (!params.CallSid) return;
+  const db = admin();
+  const done = params.TranscriptionStatus === "completed" && !!params.TranscriptionText;
+  if (done)
+    await db
+      .from("call_log")
+      .update({ transcript: params.TranscriptionText })
+      .eq("provider_sid", params.CallSid);
+  // Twilio couldn't make out the words: no reason to wait any longer.
+  if (done || params.TranscriptionStatus === "failed") await noticeCall(db, params.CallSid, true);
+}
+
+const ENDED = ["completed", "busy", "no-answer", "canceled", "failed"];
+
+/**
+ * A call to the company number ended (the number's StatusCallback). Unanswered, with no
+ * voicemail, it's a missed call, and the team hears about it. Its last webhooks (the Dial's
+ * answer, the voicemail's recording) can land a moment after this one, so it waits for them.
+ */
+export async function callEnded(params: Record<string, string>) {
+  const callSid = params.CallSid;
+  if (!callSid || !ENDED.includes(params.CallStatus ?? "")) return;
+  const account = /^AC\w+$/.test(params.AccountSid ?? "") ? params.AccountSid : null;
+  const db = admin();
+  after(async () => {
+    await pause(CALL_TIMING.settleMs);
+    const { data: call } = await db
+      .from("call_log")
+      .select("status, recording_sid, conversation_id, notified_at")
+      .eq("provider_sid", callSid)
+      .eq("direction", "in")
+      .maybeSingle();
+    // Answered, a voicemail (which notifies itself), or already told.
+    if (!call || call.notified_at || call.recording_sid) return;
+    if (call.status !== "ringing" && call.status !== "missed") return;
+    if (await callHasRecording(callSid, account)) return;
+    if (call.status === "ringing") {
+      // They hung up while the team's phones rang.
+      await db
+        .from("call_log")
+        .update({ status: "missed" })
+        .eq("provider_sid", callSid)
+        .eq("status", "ringing");
+      if (call.conversation_id)
+        await touch(db, call.conversation_id as string, "Missed call", true);
+    }
+    await noticeCall(db, callSid, false);
+  });
+}
+
+/**
+ * How long a call's end waits for its last webhooks, and how long a new voicemail waits for its
+ * transcript before it notifies without the words.
+ */
+export const CALL_TIMING = { settleMs: 5_000, transcriptWaitMs: 30_000 };
+
+const pause = (ms: number) => new Promise((done) => setTimeout(done, ms));
+
+/**
+ * Tell the team about a missed call or a voicemail (owner, 2026-12-21), once per call: the first
+ * to set the call's notified_at sends it, so a call that ends in a voicemail notifies as a
+ * voicemail only, and Twilio's retries notify nothing.
+ */
+async function noticeCall(db: Db, callSid: string, voicemail: boolean) {
+  const { data: call } = await db
     .from("call_log")
-    .update({ transcript: params.TranscriptionText })
-    .eq("provider_sid", params.CallSid);
+    .update({ notified_at: new Date().toISOString() })
+    .eq("provider_sid", callSid)
+    .eq("direction", "in")
+    .is("notified_at", null)
+    .select("company_id, conversation_id, transcript")
+    .maybeSingle();
+  // A caller with no number (blocked) has no conversation to open.
+  if (!call?.conversation_id) return;
+  const { data: conv } = await db
+    .from("conversation")
+    .select("customer_id, phone")
+    .eq("id", call.conversation_id)
+    .maybeSingle();
+  if (!conv) return;
+  await notifyCall(db, {
+    companyId: call.company_id as string,
+    conversationId: call.conversation_id as string,
+    customerId: (conv.customer_id as string | null) ?? null,
+    from: conv.phone as string,
+    voicemail,
+    transcript: (call.transcript as string | null) ?? null,
+  });
 }
 
 /**

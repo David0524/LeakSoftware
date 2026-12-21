@@ -48,7 +48,8 @@ export function setUpNotifications(): Promise<void> {
     if (Platform.OS === "android") {
       await Notifications.setNotificationChannelAsync(ALERTS_CHANNEL, {
         name: "Alerts",
-        description: "Customer texts, new and moved jobs, accepted quotes, payments, and reports.",
+        description:
+          "Customer texts, missed calls and voicemails, new and moved jobs, accepted quotes, payments, and reports.",
         importance: Notifications.AndroidImportance.HIGH,
         lightColor: NOTIFICATION_COLOR,
       });

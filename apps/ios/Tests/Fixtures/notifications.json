@@ -8,6 +8,10 @@
           "label": "Customer texts"
         },
         {
+          "key": "call",
+          "label": "Missed calls and voicemails"
+        },
+        {
           "key": "job",
           "label": "New and moved jobs"
         },
@@ -73,6 +77,13 @@
       "args": [
         null,
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        "call"
       ],
       "result": true
     },
@@ -157,6 +168,13 @@
       "args": [
         {},
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {},
+        "call"
       ],
       "result": true
     },
@@ -243,6 +261,15 @@
           "text": false
         },
         "text"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "text": false
+        },
+        "call"
       ],
       "result": false
     },
@@ -348,10 +375,397 @@
     {
       "args": [
         {
+          "text": false,
+          "call": true
+        },
+        "text"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "call"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "job"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "quote"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "payment"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "report"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "opened"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "skip"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "feedback"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "issue"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "live"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "day"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": false,
+          "call": true
+        },
+        "chemistry"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "call"
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "job"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "quote"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "payment"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "report"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "opened"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "skip"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "feedback"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "issue"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "live"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "day"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "call": false
+        },
+        "chemistry"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "call"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "job"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "quote"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "payment"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "report"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "opened"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "skip"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "feedback"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "issue"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "live"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "day"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "call": "false"
+        },
+        "chemistry"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
           "text": true,
           "job": false
         },
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "text": true,
+          "job": false
+        },
+        "call"
       ],
       "result": true
     },
@@ -471,6 +885,15 @@
           "payment": "false"
         },
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "payment": "false"
+        },
+        "call"
       ],
       "result": true
     },
@@ -579,6 +1002,15 @@
           "quote": 0
         },
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "quote": 0
+        },
+        "call"
       ],
       "result": true
     },
@@ -685,6 +1117,13 @@
       "args": [
         "x",
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "x",
+        "call"
       ],
       "result": true
     },
@@ -771,6 +1210,15 @@
           false
         ],
         "text"
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        [
+          false
+        ],
+        "call"
       ],
       "result": true
     },
@@ -943,6 +1391,98 @@
       "result": {
         "title": "A",
         "body": "a b c d"
+      }
+    }
+  ],
+  "missedCallNotification": [
+    {
+      "args": [
+        "Dana Smith"
+      ],
+      "result": {
+        "title": "Dana Smith",
+        "body": "Missed call"
+      }
+    },
+    {
+      "args": [
+        "+16025550100"
+      ],
+      "result": {
+        "title": "+16025550100",
+        "body": "Missed call"
+      }
+    }
+  ],
+  "voicemailNotification": [
+    {
+      "args": [
+        "Dana Smith",
+        null
+      ],
+      "result": {
+        "title": "Dana Smith",
+        "body": "New voicemail"
+      }
+    },
+    {
+      "args": [
+        "Dana Smith",
+        ""
+      ],
+      "result": {
+        "title": "Dana Smith",
+        "body": "New voicemail"
+      }
+    },
+    {
+      "args": [
+        "Dana Smith",
+        " \n\t "
+      ],
+      "result": {
+        "title": "Dana Smith",
+        "body": "New voicemail"
+      }
+    },
+    {
+      "args": [
+        "Dana Smith",
+        " Pool is\nlosing an inch a day. "
+      ],
+      "result": {
+        "title": "Dana Smith",
+        "body": "Voicemail: Pool is losing an inch a day."
+      }
+    },
+    {
+      "args": [
+        "A",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": {
+        "title": "A",
+        "body": "Voicemail: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
+      }
+    },
+    {
+      "args": [
+        "A",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": {
+        "title": "A",
+        "body": "Voicemail: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      }
+    },
+    {
+      "args": [
+        "A",
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      ],
+      "result": {
+        "title": "A",
+        "body": "Voicemail: xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx…"
       }
     }
   ],

@@ -215,6 +215,10 @@ export const office: ChapterDef = {
           rows={[
             [<Ui key="a">Customer texts</Ui>, "Who texted, and what they said."],
             [
+              <Ui key="call">Missed calls and voicemails</Ui>,
+              "Who called the company number when nobody picked up, with the voicemail’s words when there’s a transcript. It starts the same as Customer texts.",
+            ],
+            [
               <Ui key="b">New and moved jobs</Ui>,
               "“New stop Tue 9:30 AM”, or “Stop moved to…” with the customer and address.",
             ],

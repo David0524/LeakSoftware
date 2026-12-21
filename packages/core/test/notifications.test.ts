@@ -8,7 +8,9 @@ import {
   quoteNotification,
   reportNotification,
   reportOpenedNotification,
+  missedCallNotification,
   textNotification,
+  voicemailNotification,
   weeklySummaryOn,
   type LiveStopPhase,
 } from "../src";
@@ -45,6 +47,7 @@ describe("notifications", () => {
   it("are on unless turned off", () => {
     expect(NOTIFICATION_KINDS.map((k) => k.key)).toEqual([
       "text",
+      "call",
       "job",
       "quote",
       "payment",
@@ -61,6 +64,33 @@ describe("notifications", () => {
     expect(notificationOn(null, "job")).toBe(true);
     expect(notificationOn({ text: false }, "text")).toBe(false);
     expect(notificationOn({ text: false }, "payment")).toBe(true);
+  });
+
+  it("missed calls and voicemails follow Customer texts until they're chosen", () => {
+    expect(notificationOn({}, "call")).toBe(true);
+    expect(notificationOn({ text: false }, "call")).toBe(false);
+    expect(notificationOn({ text: false, call: true }, "call")).toBe(true);
+    expect(notificationOn({ text: true, call: false }, "call")).toBe(false);
+    expect(notificationOn({ call: "false" }, "call")).toBe(true);
+  });
+
+  it("say who called, and the voicemail's words when there are some", () => {
+    expect(missedCallNotification("Dana Smith")).toEqual({
+      title: "Dana Smith",
+      body: "Missed call",
+    });
+    expect(voicemailNotification("Dana Smith", null)).toEqual({
+      title: "Dana Smith",
+      body: "New voicemail",
+    });
+    expect(voicemailNotification("Dana Smith", "  ")).toEqual({
+      title: "Dana Smith",
+      body: "New voicemail",
+    });
+    expect(voicemailNotification("Dana Smith", " Pool is\nlosing an inch a day. ").body).toBe(
+      "Voicemail: Pool is losing an inch a day.",
+    );
+    expect(voicemailNotification("A", "x".repeat(300)).body).toHaveLength(179);
   });
 
   it("say what happened, short", () => {

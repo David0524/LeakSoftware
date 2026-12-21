@@ -9,6 +9,7 @@ import { routingSettings, weekday, workDay, zonedMinutesToIso } from "./route-pl
 
 export type NotificationKind =
   | "text"
+  | "call"
   | "job"
   | "quote"
   | "payment"
@@ -24,6 +25,10 @@ export type NotificationKind =
 /** Each kind a person can turn off in More › Notifications or Settings › Notifications. */
 export const NOTIFICATION_KINDS: { key: NotificationKind; label: string; hint?: string }[] = [
   { key: "text", label: "Customer texts" },
+  // Owner, 2026-12-21: missed calls and voicemails on the company number reach the team as
+  // Google Voice does, to the same people as a text. Its own switch, which follows Customer
+  // texts until it's changed (notificationOn).
+  { key: "call", label: "Missed calls and voicemails" },
   { key: "job", label: "New and moved jobs" },
   { key: "quote", label: "Accepted quotes" },
   { key: "payment", label: "Payments" },
@@ -75,9 +80,14 @@ export const NOTIFICATION_KINDS: { key: NotificationKind; label: string; hint?: 
   },
 ];
 
-/** Whether a person gets a kind: on unless their profile.notification_prefs turns it off. */
+/**
+ * Whether a person gets a kind: on unless their profile.notification_prefs turns it off.
+ * Missed calls and voicemails (added 2026-12-21) follow Customer texts until they're chosen, so
+ * someone who silenced customer texts isn't suddenly buzzed by calls.
+ */
 export function notificationOn(prefs: unknown, kind: NotificationKind): boolean {
   const p = prefs && typeof prefs === "object" ? (prefs as Record<string, unknown>) : {};
+  if (kind === "call" && typeof p.call !== "boolean") return p.text !== false;
   return p[kind] !== false;
 }
 
@@ -99,6 +109,22 @@ export function textNotification(from: string, body: string): NotificationText {
     title: from,
     body: text.length > 180 ? `${text.slice(0, 177)}…` : text || "Sent a picture",
   };
+}
+
+/** A call to the company number nobody answered, with no voicemail left: "Missed call". */
+export function missedCallNotification(from: string): NotificationText {
+  return { title: from, body: "Missed call" };
+}
+
+/**
+ * A voicemail on the company number: its words when Twilio's transcript came in time, cut to fit
+ * as a text's are, else "New voicemail".
+ */
+export function voicemailNotification(from: string, transcript: string | null): NotificationText {
+  const text = (transcript ?? "").trim().replace(/\s+/g, " ");
+  if (!text) return { title: from, body: "New voicemail" };
+  const cut = text.length > 168 ? `${text.slice(0, 167)}…` : text;
+  return { title: from, body: `Voicemail: ${cut}` };
 }
 
 /** A job given to you or moved: "New stop Tue 9:30 AM" / "Stop moved to Tue 9:30 AM". */

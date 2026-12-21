@@ -194,9 +194,17 @@ export async function searchNumbers(areaCode: string | null): Promise<AvailableN
   }));
 }
 
-/** Point a number's texts and calls at Sundeck Pro. */
+/**
+ * Point a number's texts and calls at Sundeck Pro. The call's end (StatusCallback) tells a
+ * missed call apart from one that left a voicemail (owner, 2026-12-21: missed calls notify).
+ */
 export function numberWebhooks(origin: string) {
-  return { SmsUrl: `${origin}/api/twilio/sms`, VoiceUrl: `${origin}/api/twilio/voice` };
+  return {
+    SmsUrl: `${origin}/api/twilio/sms`,
+    VoiceUrl: `${origin}/api/twilio/voice`,
+    StatusCallback: `${origin}/api/twilio/voice/ended`,
+    StatusCallbackMethod: "POST",
+  };
 }
 
 /**
@@ -238,6 +246,23 @@ export async function startBridgeCall(input: {
     }),
   );
   return r.sid;
+}
+
+/**
+ * Whether Twilio made a recording on this call (a voicemail, even one still being saved). False
+ * in demo mode, and when Twilio can't be asked: the call then counts as missed.
+ */
+export async function callHasRecording(callSid: string, account?: string | null): Promise<boolean> {
+  if (!twilioConfigured() || !/^CA\w+$/.test(callSid)) return false;
+  try {
+    const r = await accountApi<{ recordings?: unknown[] }>(
+      account,
+      `/Calls/${callSid}/Recordings.json`,
+    );
+    return (r.recordings?.length ?? 0) > 0;
+  } catch {
+    return false;
+  }
 }
 
 /** A recording or a picture Twilio holds (it needs the account's credentials). */

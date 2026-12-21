@@ -49,7 +49,7 @@ public func pushTokenHex(_ token: Data) -> String { token.map { String(format: "
 public enum NotificationAskText {
     public static let title = "Turn On Notifications?"
     public static let message =
-        "Sundeck Pro can tell you when a customer texts, a job is given to you or moved, a quote is accepted, a payment comes in, or a report is signed. Choose which in More › Notifications."
+        "Sundeck Pro can tell you when a customer texts or calls, a job is given to you or moved, a quote is accepted, a payment comes in, or a report is signed. Choose which in More › Notifications."
     public static let allow = "Turn On Notifications"
     public static let later = "Not Now"
 }

@@ -8,7 +8,8 @@ import Testing
 
     @Test func everyRuleIsChecked() {
         let checked: Set<String> = [
-            "NOTIFICATION_KINDS", "SHOP_KINDS", "notificationOn", "textNotification", "jobNotification",
+            "NOTIFICATION_KINDS", "SHOP_KINDS", "notificationOn", "textNotification", "missedCallNotification",
+            "voicemailNotification", "jobNotification",
             "quoteNotification", "paymentNotification", "reportNotification", "reportOpenedNotification",
             "WEEKLY_SUMMARY_PREF", "weeklySummaryOn", "liveStopContent", "liveStopRuns", "accessLine",
             "dayStartNotification", "dayStartAlert",
@@ -29,6 +30,10 @@ import Testing
 
     @Test func texts() {
         checkRule(module, "textNotification") { c in textNotification(try c.arg(0), try c.arg(1)) }
+        checkRule(module, "missedCallNotification") { c in missedCallNotification(try c.arg(0)) }
+        checkRule(module, "voicemailNotification") { c in
+            voicemailNotification(try c.arg(0), try c.arg(1, as: String?.self))
+        }
         checkRule(module, "jobNotification") { c in
             jobNotification(
                 moved: try c.arg(0), customer: try c.arg(1), address: try c.arg(2, as: String?.self),

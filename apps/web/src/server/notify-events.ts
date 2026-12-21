@@ -10,7 +10,9 @@ import {
   quoteNotification,
   reportNotification,
   reportOpenedNotification,
+  missedCallNotification,
   textNotification,
+  voicemailNotification,
 } from "@leakbook/core";
 import { contactUsers, jobTechs, notify, shopManagers } from "./push";
 
@@ -22,9 +24,36 @@ const name = (c: { name?: string | null } | null | undefined, fallback: string) 
   c?.name?.trim() || fallback;
 
 /**
- * A customer texted the shop: their open jobs' techs who may contact customers, else the owners
- * and admins.
+ * Who hears from a customer on the company number (a text, a missed call, a voicemail): their
+ * open jobs' techs who may contact customers, else the owners and admins. With the customer's
+ * name, when the number is a customer's.
  */
+async function conversationAudience(
+  db: SupabaseClient,
+  companyId: string,
+  customerId: string | null,
+): Promise<{ userIds: string[]; customer: { name: string | null } | null }> {
+  let customer: { name: string | null } | null = null;
+  let techs: string[] = [];
+  if (customerId) {
+    const [{ data: c }, { data: jobs }] = await Promise.all([
+      db.from("customer").select("name").eq("id", customerId).maybeSingle(),
+      db
+        .from("job")
+        .select("assigned_user_id, second_tech_id")
+        .eq("bill_to_customer_id", customerId)
+        .in("status", ["scheduled", "in_progress"])
+        .is("deleted_at", null),
+    ]);
+    customer = c;
+    techs = (jobs ?? []).flatMap((j) => [j.assigned_user_id, j.second_tech_id]).filter(Boolean);
+    // Not techs without Text and Call Customers (owner, 2026-11-23).
+    techs = await contactUsers(db, companyId, techs);
+  }
+  return { userIds: techs.length ? techs : await shopManagers(db, companyId), customer };
+}
+
+/** A customer texted the shop. */
 async function notifyTextUnsafe(
   db: SupabaseClient,
   input: {
@@ -35,28 +64,39 @@ async function notifyTextUnsafe(
     body: string;
   },
 ) {
-  let customer: { name: string | null } | null = null;
-  let techs: string[] = [];
-  if (input.customerId) {
-    const [{ data: c }, { data: jobs }] = await Promise.all([
-      db.from("customer").select("name").eq("id", input.customerId).maybeSingle(),
-      db
-        .from("job")
-        .select("assigned_user_id, second_tech_id")
-        .eq("bill_to_customer_id", input.customerId)
-        .in("status", ["scheduled", "in_progress"])
-        .is("deleted_at", null),
-    ]);
-    customer = c;
-    techs = (jobs ?? []).flatMap((j) => [j.assigned_user_id, j.second_tech_id]).filter(Boolean);
-    // Not techs without Text and Call Customers (owner, 2026-11-23).
-    techs = await contactUsers(db, input.companyId, techs);
-  }
-  const userIds = techs.length ? techs : await shopManagers(db, input.companyId);
+  const { userIds, customer } = await conversationAudience(db, input.companyId, input.customerId);
   await notify(db, {
     userIds,
     kind: "text",
     text: textNotification(name(customer, input.from), input.body),
+    data: { conversation: input.conversationId },
+  });
+}
+
+/**
+ * A customer called the company number and nobody answered (owner, 2026-12-21, as Google Voice
+ * does): "Missed call", or the voicemail they left (its words when the transcript is in). The
+ * same people as a text; a tap opens the conversation. Once per call: texting.ts claims it.
+ */
+async function notifyCallUnsafe(
+  db: SupabaseClient,
+  input: {
+    companyId: string;
+    conversationId: string;
+    customerId: string | null;
+    from: string;
+    voicemail: boolean;
+    transcript?: string | null;
+  },
+) {
+  const { userIds, customer } = await conversationAudience(db, input.companyId, input.customerId);
+  const who = name(customer, input.from);
+  await notify(db, {
+    userIds,
+    kind: "call",
+    text: input.voicemail
+      ? voicemailNotification(who, input.transcript ?? null)
+      : missedCallNotification(who),
     data: { conversation: input.conversationId },
   });
 }
@@ -230,6 +270,7 @@ const quietly =
   };
 
 export const notifyText = quietly(notifyTextUnsafe);
+export const notifyCall = quietly(notifyCallUnsafe);
 export const notifyQuoteAccepted = quietly(notifyQuoteAcceptedUnsafe);
 export const notifyReportSigned = quietly(notifyReportSignedUnsafe);
 export const notifyJobChanged = quietly(notifyJobChangedUnsafe);
