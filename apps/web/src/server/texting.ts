@@ -608,8 +608,8 @@ export async function voicemailRecorded(params: Record<string, string>) {
     .select("conversation_id")
     .maybeSingle();
   if (call?.conversation_id) await touch(db, call.conversation_id as string, "Voicemail", true);
-  // The transcript usually follows within a minute and notifies with the words
-  // (voicemailTranscribed). If it hasn't come by then, the voicemail notifies without them.
+  // The transcript usually follows soon after and notifies with the words (voicemailTranscribed).
+  // If it hasn't come within 30 seconds, the voicemail notifies without them.
   const callSid = params.CallSid;
   if (callSid)
     after(async () => {
