@@ -120,15 +120,14 @@ https://sundeckpro.com/
 
 ### 1.9 What's New in This Version (4,000)
 
-1.0.0 (the first release) had none. This is **1.0.11**'s; the App Store workflow's `submit`
+1.0.0 (the first release) had none. This is **1.0.12**'s; the App Store workflow's `submit`
 sends it, so replace it for each update (raise `CFBundleShortVersionString` in
 `apps/ios/Info.plist` and `apps/ios/LiveActivity-Info.plist` together).
 
 <!-- field:whats-new limit:4000 -->
 ```text
-- Arrival windows: tell a customer "9:00–11:00 AM" instead of an exact time. Planning keeps the stop inside its window and says when a route can't make it.
-- Lock a stop's time, then move it anywhere on the route: its time stays.
-- Forms look like the rest of iPhone: labels on the left, values on the right, dates and times as pills.
+- Missed calls and voicemails: get a notification when a customer calls your company number and nobody answers, with the voicemail's words when they're ready. Tap it to open the conversation.
+- Turn it on or off with the new Missed calls and voicemails switch in More › Notifications.
 ```
 
 ### 1.10 Build

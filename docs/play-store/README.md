@@ -173,6 +173,13 @@ it the run says so, and `CHROME_RELEASE_1.0.6.md` does the same by hand. Write e
 notes here first (**x.y.z** line, then a `text` block, at most 500 characters): the promote reads
 them.
 
+**1.0.7** (2026-12-21) release notes, en-US (500 characters): missed call and voicemail notifications:
+
+```text
+Missed calls and voicemails: get a notification when a customer calls your company number and nobody answers, with the voicemail's words when they're ready. Tap it to open the conversation.
+Turn it on or off with the new Missed calls and voicemails switch in More › Notifications.
+```
+
 **1.0.6** (2026-12-18) release notes, en-US (500 characters): everything since 1.0.4 (it includes 1.0.5's changes, in case 1.0.5 never went out), plus arrival windows and iPhone-style forms:
 
 ```text
