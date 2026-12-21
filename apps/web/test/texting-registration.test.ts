@@ -235,9 +235,7 @@ describe("a local number", () => {
       status: "pending",
       provider_sid: "PN_bought",
     });
-    expect(one("texting_registration").step).toBe("profile_wait");
-    status.bundle = "twilio-approved";
-    await cron();
+    // Twilio reviews the profiles alongside the brand, so the brand goes in while they're in review.
     expect(one("texting_registration").step).toBe("brand_wait");
     status.brand = "APPROVED";
     await cron();
@@ -257,6 +255,20 @@ describe("a local number", () => {
     });
   });
 
+  it("goes to Needs Changes when Twilio rejects the messaging profile", async () => {
+    await reg.startRegistration(
+      owner,
+      "c1",
+      "u1",
+      { kind: "local", number: "+17025550147", business },
+      ORIGIN,
+    );
+    status.bundle = "twilio-rejected";
+    status.brand = "FAILED";
+    await cron();
+    expect(one("texting_registration").stage).toBe("needs_changes");
+  });
+
   it("tries again later after an error, without repeating what worked", async () => {
     failNext = "/a2p/BrandRegistrations";
     await reg.startRegistration(
@@ -266,8 +278,6 @@ describe("a local number", () => {
       { kind: "local", number: "+17025550147", business },
       ORIGIN,
     );
-    status.bundle = "twilio-approved";
-    await cron();
     const row = one("texting_registration");
     expect(row).toMatchObject({ step: "brand", stage: "registering", attempts: 1 });
     expect(row.last_error).toContain("Service unavailable");

@@ -461,12 +461,15 @@ async function evaluateAndSubmit(auth: TwilioAuth, path: string, policy: string)
   return null;
 }
 
-/** Twilio's review status for a Trust Hub bundle, as a step result. */
-function reviewResult(status: string, what: string): StepResult | null {
-  if (status === "twilio-approved") return null;
+/**
+ * A submitted Trust Hub bundle (the shop's profile or its A2P messaging profile). Twilio's ISV
+ * guide says to go on to the brand while these are in review; a rejection still sends the shop to
+ * Needs Changes.
+ */
+function submittedResult(status: string, what: string): StepResult {
   if (status === "twilio-rejected")
     return { changes: `The phone companies couldn’t confirm your ${what}.` };
-  return { wait: true };
+  return { done: {} };
 }
 
 const STEP: Record<string, (c: Ctx) => Promise<StepResult>> = {
@@ -680,7 +683,8 @@ const STEP: Record<string, (c: Ctx) => Promise<StepResult>> = {
       await c.auth(),
       `/CustomerProfiles/${c.reg.twilio.profile_sid}`,
     );
-    return reviewResult(status, "business details") ?? { done: {} };
+    // Twilio's ISV guide: the shop's profile needn't be approved to go on; stop only on a rejection.
+    return submittedResult(status, "business details");
   },
 
   async trust(c): Promise<StepResult> {
@@ -727,7 +731,8 @@ const STEP: Record<string, (c: Ctx) => Promise<StepResult>> = {
 
   async trust_wait(c): Promise<StepResult> {
     const status = await trusthubStatus(await c.auth(), `/TrustProducts/${c.reg.twilio.trust_sid}`);
-    return reviewResult(status, "business details") ?? { done: {} };
+    // Twilio's ISV guide: go on to the brand while this is in review; stop only on a rejection.
+    return submittedResult(status, "business details");
   },
 
   async brand(c): Promise<StepResult> {
