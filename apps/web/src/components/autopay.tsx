@@ -3,6 +3,7 @@
 import { useActionState, useRef, useState, startTransition } from "react";
 import {
   AUTOPAY_TEXT,
+  CARD_BY_PHONE,
   autopayGroupFooter,
   autopayInvoiceLine,
   autopayStatus,
@@ -16,6 +17,7 @@ import { autopayAction, chargeCardAction, type AutopayState } from "@/app/action
 import type { FormState } from "@/app/actions/auth";
 import { orOffline } from "@/lib/offline";
 import { Banner } from "./doc-ui";
+import { AddPhoneCard, TakePhoneCard } from "./phone-card";
 import { CopyLink } from "./settings-forms";
 import { SheetRow, useSheetNotice } from "./settings-list";
 import { useConfirm } from "./sheet";
@@ -216,6 +218,14 @@ export function AutopayGroup({
           <RequestCard customer={customerId} email={email} phone={phone} texting={texting} />
         </SheetRow>
       ) : null}
+      {canEdit ? (
+        <SheetRow
+          title={CARD_BY_PHONE.add}
+          label={<span className="text-link">{CARD_BY_PHONE.add}</span>}
+        >
+          <AddPhoneCard customerId={customerId} />
+        </SheetRow>
+      ) : null}
       {canEdit && method ? (
         <ActionRow
           customer={customerId}
@@ -235,7 +245,7 @@ export function AutopayGroup({
 
 /**
  * An invoice's automatic charge ("Paid automatically with Visa •••• 4242", or the failure),
- * and Charge Card on File for owners and admins while something is owed.
+ * and Charge Card on File and Take Card by Phone for owners and admins while something is owed.
  */
 export function InvoiceAutopay({
   invoice,
@@ -256,11 +266,13 @@ export function InvoiceAutopay({
 }) {
   const [ask, confirmSheet] = useConfirm();
   const [state, run, pending] = useActionState(orOffline(chargeCardAction), {} as FormState);
+  const [taken, setTaken] = useState<string | null>(null);
   const line = autopayInvoiceLine(invoice);
   const owed =
     (invoice.status === "sent" || invoice.status === "partially_paid") && balanceCents > 0;
-  const show = canCharge && method && owed && invoice.autopay_status !== "processing";
-  if (!line && !show) return null;
+  const open = canCharge && owed && invoice.autopay_status !== "processing";
+  const show = open && method;
+  if (!line && !open && !taken) return null;
   const confirm = method ? chargeConfirm({ method, balanceCents, feeBps, customer }) : null;
   return (
     <div className="space-y-3" data-testid="invoice-autopay">
@@ -297,6 +309,8 @@ export function InvoiceAutopay({
           </Button>
         </form>
       ) : null}
+      {open ? <TakePhoneCard invoiceId={invoice.id} onTaken={setTaken} /> : null}
+      {taken ? <Banner tone="success">{taken}</Banner> : null}
       {state.error ? <Banner tone="error">{state.error}</Banner> : null}
       {state.message ? <Banner tone="success">{state.message}</Banner> : null}
       {confirmSheet}

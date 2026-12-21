@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Linking, View } from "react-native";
 import {
   AUTOPAY_TEXT,
+  CARD_BY_PHONE,
   autopayGroupFooter,
   autopayInvoiceLine,
   autopaySettings,
@@ -14,7 +15,12 @@ import {
   savedMethodLabel,
   type AutopayInvoice,
 } from "@leakbook/core";
-import { autopayAction, chargeCardOnFile, useSavedMethod } from "../../data/autopay";
+import {
+  autopayAction,
+  chargeCardOnFile,
+  openCardByPhone,
+  useSavedMethod,
+} from "../../data/autopay";
 import { useLine } from "../../data/texting";
 import { useCompany } from "../../state/session";
 import { Button, Group, ListRow, Notice, Section, T } from "../../ui/components";
@@ -71,6 +77,19 @@ export function AutopayGroup({
       const r = await autopayAction(customer.id, "request", "link");
       const to = (customer.phone ?? "").replace(/[^\d+]/g, "");
       await Linking.openURL(`sms:${to}?body=${encodeURIComponent(r.text ?? r.link ?? "")}`);
+    } catch (e) {
+      setMessage({ tone: "error", text: friendlyError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  /** Add Card by Phone: the card form in the in-app browser. */
+  async function addByPhone() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await openCardByPhone({ customer_id: customer.id });
     } catch (e) {
       setMessage({ tone: "error", text: friendlyError(e) });
     } finally {
@@ -142,6 +161,11 @@ export function AutopayGroup({
             tone="link"
             onPress={() => (busy ? undefined : request())}
           />
+          <ListRow
+            title={CARD_BY_PHONE.add}
+            tone="link"
+            onPress={() => (busy ? undefined : void addByPhone())}
+          />
           {method ? (
             <ListRow
               title={AUTOPAY_TEXT.remove}
@@ -167,7 +191,7 @@ export function AutopayGroup({
 
 /**
  * An invoice's automatic charge ("Paid automatically with Visa •••• 4242", or the failure), and
- * Charge Card on File for owners and admins while something is owed.
+ * Charge Card on File and Take Card by Phone for owners and admins while something is owed.
  */
 export function InvoiceAutopay({
   invoice,
@@ -183,12 +207,26 @@ export function InvoiceAutopay({
   const company = useCompany();
   const method = useSavedMethod(company.id, customer?.id);
   const [busy, setBusy] = useState(false);
+  const [charging, setCharging] = useState(false);
   const [message, setMessage] = useState<Message>(null);
   const line = autopayInvoiceLine(invoice);
   const owed =
     (invoice.status === "sent" || invoice.status === "partially_paid") && balanceCents > 0;
-  const show = canCharge && method && owed && invoice.autopay_status !== "processing";
-  if (!line && !show && !message) return null;
+  const open = canCharge && owed && invoice.autopay_status !== "processing";
+  const show = open && method;
+  if (!line && !open && !message) return null;
+
+  async function takeByPhone() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      await openCardByPhone({ invoice_id: invoice.id });
+    } catch (e) {
+      setMessage({ tone: "error", text: friendlyError(e) });
+    } finally {
+      setBusy(false);
+    }
+  }
 
   function charge() {
     if (!method || !customer) return;
@@ -205,6 +243,7 @@ export function InvoiceAutopay({
       onConfirm: () =>
         void (async () => {
           setBusy(true);
+          setCharging(true);
           setMessage(null);
           try {
             const r = await chargeCardOnFile(invoice.id);
@@ -215,6 +254,7 @@ export function InvoiceAutopay({
             setMessage({ tone: "error", text: friendlyError(e) });
           } finally {
             setBusy(false);
+            setCharging(false);
           }
         })(),
     });
@@ -229,10 +269,18 @@ export function InvoiceAutopay({
       ) : null}
       {show ? (
         <Button
-          title={busy ? "Charging…" : AUTOPAY_TEXT.charge}
+          title={charging ? "Charging…" : AUTOPAY_TEXT.charge}
           kind="secondary"
           disabled={busy}
           onPress={charge}
+        />
+      ) : null}
+      {open ? (
+        <Button
+          title={CARD_BY_PHONE.take}
+          kind="secondary"
+          disabled={busy}
+          onPress={() => void takeByPhone()}
         />
       ) : null}
       {message ? <Notice tone={message.tone}>{message.text}</Notice> : null}

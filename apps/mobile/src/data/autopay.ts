@@ -1,3 +1,4 @@
+import * as WebBrowser from "expo-web-browser";
 import { useMemo } from "react";
 import type { SavedMethod } from "@leakbook/core";
 import { API_URL } from "../lib/config";
@@ -62,6 +63,21 @@ export async function paymentsStatus(
   } catch {
     return null;
   }
+}
+
+/**
+ * Add Card by Phone and Take Card by Phone (owner, 2026-12-21): the website's card form in the
+ * in-app browser, for a customer or an invoice (owners and admins; the server checks). Resolves
+ * once it's closed. What it did syncs down; the later syncs cover Stripe answering after it.
+ */
+export async function openCardByPhone(
+  target: { customer_id: string } | { invoice_id: string },
+): Promise<void> {
+  const { url } = await call<{ url: string }>("/api/card-entry", target);
+  await WebBrowser.openBrowserAsync(url);
+  const { sync } = getServices();
+  void sync.syncNow();
+  setTimeout(() => void sync.syncNow(), 5_000);
 }
 
 /** Charge Card on File (owners and admins). A decline comes back as outcome "failed". */

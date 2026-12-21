@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21: Cards by phone
+
+Owner: "Add a way to manually add a customer's credit card to auto pay and to pay an invoice. As if they wanted to pay via phone".
+
+- **Take Card by Phone** on an invoice with something owed charges the balance plus the shop's card fee, and can keep the card with Save for Autopay. **Add Card by Phone** in the customer's Autopay group checks the card with its bank, saves it, and turns autopay on without charging. Owners and admins only, on the website and in both apps.
+- The card fields are Stripe's own, so the number never reaches Sundeck Pro. The apps open the same form in their in-app browser (`/in-app/card/<pass>`); the pass is signed, names one customer or invoice, and lasts 30 minutes.
+- The form has the words to ask the customer before saving their card. The amount is read again when it's charged and must match what the form showed. A card whose bank wants the customer to approve it can't be taken by phone; the form says to send a link instead.
+- Payments are recorded as other Stripe payments are (receipt, notification, fee on the receipt), when charged and again by Stripe's event, once. No new webhook events or database changes.
+- Stripe's flag for phone orders (MOTO) needs Stripe to turn it on for each account, so it isn't used: these are ordinary online card payments to Stripe.
+
 ## 2026-12-21: A customer's page shows all their photos
 
 Owner: "let's show all of a customer's photos on their customer profile page. Should be dated and tied to a job as well".

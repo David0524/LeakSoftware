@@ -307,7 +307,7 @@ export const gettingPaid: ChapterDef = {
         <p>
           A customer can save a card or bank account with Stripe, so the next payment takes one tap
           or none. Sundeck Pro keeps only the brand, the last four digits and the expiry date. There
-          are two ways to get one saved:
+          are three ways to get one saved:
         </p>
         <Steps>
           <Step
@@ -332,12 +332,29 @@ export const gettingPaid: ChapterDef = {
             On their invoice, above the Pay button, a switch saves the card or bank account and
             turns autopay on, once they agree to the words under it.
           </Step>
+          <Step
+            title={
+              <>
+                Or they read it to you: <Ui>Add Card by Phone</Ui>.
+              </>
+            }
+          >
+            In the same <Ui>Autopay</Ui> group. Ask for their permission in the words on the form,
+            type the card and their ZIP code, and tap <Ui>Save Card</Ui>. Their bank checks the
+            card, and nothing is charged.
+          </Step>
         </Steps>
         <p>
           With a card on file, tap <Ui>Charge Card on File</Ui> on any invoice to charge it now.
           Sundeck Pro asks first, with the amount and, for a card, the fee: “Jane Smith is charged
           $168.92 now. That includes the 3% card fee ($4.92).” Then <Ui>Cancel</Ui> or{" "}
           <Ui>Charge</Ui>.
+        </p>
+        <p>
+          To take a payment over the phone, open the invoice and tap <Ui>Take Card by Phone</Ui>.
+          The form shows the total with any card fee. Type the card, turn on{" "}
+          <Ui>Save for Autopay</Ui> if they want it kept, and tap <Ui>Charge</Ui>. The card goes
+          straight to Stripe: don’t write the number down or put it in a note.
         </p>
         {edition === "pool" ? (
           <p>

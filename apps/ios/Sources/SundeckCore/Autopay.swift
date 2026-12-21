@@ -155,7 +155,7 @@ private let footerOn =
 private let footerSaved =
     "Saved, but not charged automatically. Charge Card on File on an invoice charges it once."
 private let footerNone =
-    "Send a link so the customer can save a card or bank account. Nothing is charged until an invoice is sent."
+    "Send a link so the customer can save a card or bank account, or type their card in while they’re on the phone. Nothing is charged until an invoice is sent."
 
 /// The line under the Autopay group.
 public func autopayGroupFooter(shopOn: Bool, customerAutopay: Bool, method: SavedMethod?) -> String {

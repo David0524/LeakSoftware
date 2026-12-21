@@ -52,6 +52,31 @@ public enum AutopayServer {
             message: reply["message"]?.string ?? "", link: reply["link"]?.string, text: reply["text"]?.string)
     }
 
+    /// Add Card by Phone (a customer) and Take Card by Phone (an invoice): the website's card form,
+    /// good for 30 minutes, for the in-app browser. Owners and admins; the server checks.
+    public static func cardForm(_ api: WebAPI, customerId: String) async throws -> URL {
+        try await cardForm(api, ["customer_id": .string(customerId)])
+    }
+
+    public static func cardForm(_ api: WebAPI, invoiceId: String) async throws -> URL {
+        try await cardForm(api, ["invoice_id": .string(invoiceId)])
+    }
+
+    private static func cardForm(_ api: WebAPI, _ target: [String: JSONValue]) async throws -> URL {
+        let reply = try await api.post("api/card-entry", .object(target))
+        guard let url = reply["url"]?.string.flatMap(URL.init(string:)) else { throw URLError(.badServerResponse) }
+        return url
+    }
+
+    /// The form is closed: what it did syncs down, and again for Stripe answering after it.
+    public static func cardFormClosed(_ sync: SyncService) {
+        Task {
+            await sync.syncNow()
+            try? await Task.sleep(for: .seconds(5))
+            await sync.syncNow()
+        }
+    }
+
     /// Charge Card on File. A decline comes back as outcome "failed", with the reason.
     public static func charge(_ api: WebAPI, sync: SyncService, invoiceId: String) async throws -> (
         failed: Bool, message: String

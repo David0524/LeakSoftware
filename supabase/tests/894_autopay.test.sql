@@ -155,5 +155,19 @@ select is((select autopay from customer where id = (select cust_a from ids)), fa
 select is((select count(*) from customer_payment_method where customer_id = (select cust_a from ids)
            and deleted_at is null), 0::bigint, 'and nothing is saved');
 
+-- A card typed in by phone (owner, 2026-12-21; server/phone-card.ts): recorded when it's charged
+-- and again by Stripe's event, keyed by its intent as there is no Checkout Session.
+set local role service_role;
+select is((stripe_record_invoice_payment((select inv_a from ids), 'pi_phone', 'pi_phone', 100, 'card',
+  'succeeded', 'acct_b') ->> 'payment'), 'ignored', 'only on the shop''s own account');
+select is((stripe_record_invoice_payment((select inv_a from ids), 'pi_phone', 'pi_phone', 100, 'card',
+  'succeeded', 'acct_a') ->> 'payment'), 'succeeded', 'a card by phone is recorded');
+select is((stripe_record_invoice_payment((select inv_a from ids), 'pi_phone', 'pi_phone', 100, 'card',
+  'succeeded', 'acct_a') ->> 'payment'), 'succeeded', 'Stripe''s event finds it');
+select is(stripe_record_card_fee(null, 'pi_phone', 3, 'acct_a'), 3, 'with its card fee');
+reset role;
+select is((select count(*) from payment where stripe_payment_intent_id = 'pi_phone'), 1::bigint,
+  'recorded once');
+
 select * from finish();
 rollback;

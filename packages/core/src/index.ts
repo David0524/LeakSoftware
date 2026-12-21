@@ -92,5 +92,6 @@ export * from "./drafts";
 export * from "./next-day";
 export * from "./monthly-billing";
 export * from "./autopay";
+export * from "./card-by-phone";
 export * from "./card-import";
 export * from "./customer-photos";

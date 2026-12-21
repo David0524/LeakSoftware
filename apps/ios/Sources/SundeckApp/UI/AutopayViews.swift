@@ -19,6 +19,7 @@
         @State private var confirmTurnOff = false
         @State private var confirmRemove = false
         @State private var requesting = false
+        @State private var cardForm: BrowserPage?
 
         var body: some View {
             let _ = sync.revision
@@ -49,12 +50,17 @@
                         ActionRow(AutopayText.turnOn) { Task { await run(.turnOn) } }
                     }
                     ActionRow(AutopayText.request) { requesting = true }
+                    ActionRow(CardByPhoneText.add) { Task { await addByPhone() } }
                     if method != nil {
                         ActionRow(AutopayText.remove, role: .destructive) { confirmRemove = true }
                     }
                 }
                 .disabled(busy)
                 if let message { Notice(kind: message.error ? .error : .success, text: message.text) }
+            }
+            .browserSheet($cardForm)
+            .onChange(of: cardForm == nil) { _, closed in
+                if closed { AutopayServer.cardFormClosed(sync) }
             }
             .alert(AutopayText.turnOffTitle, isPresented: $confirmTurnOff) {
                 Button("Cancel", role: .cancel) {}
@@ -103,6 +109,19 @@
             }
         }
 
+        /// Add Card by Phone: the card form in the in-app browser.
+        private func addByPhone() async {
+            guard !busy else { return }
+            busy = true
+            defer { busy = false }
+            message = nil
+            do {
+                cardForm = BrowserPage(url: try await AutopayServer.cardForm(app.api, customerId: customer.id))
+            } catch {
+                message = (true, MonthlyBillingServer.message(error, sending: false))
+            }
+        }
+
         /// The link in the phone's own Messages, as an invoice's link is texted.
         private func textFromPhone() async {
             guard !busy else { return }
@@ -125,7 +144,7 @@
     }
 
     /// An invoice's automatic charge ("Paid automatically with Visa •••• 4242", or the failure),
-    /// and Charge Card on File for owners and admins while something is owed.
+    /// and Charge Card on File and Take Card by Phone for owners and admins while something is owed.
     struct InvoiceAutopayRows: View {
         var invoiceId: String
         var customerId: String?
@@ -135,7 +154,9 @@
         @Environment(SyncService.self) private var sync
         @Environment(AppEnvironment.self) private var app
         @State private var busy = false
+        @State private var opening = false
         @State private var confirming = false
+        @State private var cardForm: BrowserPage?
         @State private var message: (error: Bool, text: String)?
 
         var body: some View {
@@ -146,17 +167,16 @@
             let status = row?["status"]?.string ?? ""
             let method = company.flatMap { savedMethod(sync.store, companyId: $0.id, customerId: customerId) }
             let owed = (status == "sent" || status == "partially_paid") && balanceCents > 0
-            let canCharge =
-                isManagerRole(company?.role) && method != nil && owed && autopay.status != "processing"
+            let open = isManagerRole(company?.role) && owed && autopay.status != "processing"
             let line = autopayInvoiceLine(autopay)
-            if line != nil || canCharge || message != nil {
+            if line != nil || open || message != nil || cardForm != nil {
                 VStack(alignment: .leading, spacing: 8) {
                     if let line {
                         Text(line)
                             .textRole(.secondary)
                             .foregroundStyle(autopay.status == "failed" ? Color.fail : Color.textMuted)
                     }
-                    if canCharge, let method {
+                    if open, let method {
                         let confirm = chargeConfirm(
                             method: method, balanceCents: balanceCents, feeBps: cardFeeBps(company?.settings),
                             customer: customerName)
@@ -174,8 +194,34 @@
                             Text(confirm.message)
                         }
                     }
+                    if open {
+                        Button {
+                            Task { await takeByPhone() }
+                        } label: {
+                            BusyButtonLabel(CardByPhoneText.take, busy: opening, busyTitle: "Opening…")
+                        }
+                        .buttonStyle(.secondary)
+                        .disabled(busy || opening)
+                    }
                     if let message { Notice(kind: message.error ? .error : .success, text: message.text) }
                 }
+                .browserSheet($cardForm)
+                .onChange(of: cardForm == nil) { _, closed in
+                    if closed { AutopayServer.cardFormClosed(sync) }
+                }
+            }
+        }
+
+        /// Take Card by Phone: the card form in the in-app browser.
+        private func takeByPhone() async {
+            guard !opening else { return }
+            opening = true
+            defer { opening = false }
+            message = nil
+            do {
+                cardForm = BrowserPage(url: try await AutopayServer.cardForm(app.api, invoiceId: invoiceId))
+            } catch {
+                message = (true, MonthlyBillingServer.message(error, sending: false))
             }
         }
 

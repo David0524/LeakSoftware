@@ -78,6 +78,13 @@ test("a repair is invoiced with its deposit credited, paid by check and card, wi
   await expect(panel.getByText("Invoice sent. Copy the link for the customer.")).toBeVisible();
   const link = await panel.getByLabel("Customer link").inputValue();
   const token = link.split("/").pop()!;
+  // Take Card by Phone (owner, 2026-12-21): with no Stripe key here, the sheet says so.
+  await panel.getByRole("button", { name: "Take Card by Phone" }).click();
+  const byPhone = page.getByRole("dialog", { name: "Take Card by Phone" });
+  await expect(byPhone.getByRole("alert")).toContainText("Online payments aren’t switched on");
+  await byPhone.getByRole("button", { name: "Cancel" }).click();
+  await expect(byPhone).toBeHidden();
+  expect((await request.post("/api/card-entry", { data: { invoice_id: "x" } })).status()).toBe(401);
   await expectDocumentPreview(request, link, /^.+: Invoice( for .+)?$/);
   const { data: job } = await tech.from("job").select("status").eq("id", repairJob).single();
   expect(job!.status).toBe("invoiced");
@@ -114,7 +121,8 @@ test("a repair is invoiced with its deposit credited, paid by check and card, wi
 
   // The rest by card through Stripe; a replay changes nothing.
   // The invoice id comes from the database, as Stripe would echo it from checkout metadata.
-  const { data: inv } = await tech
+  // Read by the server: a tech without invoices (the default) can't see the link.
+  const { data: inv } = await admin!
     .from("share_link")
     .select("invoice_id")
     .eq("token", token)

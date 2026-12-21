@@ -20,6 +20,7 @@ import { Refusal, dbFailure } from "./failures";
 import { sendInvoice, sendReceipt, type MailDetails, type SendInvoiceResult } from "./invoices";
 import { notifyAutopayFailed, notifyPaidIntent } from "./notify-events";
 import { PaymentsNotConfigured, saveCardFee, stripeClient } from "./stripe";
+import { PHONE_CARD, recordPhoneCard } from "./phone-card";
 import { TextingError, sendCompanyText } from "./texting";
 import { emailRefusal } from "./usage";
 
@@ -122,7 +123,7 @@ export interface ChargeResult {
 }
 
 /** A Stripe error that declined the charge (a card error), with its payment intent. */
-function declined(e: unknown): { message: string; intent: string | null } | null {
+export function declined(e: unknown): { message: string; intent: string | null } | null {
   const err = e as {
     type?: string;
     message?: string;
@@ -517,6 +518,9 @@ export function autopayEvents(origin: string, stripe: Stripe | null = stripeClie
       event.type === "payment_intent.payment_failed"
     ) {
       const pi = event.data.object as Stripe.PaymentIntent;
+      // A card typed in by phone: normally recorded when it was charged (server/phone-card.ts).
+      if (pi.metadata?.kind === PHONE_CARD && event.type === "payment_intent.succeeded")
+        return recordPhoneCard(stripe, db, account, pi, origin);
       if (pi.metadata?.kind !== "autopay") return false;
       const failed = event.type === "payment_intent.payment_failed";
       const failure = failed

@@ -178,7 +178,7 @@ export function autopayGroupFooter(
     return "Monthly maintenance invoices are charged to this card the day they’re sent. Other invoices: Charge Card on File on the invoice.";
   if (method)
     return "Saved, but not charged automatically. Charge Card on File on an invoice charges it once.";
-  return "Send a link so the customer can save a card or bank account. Nothing is charged until an invoice is sent.";
+  return "Send a link so the customer can save a card or bank account, or type their card in while they’re on the phone. Nothing is charged until an invoice is sent.";
 }
 
 // ---------------------------------------------------------------------------

@@ -301,6 +301,15 @@
       }
     }
   ],
+  "CARD_BY_PHONE": [
+    {
+      "args": [],
+      "result": {
+        "add": "Add Card by Phone",
+        "take": "Take Card by Phone"
+      }
+    }
+  ],
   "autopayGroupFooter": [
     {
       "args": [
@@ -350,7 +359,7 @@
         false,
         null
       ],
-      "result": "Send a link so the customer can save a card or bank account. Nothing is charged until an invoice is sent."
+      "result": "Send a link so the customer can save a card or bank account, or type their card in while they’re on the phone. Nothing is charged until an invoice is sent."
     }
   ],
   "autopayInvoiceLine": [

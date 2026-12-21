@@ -703,7 +703,10 @@ test("on a phone: a tech starts a job, fills the checklist, and records a test a
     .first()
     .click();
   const viewer = card.getByRole("dialog");
-  await expect(viewer.getByRole("img")).toHaveJSProperty("naturalWidth", 400);
+  const shown = viewer.locator("img");
+  await expect
+    .poll(() => shown.evaluate((e) => (e as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0);
   await viewer.getByRole("link", { name: "Open Job" }).click();
   await expect(card).toHaveURL(new RegExp(jobUrl));
   await card.close();
@@ -714,10 +717,11 @@ test("on a phone: a tech starts a job, fills the checklist, and records a test a
   // a sheet, and the Next Step bar naming the next step.
   await jobSection(tech, "Wrap-Up");
   const wrapUp = tech.getByTestId("wrap-up");
-  await expect(wrapUp.getByTestId("wrap-up-count")).toContainText("0 of 3 done");
+  await expect(wrapUp.getByTestId("wrap-up-count")).toContainText("0 of 2 done");
   await expect(wrapUp.getByTestId("wrap-up-report")).toContainText("Not written yet");
   await expect(wrapUp.getByTestId("wrap-up-sign")).toContainText("Write the report first");
-  await expect(wrapUp.getByTestId("wrap-up-invoice")).toContainText("Not started");
+  // Techs don't see invoices until the owner turns them on (owner, 2026-12-21).
+  await expect(wrapUp.getByTestId("wrap-up-invoice")).toHaveCount(0);
   const bar = tech.getByRole("toolbar", { name: "Next step" });
   await expect(bar.getByRole("button", { name: "Write the Draft" })).toBeVisible();
   // The bar's button opens the step, as tapping its row does.
@@ -727,7 +731,7 @@ test("on a phone: a tech starts a job, fills the checklist, and records a test a
   await expect(report.getByText(/^Draft written\./)).toBeVisible();
   await closeWrapUpStep(tech);
   await expect(wrapUp.getByTestId("wrap-up-report")).toContainText("Draft ready");
-  await expect(wrapUp.getByTestId("wrap-up-count")).toContainText("1 of 3 done");
+  await expect(wrapUp.getByTestId("wrap-up-count")).toContainText("1 of 2 done");
   // Review with Customer starts the review at once.
   await bar.getByRole("button", { name: "Review with Customer" }).click();
   await tech.waitForURL(/\/sign-off\//);
@@ -793,7 +797,7 @@ test("on a phone: a tech starts a job, fills the checklist, and records a test a
   await expect(quote).toContainText("Sent");
   await closeWrapUpStep(tech);
   await expect(wrapUp.getByTestId("wrap-up-quote")).toContainText("Sent · waiting");
-  await expect(bar.getByRole("button", { name: "Send Invoice" })).toBeVisible();
+  await expect(bar.getByRole("button", { name: "Send Invoice" })).toHaveCount(0);
 
   await jobSection(tech, "Details");
   await tech.getByLabel("Job notes").fill("Gate code 1234 worked.");

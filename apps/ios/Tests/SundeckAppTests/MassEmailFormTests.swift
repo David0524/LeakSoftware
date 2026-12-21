@@ -32,6 +32,21 @@ import Testing
         ],
     ]
 
+    /// Card by phone (owner, 2026-12-21): the server's link to the card form, or its refusal.
+    @Test func cardByPhoneOpensTheServersForm() async throws {
+        let host = "card-\(UUID().uuidString.prefix(8).lowercased()).test"
+        StubServer.set(host, "/api/card-entry", 200, ["url": "https://sundeckpro.com/in-app/card/abc.def"])
+        let form = try await AutopayServer.cardForm(api(host), invoiceId: "i1")
+        #expect(form.absoluteString == "https://sundeckpro.com/in-app/card/abc.def")
+        StubServer.set(host, "/api/card-entry", 400, ["error": "Send the invoice first."])
+        do {
+            _ = try await AutopayServer.cardForm(api(host), customerId: "c1")
+            Issue.record("refused, so no form")
+        } catch {
+            #expect(MonthlyBillingServer.message(error) == "Send the invoice first.")
+        }
+    }
+
     @Test func loadsCountsAndSends() async {
         let host = "mass-\(UUID().uuidString.prefix(8).lowercased()).test"
         StubServer.set(host, "/api/mass-email", 200, setupReply)

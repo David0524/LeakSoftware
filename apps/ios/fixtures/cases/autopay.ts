@@ -1,5 +1,6 @@
 import {
   AUTOPAY_TEXT,
+  CARD_BY_PHONE,
   autopayGroupFooter,
   autopayInvoiceLine,
   autopayNextTry,
@@ -78,6 +79,11 @@ export const autopay: ModuleCases = {
       [false, bank],
       [true, null],
     ],
+  ),
+  // card-by-phone.ts: the apps' two buttons (the form itself is the website's).
+  CARD_BY_PHONE: rule(
+    (): Record<string, string> => ({ add: CARD_BY_PHONE.add, take: CARD_BY_PHONE.take }),
+    [[]],
   ),
   autopayGroupFooter: rule(
     (shopOn: boolean, on: boolean, m: SavedMethod | null) => autopayGroupFooter(shopOn, on, m),

@@ -112,8 +112,10 @@ test("techs don't see invoices until the owner turns them on", async ({ browser 
   await techPage.goto("/invoices");
   await expect(techPage.getByText("Your shop has invoices turned off for techs.")).toBeVisible();
   await techPage.goto("/more");
-  await expect(techPage.getByRole("main").getByRole("link", { name: "Quotes" })).toBeVisible();
-  await expect(techPage.getByRole("main").getByRole("link", { name: "Invoices" })).toHaveCount(0);
+  await expect(
+    techPage.getByRole("main").getByRole("link", { name: "Quotes", exact: true }),
+  ).toBeVisible();
+  await expect(techPage.getByRole("main").locator('a[href="/invoices"]')).toHaveCount(0);
 
   const ownerPage = await (await browser.newContext()).newPage();
   await signIn(ownerPage, OWNER, "/settings/team");
@@ -125,7 +127,7 @@ test("techs don't see invoices until the owner turns them on", async ({ browser 
     await card.getByRole("button", { name: "Save" }).click();
     await expect(card.getByText("Saved.")).toBeVisible();
     await techPage.goto("/more");
-    await expect(techPage.getByRole("main").getByRole("link", { name: "Invoices" })).toBeVisible();
+    await expect(techPage.getByRole("main").locator('a[href="/invoices"]')).toBeVisible();
     await techPage.goto("/invoices");
     await expect(techPage.getByText("Your shop has invoices turned off for techs.")).toHaveCount(0);
   } finally {

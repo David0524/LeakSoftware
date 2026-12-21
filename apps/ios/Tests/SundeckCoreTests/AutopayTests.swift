@@ -11,7 +11,7 @@ import Testing
         #expect(
             Fixtures.rules(module) == [
                 "AUTOPAY_TEXT", "savedMethodLabel", "savedMethodDetail", "autopaySettings", "autopayNextTry",
-                "autopayStatus", "autopayGroupFooter", "autopayInvoiceLine", "chargeConfirm",
+                "autopayStatus", "CARD_BY_PHONE", "autopayGroupFooter", "autopayInvoiceLine", "chargeConfirm",
             ])
     }
 
@@ -30,6 +30,10 @@ import Testing
                 "turnOffTitle": AutopayText.turnOffTitle, "turnOffMessage": AutopayText.turnOffMessage,
             ]
         }
+    }
+
+    @Test func cardByPhone() {
+        checkRule(module, "CARD_BY_PHONE") { _ in ["add": CardByPhoneText.add, "take": CardByPhoneText.take] }
     }
 
     @Test func savedMethods() {

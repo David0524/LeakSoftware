@@ -301,6 +301,11 @@ export const FAQ_TOPICS: FaqTopic[] = [
         for: "both",
       },
       {
+        q: "Can I take a card over the phone?",
+        a: "Yes, as an owner or admin. To take a payment, open the invoice and tap Take Card by Phone. To keep a card for autopay, tap Add Card by Phone in the Autopay group on the customer’s page. Type the card as the customer reads it to you. It goes straight to Stripe, and Sundeck Pro never sees or keeps the number.",
+        for: "both",
+      },
+      {
         q: "Can customers pay over time?",
         a: "Yes, with Affirm or Klarna, once Stripe has approved them for your account and the amount qualifies (Affirm from $50 to $30,000, Klarna from $50 to $10,000). The option sits under the pay button on invoices and quotes. Turn it off in Settings › Payments and Deposits with Offer Pay Over Time.",
         for: "both",
