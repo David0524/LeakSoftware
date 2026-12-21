@@ -61,7 +61,10 @@
                 }
                 let today = localDay(Date(), timeZone: timeZone)
                 let shown = shownInvoices(list, filter: filter, sort: sort, q: search, today: today)
-                if loaded && list.isEmpty {
+                if loaded && !seesInvoices(company?.role, company?.settings) {
+                    // Techs, unless the owner turned invoices on for them (owner, 2026-12-21).
+                    Section { EmptyState(text: invoicesOffForTechs).plainListRow() }
+                } else if loaded && list.isEmpty {
                     Section {
                         EmptyState(text: "No invoices yet. Create one from a job once the work is done.").plainListRow()
                     }

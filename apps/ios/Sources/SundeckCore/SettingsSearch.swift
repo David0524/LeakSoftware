@@ -31,7 +31,7 @@ public let settingsSearch: [String: SettingsSearchPage] = [
         terms: [
             "Invite", "Roles", "Owners", "Admins", "Techs", "Tech colors", "Tech photos", "Profiles",
             "Emergency contact", "Text and Call Customers", "Techs see every job", "Techs make new jobs",
-            "Turn off access",
+            "Techs see invoices", "Turn off access",
         ]),
     "import": SettingsSearchPage(
         label: "Import Customers", terms: ["Spreadsheet", "CSV", "Old software", "Customers"]),

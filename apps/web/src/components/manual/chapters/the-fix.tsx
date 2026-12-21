@@ -297,7 +297,8 @@ export const theFix: ChapterDef = {
           </Step>
         </Steps>
         <p>
-          Techs can record a payment on any job they can see; sending and changing invoices stays
+          Techs can record a payment on any job they can see once an owner turns on{" "}
+          <Ui>Techs can see invoices</Ui> in Settings › Team; sending and changing invoices stays
           with owners and admins. The balance hits zero, and the repair job turns <Ui>Paid</Ui>. The
           next chapter covers every other way the money comes in.
         </p>

@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { adminClient, signedInClient } from "./backend";
+import { adminClient, signedInClient, techsSeeInvoices } from "./backend";
 import { OWNER, RUN, TECH, signIn, wrapUpStep } from "./helpers";
 import { lastEmailTo } from "./outbox";
 import { expectDocumentPreview } from "./link-preview";
@@ -163,38 +163,43 @@ test("a repair is invoiced with its deposit credited, paid by check and card, wi
   await phone.close();
 });
 
-test("the phone invoices a detection fee, and the owner voids it", async ({ page, request }) => {
-  const tech = await signedInClient(TECH.email, TECH.password);
-  const { data: session } = await tech.auth.getSession();
-  const auth = { authorization: `Bearer ${session.session!.access_token}` };
+test.describe("with invoices on for techs", () => {
+  test.beforeAll(() => techsSeeInvoices(true));
+  test.afterAll(() => techsSeeInvoices(false));
 
-  const created = await request.post(`/api/jobs/${PARTNER_JOB}/invoice`, { headers: auth });
-  expect(created.status()).toBe(200);
-  const { invoiceId } = (await created.json()) as { invoiceId: string };
-  const sent = await request.post(`/api/invoices/${invoiceId}/send`, {
-    headers: auth,
-    data: { channel: "sms_device" },
+  test("the phone invoices a detection fee, and the owner voids it", async ({ page, request }) => {
+    const tech = await signedInClient(TECH.email, TECH.password);
+    const { data: session } = await tech.auth.getSession();
+    const auth = { authorization: `Bearer ${session.session!.access_token}` };
+
+    const created = await request.post(`/api/jobs/${PARTNER_JOB}/invoice`, { headers: auth });
+    expect(created.status()).toBe(200);
+    const { invoiceId } = (await created.json()) as { invoiceId: string };
+    const sent = await request.post(`/api/invoices/${invoiceId}/send`, {
+      headers: auth,
+      data: { channel: "sms_device" },
+    });
+    expect(sent.status()).toBe(200);
+    const { link, message } = (await sent.json()) as { link: string; message: string };
+    expect(message).toBe(`Demo Leak Co.: your invoice. View and pay it here: ${link}`);
+
+    await page.goto(link);
+    await expect(page.getByText("Leak detection", { exact: true })).toBeVisible();
+    await expect(page.getByText("$649.00").first()).toBeVisible();
+
+    await signIn(page, OWNER, `/jobs/${PARTNER_JOB}`);
+    await wrapUpStep(page, "Invoice");
+    const panel = page.getByTestId("invoice");
+    // Voiding asks first, in an action sheet.
+    await panel.getByRole("button", { name: "Void Invoice" }).click();
+    await page.getByRole("alertdialog").getByRole("button", { name: "Void Invoice" }).click();
+    await expect(page.getByText(/^Voided:/)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Create Invoice" })).toBeVisible();
+
+    await page.context().clearCookies();
+    await page.goto(link);
+    await expect(page.getByText(/This invoice was canceled/)).toBeVisible();
   });
-  expect(sent.status()).toBe(200);
-  const { link, message } = (await sent.json()) as { link: string; message: string };
-  expect(message).toBe(`Demo Leak Co.: your invoice. View and pay it here: ${link}`);
-
-  await page.goto(link);
-  await expect(page.getByText("Leak detection", { exact: true })).toBeVisible();
-  await expect(page.getByText("$649.00").first()).toBeVisible();
-
-  await signIn(page, OWNER, `/jobs/${PARTNER_JOB}`);
-  await wrapUpStep(page, "Invoice");
-  const panel = page.getByTestId("invoice");
-  // Voiding asks first, in an action sheet.
-  await panel.getByRole("button", { name: "Void Invoice" }).click();
-  await page.getByRole("alertdialog").getByRole("button", { name: "Void Invoice" }).click();
-  await expect(page.getByText(/^Voided:/)).toBeVisible();
-  await expect(page.getByRole("button", { name: "Create Invoice" })).toBeVisible();
-
-  await page.context().clearCookies();
-  await page.goto(link);
-  await expect(page.getByText(/This invoice was canceled/)).toBeVisible();
 });
 
 test("owners see every invoice and export them as CSV", async ({ page }) => {

@@ -268,8 +268,8 @@ export const gettingPaid: ChapterDef = {
           </Steps>
         </Spread>
         <Watch title="Only the office edits, voids or refunds">
-          Techs can record a payment. Only owners and admins can edit or send invoices, and only
-          they can refund.
+          Techs can record a payment if <Ui>Techs can see invoices</Ui> is on in Settings › Team.
+          Only owners and admins can edit or send invoices, and only they can refund.
         </Watch>
       </Section>
 

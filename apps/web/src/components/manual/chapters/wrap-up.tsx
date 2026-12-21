@@ -353,8 +353,9 @@ export const wrapUp: ChapterDef = {
             you like, and tap <Ui>Send by Email</Ui>. Sending locks the invoice.
           </p>
           <Note title="Who sends invoices">
-            Owners and admins send, change and void invoices. Techs can record a payment on one, and
-            finish everything else on the list.
+            Owners and admins send, change and void invoices. Techs finish everything else on the
+            list, and can record a payment on one if <Ui>Techs can see invoices</Ui> is on in
+            Settings › Team.
           </Note>
         </Spread>
       </Section>

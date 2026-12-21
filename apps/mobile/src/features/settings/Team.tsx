@@ -15,6 +15,9 @@ import {
   requiresFinishedChecklist,
   roleLabel,
   seesAllJobs,
+  seesInvoices,
+  TECHS_SEE_INVOICES_FOOTER,
+  TECHS_SEE_INVOICES_LABEL,
   teamOrder,
   type Role,
   type TechColor,
@@ -218,7 +221,12 @@ function TeamPage() {
   const settings = company.settings as unknown as Record<string, unknown>;
   const seesAll = seesAllJobs("tech", settings);
   const makesJobs = canMakeJobs("tech", settings);
-  function saveVisibility(next: { techs_see_all_jobs?: boolean; techs_make_jobs?: boolean }) {
+  const invoices = seesInvoices("tech", settings);
+  function saveVisibility(next: {
+    techs_see_all_jobs?: boolean;
+    techs_make_jobs?: boolean;
+    techs_see_invoices?: boolean;
+  }) {
     getServices().sync.write("company", company.id, company.id, {
       settings: { ...settings, techs_see_all_jobs: seesAll, techs_make_jobs: makesJobs, ...next },
     } as never);
@@ -335,13 +343,23 @@ function TeamPage() {
                   value={makesJobs}
                   onChange={(v) => saveVisibility({ techs_make_jobs: v })}
                 />
+                <Toggle
+                  inList
+                  label={TECHS_SEE_INVOICES_LABEL}
+                  value={invoices}
+                  onChange={(v) => saveVisibility({ techs_see_invoices: v })}
+                />
               </Group>
+              <T variant="footnote" muted>
+                {TECHS_SEE_INVOICES_FOOTER}
+              </T>
             </View>
           ) : (
             <View style={{ gap: space["2"] }}>
               <T>
-                Techs see {seesAll ? "every job" : "only their own jobs"} and{" "}
-                {makesJobs ? "can" : "can’t"} make new jobs.
+                Techs see {seesAll ? "every job" : "only their own jobs"},{" "}
+                {makesJobs ? "can" : "can’t"} make new jobs, and {invoices ? "can" : "can’t"} see
+                invoices.
               </T>
               <OwnerOnly />
             </View>

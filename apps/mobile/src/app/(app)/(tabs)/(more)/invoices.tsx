@@ -7,6 +7,8 @@ import {
   billingMonthName,
   dateFormat,
   filterInvoices,
+  INVOICES_OFF_FOR_TECHS,
+  seesInvoices,
   formatCents,
   invoiceBalance,
   invoiceOverdue,
@@ -45,6 +47,7 @@ import { useCompany, useSession } from "../../../../state/session";
 import {
   Button,
   Empty,
+  Screen,
   FilterPills,
   Group,
   ListRow,
@@ -68,6 +71,21 @@ import { businessNameForJobId } from "../../../../lib/business";
  * Record Payment and Void… (gestures spec section 12), each as the invoice's own card does it.
  */
 export default function Invoices() {
+  const company = useCompany();
+  const { membership } = useSession();
+  // Techs, unless the owner turned invoices on for them (owner, 2026-12-21).
+  return seesInvoices(membership?.role, company.settings) ? <InvoiceList /> : <InvoicesOff />;
+}
+
+function InvoicesOff() {
+  return (
+    <Screen title="Invoices">
+      <Empty>{INVOICES_OFF_FOR_TECHS}</Empty>
+    </Screen>
+  );
+}
+
+function InvoiceList() {
   const company = useCompany();
   const { membership } = useSession();
   const manager = isManagerRole(membership?.role);

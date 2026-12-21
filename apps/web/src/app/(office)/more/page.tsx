@@ -5,6 +5,7 @@ import {
   NOTIFICATION_KINDS,
   START_FROM_COPY,
   notificationOn,
+  seesInvoices,
 } from "@leakbook/core";
 import { DeleteAccount } from "@/components/delete-account";
 import { SignOutForm } from "@/components/sign-out-form";
@@ -45,7 +46,14 @@ export default async function MorePage() {
     referralOfferFor(office, db),
   ]);
   const rest = phoneNav(
-    officeLinks(office.isManager, company.settings, 0, dot, office.canContact),
+    officeLinks(
+      office.isManager,
+      company.settings,
+      0,
+      dot,
+      office.canContact,
+      seesInvoices(office.company.role, company.settings),
+    ),
   ).more;
   const twoStep = Boolean(profile?.two_step);
   const saved = (await cookies()).get("lb_maps")?.value;

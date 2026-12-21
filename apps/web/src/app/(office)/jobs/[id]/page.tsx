@@ -117,6 +117,7 @@ import {
   getCompany,
   getSavedMethod,
   getInvoices,
+  maySeeInvoices,
   getJob,
   getPaymentAccount,
   getPlanCleanings,
@@ -1165,12 +1166,13 @@ async function Signatures({ detail, tz }: { detail: JobDetail; tz: string }) {
 /** Wrap-Up's finish list (owner, 2026-10-22, option A) and what its sheets need. */
 async function wrapUpOf(office: Office, detail: JobDetail) {
   const { job } = detail;
-  const [{ reports, templates }, quotes, invoices, signatures] = await Promise.all([
+  const [{ reports, templates }, quotes, invoices, signatures, invoicesOn] = await Promise.all([
     getReports(office, job.id),
     getQuotes(office, job.id),
     // Until the invoices migration reaches a database, the rest of the page still works.
     getInvoices(office, job.id).catch(() => []),
     getSignatures(office, job.id),
+    maySeeInvoices(office),
   ]);
   const list = wrapUp(
     wrapUpInput({
@@ -1182,6 +1184,7 @@ async function wrapUpOf(office: Office, detail: JobDetail) {
       tests: detail.tests.length,
       signatures,
       quotes,
+      invoicesOn,
       invoices,
     }),
   );

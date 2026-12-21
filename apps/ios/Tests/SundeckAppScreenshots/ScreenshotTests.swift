@@ -1174,7 +1174,7 @@
             try await snapshot("20-wrap-up-dark", dark: true, height: 1400, page(WrapUpSection(job: job)))
             try await snapshot("20-wrap-up-large-text", largeText: true, height: 2400, page(WrapUpSection(job: job)))
             let store = env.session.sync.store
-            let list = wrapUp(wrapUpInput(store: store, companyId: "c1", settings: nil, job: job))
+            let list = wrapUp(wrapUpInput(store: store, companyId: "c1", role: "owner", settings: nil, job: job))
             let quote = jobQuotes(store, companyId: "c1", jobId: job.id).first?.id
             for (name, step) in [
                 ("report", WrapUpOpen(step: .report, refId: nil)), ("quote", WrapUpOpen(step: .quote, refId: quote)),

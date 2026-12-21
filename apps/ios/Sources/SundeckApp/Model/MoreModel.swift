@@ -26,12 +26,12 @@ public enum MoreLink: String, CaseIterable, Hashable, Sendable {
 }
 
 /// Dashboard first for managers (owner, 2026-10-20: "Dashboard should be in the apps"),
-/// Customers, Invoices, Quotes (right after Invoices, 2026-11-24) and Activity for everyone
+/// Customers, Invoices, Quotes (right after Invoices, 2026-11-24) and Activity
 /// (owner, 2026-10-20: "Throw an activity feed in More"), Chemicals for pool shops, Settings for
-/// managers.
-public func moreLinks(role: String?, services: Services) -> [MoreLink] {
+/// managers. Techs have no Invoices unless the owner turned them on (`seesInvoices`; 2026-12-21).
+public func moreLinks(role: String?, services: Services, settings: JSONValue? = nil) -> [MoreLink] {
     var links: [MoreLink] = isManagerRole(role) ? [.dashboard] : []
-    links += [.customers, .invoices, .quotes, .activity]
+    links += [.customers] + (seesInvoices(role, settings) ? [.invoices] : []) + [.quotes, .activity]
     if services != .leak { links.append(.chemicals) }
     if isManagerRole(role) { links.append(.settings) }
     return links

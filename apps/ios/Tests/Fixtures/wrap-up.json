@@ -6,6 +6,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -75,6 +76,7 @@
           "jobType": "detection",
           "customer": null,
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -144,6 +146,7 @@
           "jobType": "detection",
           "customer": "  ",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -213,6 +216,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -282,6 +286,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -351,6 +356,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -420,6 +426,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -518,6 +525,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -608,6 +616,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -738,6 +747,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -828,6 +838,7 @@
           "jobType": "repair",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -905,6 +916,7 @@
           "jobType": "inspection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -995,6 +1007,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": null,
           "unsignedReason": null,
@@ -1068,6 +1081,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": 2,
           "unsignedReason": "Customer not present",
@@ -1137,6 +1151,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": 2,
           "unsignedReason": "  ",
@@ -1206,6 +1221,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": true,
           "sentVersion": 1,
           "unsignedReason": null,
@@ -1275,6 +1291,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -1346,6 +1363,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": 1,
           "unsignedReason": null,
@@ -1421,6 +1439,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": 1,
           "unsignedReason": null,
@@ -1496,6 +1515,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": 1,
           "unsignedReason": null,
@@ -1578,6 +1598,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -1675,6 +1696,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": false,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -1717,7 +1739,156 @@
         {
           "jobType": "detection",
           "customer": "Maria Alvarez",
+          "reportOn": true,
+          "invoicesOn": false,
+          "hasDraft": false,
+          "sentVersion": null,
+          "unsignedReason": null,
+          "findings": 0,
+          "tests": 0,
+          "signers": [],
+          "quotes": [],
+          "invoices": []
+        }
+      ],
+      "result": {
+        "rows": [
+          {
+            "key": "report",
+            "step": "report",
+            "title": "Report",
+            "detail": "Not written yet",
+            "amount": null,
+            "done": false,
+            "opens": "report",
+            "id": null,
+            "number": 1,
+            "next": true,
+            "spoken": "Step 1 of 2, Report, not written yet, next"
+          },
+          {
+            "key": "sign",
+            "step": "sign",
+            "title": "Customer signs",
+            "detail": "Write the report first",
+            "amount": null,
+            "done": false,
+            "opens": "report",
+            "id": null,
+            "number": 2,
+            "next": false,
+            "spoken": "Step 2 of 2, Customer signs, write the report first"
+          }
+        ],
+        "done": 0,
+        "total": 2,
+        "subtitle": "Maria Alvarez · 0 of 2 done",
+        "next": {
+          "step": "report",
+          "id": null,
+          "action": "Write the Draft"
+        },
+        "canStartQuote": true
+      }
+    },
+    {
+      "args": [
+        {
+          "jobType": "detection",
+          "customer": "Maria Alvarez",
           "reportOn": false,
+          "invoicesOn": false,
+          "hasDraft": false,
+          "sentVersion": null,
+          "unsignedReason": null,
+          "findings": 0,
+          "tests": 0,
+          "signers": [],
+          "quotes": [],
+          "invoices": []
+        }
+      ],
+      "result": {
+        "rows": [],
+        "done": 0,
+        "total": 0,
+        "subtitle": "Maria Alvarez · All done",
+        "next": null,
+        "canStartQuote": true
+      }
+    },
+    {
+      "args": [
+        {
+          "jobType": "detection",
+          "customer": "Maria Alvarez",
+          "reportOn": true,
+          "invoicesOn": false,
+          "hasDraft": false,
+          "sentVersion": null,
+          "unsignedReason": null,
+          "findings": 0,
+          "tests": 0,
+          "signers": [],
+          "quotes": [],
+          "invoices": [
+            {
+              "id": "i",
+              "number": 1025,
+              "status": "paid",
+              "total_cents": 64900,
+              "amount_paid_cents": 64900
+            }
+          ]
+        }
+      ],
+      "result": {
+        "rows": [
+          {
+            "key": "report",
+            "step": "report",
+            "title": "Report",
+            "detail": "Not written yet",
+            "amount": null,
+            "done": false,
+            "opens": "report",
+            "id": null,
+            "number": 1,
+            "next": true,
+            "spoken": "Step 1 of 2, Report, not written yet, next"
+          },
+          {
+            "key": "sign",
+            "step": "sign",
+            "title": "Customer signs",
+            "detail": "Write the report first",
+            "amount": null,
+            "done": false,
+            "opens": "report",
+            "id": null,
+            "number": 2,
+            "next": false,
+            "spoken": "Step 2 of 2, Customer signs, write the report first"
+          }
+        ],
+        "done": 0,
+        "total": 2,
+        "subtitle": "Maria Alvarez · 0 of 2 done",
+        "next": {
+          "step": "report",
+          "id": null,
+          "action": "Write the Draft"
+        },
+        "canStartQuote": true
+      }
+    },
+    {
+      "args": [
+        {
+          "jobType": "detection",
+          "customer": "Maria Alvarez",
+          "reportOn": false,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,
@@ -1786,6 +1957,7 @@
           "jobType": "detection",
           "customer": "Maria Alvarez",
           "reportOn": true,
+          "invoicesOn": true,
           "hasDraft": false,
           "sentVersion": null,
           "unsignedReason": null,

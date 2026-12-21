@@ -10,7 +10,7 @@ import { UsageTracker } from "@/components/usage-tracker";
 import { DraftUser } from "@/components/draft-keeper";
 import { InstantProvider } from "@/components/instant";
 import { PullToRefresh } from "@/components/pull-to-refresh";
-import { accessNotice, mustFinishSetup } from "@leakbook/core";
+import { accessNotice, mustFinishSetup, seesInvoices } from "@leakbook/core";
 import { cx } from "@/components/ui";
 import { getOffice } from "@/lib/auth";
 import { getAccess, getCompany, mayMakeJobs } from "@/lib/data";
@@ -141,7 +141,14 @@ async function PhoneTabs() {
   ]);
   return (
     <TabBar
-      links={officeLinks(office.isManager, company.settings, unread, dot, office.canContact)}
+      links={officeLinks(
+        office.isManager,
+        company.settings,
+        unread,
+        dot,
+        office.canContact,
+        seesInvoices(office.company.role, company.settings),
+      )}
     />
   );
 }
@@ -186,7 +193,14 @@ async function OfficeNav() {
     mayMakeJobs(office),
     activityUnread(office),
   ]);
-  const links = officeLinks(office.isManager, company.settings, unread, dot, office.canContact);
+  const links = officeLinks(
+    office.isManager,
+    company.settings,
+    unread,
+    dot,
+    office.canContact,
+    seesInvoices(office.company.role, company.settings),
+  );
   // On a computer the Dashboard leads for owners (owner, 2026-10-16); phones keep Today first.
   const dashboard = links.find((l) => l.href === "/dashboard");
   const desktop = dashboard ? [dashboard, ...links.filter((l) => l !== dashboard)] : links;

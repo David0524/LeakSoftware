@@ -812,7 +812,10 @@ private func signature(_ id: String, _ name: String, purpose: String = "inspecti
                 ]
             ),
         ])
-        let input = wrapUpInput(store: s.store, companyId: "c1", settings: nil, job: s.job)
+        // A tech without invoices has no Invoice step (owner, 2026-12-21).
+        let tech = wrapUpInput(store: s.store, companyId: "c1", role: "tech", settings: nil, job: s.job)
+        #expect(!tech.invoicesOn && !wrapUp(tech).rows.contains { $0.step == .invoice })
+        let input = wrapUpInput(store: s.store, companyId: "c1", role: "owner", settings: nil, job: s.job)
         #expect(input.customer == "Pat Doe")
         #expect(input.sentVersion == 1 && !input.hasDraft)
         #expect(input.unsignedReason == "Customer not present")

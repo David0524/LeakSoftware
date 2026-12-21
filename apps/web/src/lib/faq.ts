@@ -328,7 +328,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
       },
       {
         q: "Can my techs see what I charge?",
-        a: "Techs can’t change the price book or payment settings, and you set the largest discount a tech can give. Chemical prices show to techs only if you turn on Charge for Chemicals.",
+        a: "Techs don’t see invoices or payments on them unless you turn on Techs can see invoices in Settings, Team. They can’t change the price book or payment settings, and you set the largest discount a tech can give. Chemical prices show to techs only if you turn on Charge for Chemicals.",
         for: "both",
       },
       {

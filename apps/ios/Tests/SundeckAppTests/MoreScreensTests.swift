@@ -57,7 +57,11 @@ import Testing
 
 @Suite @MainActor struct MoreModelTests {
     @Test func moreListFollowsRoleAndPackage() {
-        #expect(moreLinks(role: "tech", services: .leak) == [.customers, .invoices, .quotes, .activity])
+        #expect(moreLinks(role: "tech", services: .leak) == [.customers, .quotes, .activity])
+        #expect(
+            moreLinks(role: "tech", services: .leak, settings: ["techs_see_invoices": true]) == [
+                .customers, .invoices, .quotes, .activity,
+            ])
         #expect(
             moreLinks(role: "owner", services: .both) == [
                 .dashboard, .customers, .invoices, .quotes, .activity, .chemicals, .settings,
@@ -66,6 +70,17 @@ import Testing
             moreLinks(role: "admin", services: .pool) == [
                 .dashboard, .customers, .invoices, .quotes, .activity, .chemicals, .settings,
             ])
+    }
+
+    /// Settings › Team › What techs can do (owner, 2026-12-21: invoices "off by default").
+    @Test func techAccessStartsWithInvoicesOffAndKeepsOtherSettings() {
+        #expect(TechAccess.allCases.map { $0.isOn(["services": "both"]) } == [true, true, false])
+        let on = TechAccess.invoices.settings(["services": "both"], on: true)
+        #expect(on["services"] == "both" && on["techs_see_invoices"] == true)
+        #expect(TechAccess.invoices.isOn(on) && seesInvoices("tech", on))
+        #expect(
+            TechAccess.summary(["techs_see_all_jobs": false])
+                == "Techs see only their own jobs, can make new jobs, and can’t see invoices.")
     }
 
     @Test func settingsGroupsHideLeakPagesForPoolShops() {

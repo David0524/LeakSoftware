@@ -5,6 +5,7 @@ const base: WrapUpInput = {
   jobType: "detection",
   customer: "Maria Alvarez",
   reportOn: true,
+  invoicesOn: true,
   hasDraft: false,
   sentVersion: null,
   unsignedReason: null,

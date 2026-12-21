@@ -47,3 +47,24 @@ export function signedEvent(event: object): { data: string; headers: Record<stri
     },
   };
 }
+
+/**
+ * Settings › Team › Techs can see invoices, off to begin with (owner, 2026-12-21). A test where
+ * the demo tech bills turns it on, and off again when it's done.
+ */
+export async function techsSeeInvoices(on: boolean) {
+  const owner = await signedInClient("owner@demo.leakbook.test", "leakbook-demo");
+  const { data: who } = await owner.auth.getUser();
+  const { data: m } = await owner
+    .from("membership")
+    .select("company_id, company(settings)")
+    .eq("user_id", who.user!.id)
+    .limit(1)
+    .single();
+  const { settings } = m!.company as unknown as { settings: Record<string, unknown> };
+  const { error } = await owner
+    .from("company")
+    .update({ settings: { ...settings, techs_see_invoices: on } })
+    .eq("id", m!.company_id);
+  if (error) throw error;
+}

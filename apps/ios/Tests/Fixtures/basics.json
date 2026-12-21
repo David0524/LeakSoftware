@@ -3238,6 +3238,30 @@
         }
       ],
       "result": "both"
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": "both"
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": "both"
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": "both"
     }
   ],
   "requiresFinishPhoto": [
@@ -4947,6 +4971,30 @@
         }
       ],
       "result": true
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
     }
   ],
   "newJobTypes": [
@@ -5081,6 +5129,33 @@
     },
     {
       "args": [
+        "owner",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
         "admin",
         null
       ],
@@ -5151,6 +5226,33 @@
     },
     {
       "args": [
+        "admin",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
         "tech",
         null
       ],
@@ -5202,76 +5304,6 @@
     {
       "args": [
         "tech",
-        {
-          "techs_see_all_jobs": false,
-          "techs_make_jobs": false
-        }
-      ],
-      "result": false
-    },
-    {
-      "args": [
-        "tech",
-        {
-          "techs_see_all_jobs": true,
-          "techs_make_jobs": true
-        }
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        null
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        {}
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        {
-          "services": "pool"
-        }
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        {
-          "services": "leak"
-        }
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        {
-          "services": "both"
-        }
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
-        {
-          "services": "boats"
-        }
-      ],
-      "result": true
-    },
-    {
-      "args": [
-        null,
         {
           "techs_see_all_jobs": false,
           "techs_make_jobs": false
@@ -5281,10 +5313,134 @@
     },
     {
       "args": [
+        "tech",
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {}
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "pool"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "leak"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "both"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "boats"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
         null,
         {
           "techs_see_all_jobs": true,
           "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": "true"
         }
       ],
       "result": true
@@ -5355,6 +5511,33 @@
         {
           "techs_see_all_jobs": true,
           "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": "true"
         }
       ],
       "result": true
@@ -5433,6 +5616,33 @@
     },
     {
       "args": [
+        "owner",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
         "admin",
         null
       ],
@@ -5503,6 +5713,33 @@
     },
     {
       "args": [
+        "admin",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
         "tech",
         null
       ],
@@ -5550,6 +5787,493 @@
         }
       ],
       "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {}
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "pool"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "leak"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "both"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "services": "boats"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {}
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "services": "pool"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "services": "leak"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "services": "both"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "services": "boats"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    }
+  ],
+  "seesInvoices": [
+    {
+      "args": [
+        "owner",
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {}
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "services": "pool"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "services": "leak"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "services": "both"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "services": "boats"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "owner",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        null
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {}
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "services": "pool"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "services": "leak"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "services": "both"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "services": "boats"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_all_jobs": false,
+          "techs_make_jobs": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_all_jobs": true,
+          "techs_make_jobs": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": true
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "admin",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": true
+    },
+    {
+      "args": [
+        "tech",
+        null
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {}
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "services": "pool"
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "services": "leak"
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "services": "both"
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "services": "boats"
+        }
+      ],
+      "result": false
     },
     {
       "args": [
@@ -5569,21 +6293,48 @@
           "techs_make_jobs": true
         }
       ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": true
+        }
+      ],
       "result": true
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "tech",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": false
     },
     {
       "args": [
         null,
         null
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
         null,
         {}
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5592,7 +6343,7 @@
           "services": "pool"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5601,7 +6352,7 @@
           "services": "leak"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5610,7 +6361,7 @@
           "services": "both"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5619,7 +6370,7 @@
           "services": "boats"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5639,21 +6390,48 @@
           "techs_make_jobs": true
         }
       ],
+      "result": false
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": true
+        }
+      ],
       "result": true
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        null,
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": false
     },
     {
       "args": [
         "stranger",
         null
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
         "stranger",
         {}
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5662,7 +6440,7 @@
           "services": "pool"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5671,7 +6449,7 @@
           "services": "leak"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5680,7 +6458,7 @@
           "services": "both"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5689,7 +6467,7 @@
           "services": "boats"
         }
       ],
-      "result": true
+      "result": false
     },
     {
       "args": [
@@ -5709,7 +6487,40 @@
           "techs_make_jobs": true
         }
       ],
+      "result": false
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": true
+        }
+      ],
       "result": true
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": false
+        }
+      ],
+      "result": false
+    },
+    {
+      "args": [
+        "stranger",
+        {
+          "techs_see_invoices": "true"
+        }
+      ],
+      "result": false
+    }
+  ],
+  "INVOICES_OFF_FOR_TECHS": [
+    {
+      "args": [],
+      "result": "Your shop has invoices turned off for techs."
     }
   ],
   "roleLabel": [

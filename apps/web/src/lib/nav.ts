@@ -18,6 +18,7 @@ export interface OfficeLink {
  * care (company services setting). Activity, what happened in the shop, sits under More with a
  * dot when there is something new (owner, 2026-10-20). A tech without Text and Call Customers
  * (owner, 2026-11-23) has no Messages: their phone shows Today, Jobs, Schedule, and More.
+ * Techs have no Invoices unless the owner turned them on (core seesInvoices; 2026-12-21).
  */
 export function officeLinks(
   isOwner: boolean,
@@ -25,6 +26,7 @@ export function officeLinks(
   unread = 0,
   activityDot = false,
   canContact = true,
+  invoices = true,
 ): OfficeLink[] {
   return [
     { href: "/today", label: "Today" },
@@ -32,7 +34,7 @@ export function officeLinks(
     { href: "/schedule", label: "Schedule" },
     ...(canContact ? [{ href: "/messages", label: "Messages", badge: unread }] : []),
     { href: "/customers", label: "Customers" },
-    { href: "/invoices", label: "Invoices" },
+    ...(invoices ? [{ href: "/invoices", label: "Invoices" }] : []),
     // Every quote in the shop, right after Invoices (docs/design/2026-11-24-standalone-quotes.md).
     { href: "/quotes", label: "Quotes" },
     { href: "/activity", label: "Activity", dot: activityDot },

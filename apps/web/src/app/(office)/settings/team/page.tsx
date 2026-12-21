@@ -18,6 +18,7 @@ import {
   requiresFinishedChecklist,
   roleLabel,
   seesAllJobs,
+  seesInvoices,
   teamOrder,
   teamRoleLine,
 } from "@leakbook/core";
@@ -389,13 +390,15 @@ export default async function TeamSettingsPage() {
           <JobVisibilityForm
             seesAll={seesAllJobs("tech", company.settings)}
             makesJobs={canMakeJobs("tech", company.settings)}
+            invoices={seesInvoices("tech", company.settings)}
           />
         ) : (
           <div className="space-y-2 px-4">
             <p>
               Techs see{" "}
-              {seesAllJobs("tech", company.settings) ? "every job" : "only their own jobs"} and{" "}
-              {canMakeJobs("tech", company.settings) ? "can" : "can’t"} make new jobs.
+              {seesAllJobs("tech", company.settings) ? "every job" : "only their own jobs"},{" "}
+              {canMakeJobs("tech", company.settings) ? "can" : "can’t"} make new jobs, and{" "}
+              {seesInvoices("tech", company.settings) ? "can" : "can’t"} see invoices.
             </p>
             <Banner tone="info">{OWNER_ONLY}</Banner>
           </div>

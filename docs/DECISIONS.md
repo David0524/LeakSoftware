@@ -2,6 +2,16 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21: Techs see invoices only when the owner turns it on
+
+Owner: "Create a toggle to let tech's see invoices/not. Leave off by default".
+
+- Settings › Team › What techs can do has **Techs can see invoices** (`company.settings.techs_see_invoices`), a switch only owners change. Off unless it's `true`, so it's off for every shop, existing ones included.
+- Off means the server doesn't send techs invoices, their lines, the payments on them, their links, or the messages and Activity about them (`20261022006800_techs_see_invoices.sql`, restrictive policies), and refuses to let a tech create an invoice or record a payment. It isn't only hidden on screen. A phone that already has invoices drops them at its next sync.
+- On screen, techs then have no Invoices under More, no Invoice step in Wrap-Up (so "2 of 3 done"), and no notification when an invoice is paid. Quotes and quote deposits stay: techs sell repairs on site.
+- The iPhone's Team page had no What techs can do section; it now has all three settings, as the website and Android.
+- On brings back what techs had before, including recording cash and check payments (2026-10-22). Sending, changing and voiding stay with owners and admins.
+
 ## 2026-12-21 (owner: "Change the invoice day settings to 1st, 1st weekday, last day, last weekday, last friday, etc")
 - **Named invoice days, for the shop and for each plan:** 1st, First Weekday, First Monday, First Friday, Last Friday, Last Weekday, Last Day, then the 2nd to the 28th, which stay because shops and plans may already use them. A weekday is Monday to Friday; holidays aren't skipped. Saved as numbers (101 to 103, 201 to 203; `20261022006700_invoice_day_choices.sql`), so app versions already installed keep working; they show the shop default until updated.
 - **First days bill the month before; last days bill the month that's ending.** October with Last Friday is drafted on October's last Friday, not November's, which would be a month late. The daily run (8:45 AM Pacific) drafts, and sends when Send Automatically is on.

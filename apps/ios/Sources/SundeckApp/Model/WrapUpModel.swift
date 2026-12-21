@@ -9,7 +9,9 @@ import SundeckSync
 /// The job's finish list: the homeowner report's draft and newest finished version, the
 /// sign-off signatures (not work authorization, signed before the work, nor quote acceptance,
 /// signed on the quote), the quotes and invoices.
-public func wrapUpInput(store: LocalStore, companyId: String, settings: JSONValue?, job: JobView) -> WrapUpInput {
+public func wrapUpInput(store: LocalStore, companyId: String, role: String?, settings: JSONValue?, job: JobView)
+    -> WrapUpInput
+{
     let report = ReportTabModel(store: store, companyId: companyId, settings: settings, job: job)
     let rawReport = report.finished.flatMap { finished in
         ((try? store.list("report", jobId: job.id)) ?? []).first { $0["id"]?.string == finished.id }
@@ -40,7 +42,7 @@ public func wrapUpInput(store: LocalStore, companyId: String, settings: JSONValu
         hasDraft: report.hasDraftText, sentVersion: report.finished?.version, unsignedReason: unsigned,
         findings: (try? store.list("finding", jobId: job.id))?.count ?? 0,
         tests: (try? store.list("test_result", jobId: job.id))?.count ?? 0,
-        signers: signers, quotes: quotes, invoices: invoices)
+        signers: signers, quotes: quotes, invoicesOn: seesInvoices(role, settings), invoices: invoices)
 }
 
 /// A step's sheet: which step, and the quote or invoice it's about.

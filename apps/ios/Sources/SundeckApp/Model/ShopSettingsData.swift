@@ -634,6 +634,48 @@ public enum ConfigWrites {
     }
 }
 
+/// Settings › Team › What techs can do (owners; admins read it), as the website's and Android's: every
+/// job or only their own (2026-10-13), new jobs (2026-10-18), and invoices (2026-12-21, off at first).
+public enum TechAccess: String, CaseIterable, Sendable {
+    case everyJob = "techs_see_all_jobs"
+    case newJobs = "techs_make_jobs"
+    case invoices = "techs_see_invoices"
+
+    public static let title = "What techs can do"
+    public static let techsSee = "Techs see"
+    public static let everyJobLabel = "Every Job"
+    public static let ownJobsLabel = "Only Their Own"
+    public static let newJobsLabel = "Techs can make new jobs"
+    /// `TECHS_SEE_INVOICES_LABEL` and `TECHS_SEE_INVOICES_FOOTER`.
+    public static let invoicesLabel = "Techs can see invoices"
+    public static let invoicesFooter =
+        "On: techs see invoices and can take payments on the job. Off: only owners and admins do."
+    public static let ownerOnly = "Only the shop owner can do this."
+
+    public func isOn(_ settings: JSONValue?) -> Bool {
+        switch self {
+        case .everyJob: seesAllJobs("tech", settings)
+        case .newJobs: canMakeJobs("tech", settings)
+        case .invoices: seesInvoices("tech", settings)
+        }
+    }
+
+    /// The company's settings with this one changed, everything else kept.
+    public func settings(_ settings: JSONValue?, on: Bool) -> JSONValue {
+        var object: [String: JSONValue] = [:]
+        if case .object(let current) = settings { object = current }
+        object[rawValue] = .bool(on)
+        return .object(object)
+    }
+
+    /// What an admin reads instead of the controls.
+    public static func summary(_ settings: JSONValue?) -> String {
+        let can = { (access: TechAccess) in access.isOn(settings) ? "can" : "can’t" }
+        let jobs = everyJob.isOn(settings) ? "every job" : "only their own jobs"
+        return "Techs see \(jobs), \(can(.newJobs)) make new jobs, and \(can(.invoices)) see invoices."
+    }
+}
+
 /// Settings › Team › Completing a job (owner, 2026-10-19: "Owners/admins can decide whether the
 /// tech needs to fill out the checklist/submit picture first"): what Complete Job waits for.
 /// Website components/job-visibility.tsx `CompleteJobForm`.

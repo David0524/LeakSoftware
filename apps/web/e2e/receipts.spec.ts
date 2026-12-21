@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { adminClient, signedInClient } from "./backend";
+import { adminClient, signedInClient, techsSeeInvoices } from "./backend";
 import { OWNER, RUN, TECH, signIn, wrapUpStep } from "./helpers";
 import { lastEmailTo } from "./outbox";
 import { PHONE, SAMPLE_JOB } from "./money";
@@ -165,31 +165,36 @@ test("Record Payment and Send Receipt on a phone", async ({ browser }) => {
   await phone.close();
 });
 
-test("a tech records cash on their own job, then Send Receipt; no Void", async ({ browser }) => {
-  test.skip(
-    !adminClient(),
-    "Needs SUPABASE_SERVICE_ROLE_KEY (CI runs it against Supabase in Docker).",
-  );
-  const tech = await signedInClient(TECH.email, TECH.password);
-  const { data: me } = await tech.auth.getUser();
-  const { jobId } = await sentInvoiceJob(me.user!.id);
-  const phone = await browser.newContext(PHONE);
-  const page = await phone.newPage();
-  await signIn(page, TECH, `/jobs/${jobId}`);
-  const panel = await openInvoice(page, jobId);
-  await expect(panel.getByRole("button", { name: "Void Invoice" })).toHaveCount(0);
-  const form = panel.getByTestId("record-payment");
-  await form.getByLabel("Amount received ($)").fill("150");
-  await expect(form.getByRole("radio", { name: "Cash" })).toBeChecked();
-  if (SCREENS) await page.screenshot({ path: `${SCREENS}/record-payment-tech-phone.png` });
-  await form.getByRole("button", { name: "Record Payment" }).click();
-  const sheet = page.getByRole("dialog", { name: "Send Receipt" });
-  await expect(sheet).toContainText("Payment recorded. Send the customer a receipt?");
-  await expect(sheet).toContainText("$150.00 · Cash · Balance remaining $499.00");
-  if (SCREENS) await page.screenshot({ path: `${SCREENS}/receipt-sheet-tech-phone.png` });
-  await sheet.getByRole("button", { name: "Not Now" }).click();
-  await expect(panel).toContainText("Partly paid");
-  await expect(panel.getByRole("button", { name: "Send Receipt" })).toBeVisible();
-  await expect(panel.getByRole("button", { name: "Void Invoice" })).toHaveCount(0);
-  await phone.close();
+test.describe("with invoices on for techs", () => {
+  test.beforeAll(() => techsSeeInvoices(true));
+  test.afterAll(() => techsSeeInvoices(false));
+
+  test("a tech records cash on their own job, then Send Receipt; no Void", async ({ browser }) => {
+    test.skip(
+      !adminClient(),
+      "Needs SUPABASE_SERVICE_ROLE_KEY (CI runs it against Supabase in Docker).",
+    );
+    const tech = await signedInClient(TECH.email, TECH.password);
+    const { data: me } = await tech.auth.getUser();
+    const { jobId } = await sentInvoiceJob(me.user!.id);
+    const phone = await browser.newContext(PHONE);
+    const page = await phone.newPage();
+    await signIn(page, TECH, `/jobs/${jobId}`);
+    const panel = await openInvoice(page, jobId);
+    await expect(panel.getByRole("button", { name: "Void Invoice" })).toHaveCount(0);
+    const form = panel.getByTestId("record-payment");
+    await form.getByLabel("Amount received ($)").fill("150");
+    await expect(form.getByRole("radio", { name: "Cash" })).toBeChecked();
+    if (SCREENS) await page.screenshot({ path: `${SCREENS}/record-payment-tech-phone.png` });
+    await form.getByRole("button", { name: "Record Payment" }).click();
+    const sheet = page.getByRole("dialog", { name: "Send Receipt" });
+    await expect(sheet).toContainText("Payment recorded. Send the customer a receipt?");
+    await expect(sheet).toContainText("$150.00 · Cash · Balance remaining $499.00");
+    if (SCREENS) await page.screenshot({ path: `${SCREENS}/receipt-sheet-tech-phone.png` });
+    await sheet.getByRole("button", { name: "Not Now" }).click();
+    await expect(panel).toContainText("Partly paid");
+    await expect(panel.getByRole("button", { name: "Send Receipt" })).toBeVisible();
+    await expect(panel.getByRole("button", { name: "Void Invoice" })).toHaveCount(0);
+    await phone.close();
+  });
 });

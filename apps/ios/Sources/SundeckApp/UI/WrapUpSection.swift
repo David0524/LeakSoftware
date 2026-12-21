@@ -27,7 +27,9 @@
             let _ = sync.revision
             if let company = session.company {
                 let list = wrapUp(
-                    wrapUpInput(store: sync.store, companyId: company.id, settings: company.settings, job: job))
+                    wrapUpInput(
+                        store: sync.store, companyId: company.id, role: company.role, settings: company.settings,
+                        job: job))
                 VStack(alignment: .leading, spacing: 8) {
                     Text(verbatim: list.subtitle)
                         .textRole(.body).foregroundStyle(Color.textMuted)

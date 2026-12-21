@@ -7,6 +7,7 @@ import {
   INVOICE_SORTS,
   INVOICE_STATUS_LABELS,
   filterInvoices,
+  INVOICES_OFF_FOR_TECHS,
   formatCents,
   invoiceBalance,
   invoiceOverdue,
@@ -30,13 +31,21 @@ import { RowMenuButton } from "@/components/row-actions";
 import { siteOrigin } from "@/lib/origin";
 import type { InvoiceListRow } from "@/lib/data";
 import { getOffice } from "@/lib/auth";
-import { listInvoices, billingMonths, getCompany } from "@/lib/data";
+import { listInvoices, billingMonths, getCompany, maySeeInvoices } from "@/lib/data";
 import { MonthlyBilling } from "@/components/monthly-billing";
 
 export const metadata: Metadata = { title: "Invoices · Sundeck Pro" };
 
 export default async function InvoicesPage({ searchParams }: PageProps<"/invoices">) {
   const office = await getOffice();
+  // Techs, unless the owner turned invoices on for them (owner, 2026-12-21).
+  if (!(await maySeeInvoices(office)))
+    return (
+      <>
+        <PageHeader title="Invoices" />
+        <Empty>{INVOICES_OFF_FOR_TECHS}</Empty>
+      </>
+    );
   const params = await searchParams;
   const one = (k: string) => (typeof params[k] === "string" ? (params[k] as string) : "");
   const [all, unbilled, company, origin, line] = await Promise.all([

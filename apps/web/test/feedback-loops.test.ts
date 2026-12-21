@@ -21,7 +21,7 @@ const SECRET = "whsec_unit_test";
  * A database that mimics the event log, the payment record, and the once-only claims
  * (claim_payment_notification and record_report_opened answer once per payment or report).
  */
-function fakeDb() {
+function fakeDb(settings: Record<string, unknown> = { techs_see_invoices: true }) {
   const seen = new Set<string>();
   const claimed = new Set<string>();
   const db = {
@@ -29,7 +29,8 @@ function fakeDb() {
       const chain = {
         select: () => chain,
         eq: () => chain,
-        single: async () => ({ data: { settings: {} }, error: null }),
+        single: async () => ({ data: { settings }, error: null }),
+        maybeSingle: async () => ({ data: { settings }, error: null }),
       };
       return chain;
     },
@@ -119,6 +120,12 @@ describe("a payment's notification", () => {
     });
     expect(input.userIds).toEqual(["tech-1", "tech-2", "owner-1", "tech-1"]);
     expect(input.data).toEqual({ job: "j1", invoice: "i1" });
+  });
+
+  it("goes to the owners and admins only when techs don't see invoices", async () => {
+    await applyEvent(invoicePaid("evt_1"), fakeDb({}));
+    const [, input] = notify.mock.calls[0] as [unknown, Record<string, unknown>];
+    expect(input.userIds).toEqual(["owner-1", "tech-1"]);
   });
 
   it("isn't sent again when Stripe retries the event", async () => {

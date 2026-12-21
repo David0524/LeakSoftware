@@ -10,6 +10,7 @@ import {
   quoteNotification,
   reportNotification,
   reportOpenedNotification,
+  seesInvoices,
   missedCallNotification,
   textNotification,
   voicemailNotification,
@@ -19,6 +20,12 @@ import { contactUsers, jobTechs, notify, shopManagers } from "./push";
 // Who hears about what (docs/plans/live-activities-and-notifications.md, section 2). Each
 // takes the service-role client: these run from webhooks and customer pages, where nobody on
 // the team is signed in. None throws.
+
+/** Whether the shop lets its techs see invoices. */
+async function techsSeeInvoices(db: SupabaseClient, companyId: string): Promise<boolean> {
+  const { data } = await db.from("company").select("settings").eq("id", companyId).maybeSingle();
+  return seesInvoices("tech", data?.settings);
+}
 
 const name = (c: { name?: string | null } | null | undefined, fallback: string) =>
   c?.name?.trim() || fallback;
@@ -206,9 +213,11 @@ async function notifyPaidUnsafe(db: SupabaseClient, input: { sessionId: string }
     amount_cents: number;
     customer_name: string | null;
   };
+  // Techs hear about a payment on an invoice only when they see invoices (owner, 2026-12-21).
+  const techs = p.job_id && (!p.invoice_id || (await techsSeeInvoices(db, p.company_id)));
   await notify(db, {
     userIds: [
-      ...(p.job_id ? await jobTechs(db, p.job_id) : []),
+      ...(techs ? await jobTechs(db, p.job_id!) : []),
       ...(await shopManagers(db, p.company_id)),
     ],
     kind: "payment",

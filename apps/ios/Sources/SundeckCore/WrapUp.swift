@@ -72,13 +72,15 @@ public struct WrapUpInput: Codable, Equatable, Sendable {
     /// Who signed the report's sign-off (not work authorization or quote acceptance).
     public var signers: [String]
     public var quotes: [WrapUpQuote]
+    /// This person sees invoices (`seesInvoices`); without them the list has no Invoice step.
+    public var invoicesOn: Bool
     /// The job's invoices; voided ones are left out of the list.
     public var invoices: [WrapUpInvoice]
 
     public init(
         jobType: String, customer: String?, reportOn: Bool, hasDraft: Bool, sentVersion: Int?,
         unsignedReason: String?, findings: Int, tests: Int, signers: [String], quotes: [WrapUpQuote],
-        invoices: [WrapUpInvoice]
+        invoicesOn: Bool = true, invoices: [WrapUpInvoice]
     ) {
         self.jobType = jobType
         self.customer = customer
@@ -90,6 +92,7 @@ public struct WrapUpInput: Codable, Equatable, Sendable {
         self.tests = tests
         self.signers = signers
         self.quotes = quotes
+        self.invoicesOn = invoicesOn
         self.invoices = invoices
     }
 }
@@ -293,6 +296,7 @@ public func wrapUp(_ input: WrapUpInput) -> WrapUp {
                         opens: .invoice, id: v.id)
                 }
         ))
+    if !input.invoicesOn { groups.removeAll { $0.step == .invoice } }
 
     let total = groups.count
     let groupDone = groups.map { $0.rows.allSatisfy(\.done) }

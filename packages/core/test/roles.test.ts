@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { assignableRoles, canMakeJobs, isManagerRole, roleLabel, seesAllJobs } from "../src";
+import {
+  assignableRoles,
+  canMakeJobs,
+  isManagerRole,
+  roleLabel,
+  seesAllJobs,
+  seesInvoices,
+} from "../src";
 
 // Owner, Admin, Tech (owner, 2026-10-18).
 describe("roles", () => {
@@ -27,6 +34,11 @@ describe("roles", () => {
     expect(seesAllJobs("admin", limited)).toBe(true);
     expect(canMakeJobs("admin", limited)).toBe(true);
     expect(seesAllJobs("tech", limited)).toBe(false);
+    expect(seesInvoices("owner", {})).toBe(true);
+    expect(seesInvoices("admin", { techs_see_invoices: false })).toBe(true);
+    expect(seesInvoices("tech", {})).toBe(false);
+    expect(seesInvoices("tech", null)).toBe(false);
+    expect(seesInvoices("tech", { techs_see_invoices: true })).toBe(true);
     expect(canMakeJobs("tech", limited)).toBe(false);
   });
 });

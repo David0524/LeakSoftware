@@ -30,6 +30,7 @@ import type {
 } from "@leakbook/core";
 import {
   canMakeJobs,
+  seesInvoices,
   chargeItems,
   isQuoteJob,
   type QuoteListItem,
@@ -852,6 +853,12 @@ export const getCompany = cache(async (office: Office) => {
 export async function mayMakeJobs(office: Office): Promise<boolean> {
   if (office.isManager) return true;
   return canMakeJobs("tech", (await getCompany(office)).settings);
+}
+
+/** Whether this member sees invoices: owners and admins always; techs if turned on (2026-12-21). */
+export async function maySeeInvoices(office: Office): Promise<boolean> {
+  if (office.isManager) return true;
+  return seesInvoices(office.company.role, (await getCompany(office)).settings);
 }
 
 /** Cached per request, so a page can start loading it before the part that shows it. */

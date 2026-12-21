@@ -16,6 +16,7 @@ export function wrapUpInput({
   tests,
   signatures,
   quotes,
+  invoicesOn,
   invoices,
 }: {
   jobType: string;
@@ -26,6 +27,8 @@ export function wrapUpInput({
   tests: number;
   signatures: Pick<SignatureRow, "purpose" | "signer_name">[];
   quotes: Pick<QuoteRow, "id" | "number" | "status" | "total_cents" | "payments">[];
+  /** This person sees invoices (core seesInvoices). */
+  invoicesOn: boolean;
   invoices: Pick<InvoiceRow, "id" | "number" | "status" | "total_cents" | "amount_paid_cents">[];
 }): WrapUpInput {
   const homeowner = reports.filter((r) => r.template_key === "homeowner");
@@ -52,6 +55,7 @@ export function wrapUpInput({
       total_cents: q.total_cents,
       depositPaid: q.payments.some((p) => p.status === "succeeded"),
     })),
+    invoicesOn,
     invoices: invoices.map((i) => ({
       id: i.id,
       number: i.number,

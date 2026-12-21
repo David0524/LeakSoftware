@@ -42,6 +42,8 @@ export interface WrapUpInput {
   /** Who signed the report's sign-off (not work authorization or quote acceptance). */
   signers: string[];
   quotes: WrapUpQuote[];
+  /** This person sees invoices (core seesInvoices); without them the list has no Invoice step. */
+  invoicesOn: boolean;
   /** The job's invoices; voided ones are left out of the list. */
   invoices: WrapUpInvoice[];
 }
@@ -228,32 +230,33 @@ export function wrapUp(input: WrapUpInput): WrapUp {
   }
 
   const invoices = input.invoices.filter((v) => v.status !== "void").sort(byNumber);
-  groups.push({
-    step: "invoice",
-    rows: invoices.length
-      ? invoices.map((v) => ({
-          key: `invoice:${v.id}`,
-          step: "invoice",
-          title: v.number != null ? `Invoice #${v.number}` : "Invoice",
-          detail: invoiceDetail(v),
-          amount: formatCents(v.total_cents),
-          done: v.status !== "draft",
-          opens: "invoice",
-          id: v.id,
-        }))
-      : [
-          {
-            key: "invoice",
+  if (input.invoicesOn)
+    groups.push({
+      step: "invoice",
+      rows: invoices.length
+        ? invoices.map((v) => ({
+            key: `invoice:${v.id}`,
             step: "invoice",
-            title: "Invoice",
-            detail: "Not started",
-            amount: null,
-            done: false,
+            title: v.number != null ? `Invoice #${v.number}` : "Invoice",
+            detail: invoiceDetail(v),
+            amount: formatCents(v.total_cents),
+            done: v.status !== "draft",
             opens: "invoice",
-            id: null,
-          },
-        ],
-  });
+            id: v.id,
+          }))
+        : [
+            {
+              key: "invoice",
+              step: "invoice",
+              title: "Invoice",
+              detail: "Not started",
+              amount: null,
+              done: false,
+              opens: "invoice",
+              id: null,
+            },
+          ],
+    });
 
   const total = groups.length;
   const groupDone = groups.map((g) => g.rows.every((r) => r.done));

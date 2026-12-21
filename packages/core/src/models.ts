@@ -25,6 +25,8 @@ export interface CompanySettings {
   intake_questions?: IntakeQuestion[];
   /** Techs see every job (default), or only their own (owner setting, 2026-10-13). */
   techs_see_all_jobs?: boolean;
+  /** Techs see invoices and take payments on them; off unless true (owner, 2026-12-21). */
+  techs_see_invoices?: boolean;
   /** Techs can make new jobs (default), or only owners can (owner setting, 2026-10-18). */
   techs_make_jobs?: boolean;
   /** What the shop does, which decides what the app shows (owner, 2026-10-16). */
@@ -228,6 +230,22 @@ export function canMakeJobs(role: string | null | undefined, settings: unknown):
   if (isManagerRole(role)) return true;
   return (settings as Partial<CompanySettings> | null)?.techs_make_jobs !== false;
 }
+
+/**
+ * Whether this member sees invoices: owners and admins always; techs only when the owner turned
+ * it on (Settings › Team; owner, 2026-12-21). Off, techs also can't make one or take a payment.
+ */
+export function seesInvoices(role: string | null | undefined, settings: unknown): boolean {
+  if (isManagerRole(role)) return true;
+  return (settings as Partial<CompanySettings> | null)?.techs_see_invoices === true;
+}
+
+/** Settings › Team, What techs can do. */
+export const TECHS_SEE_INVOICES_LABEL = "Techs can see invoices";
+export const TECHS_SEE_INVOICES_FOOTER =
+  "On: techs see invoices and can take payments on the job. Off: only owners and admins do.";
+/** What a tech sees where invoices would be. */
+export const INVOICES_OFF_FOR_TECHS = "Your shop has invoices turned off for techs.";
 
 /** job.intake's key for the price book item a repair was booked for (When They Call). */
 export const REPAIR_ITEM_KEY = "repair_item";

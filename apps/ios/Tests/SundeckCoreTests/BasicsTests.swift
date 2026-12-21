@@ -10,7 +10,8 @@ import Testing
         let checked: Set<String> = [
             "formatCents", "parseDollars", "uuidv7TimePrefix", "userTransitions", "JOB_STATUS_LABELS", "toE164",
             "formatPhone", "formatPhoneTyping", "phoneCaret", "todayUndo", "jobReschedulable", "companyServices",
-            "offersPool", "newJobTypes", "seesAllJobs", "canMakeJobs", "roleLabel",
+            "offersPool", "newJobTypes", "seesAllJobs", "canMakeJobs", "seesInvoices",
+            "INVOICES_OFF_FOR_TECHS", "roleLabel",
             "isManagerRole", "splitEmails", "POOL_TYPE_LABELS", "jobOnPhones", "requiresFinishPhoto",
             "FINISH_PHOTO_MESSAGE", "REPAIR_ITEM_KEY", "REPAIR_ITEM_LABEL", "jobActionLabel", "isBackwardMove",
             "nextDayCard",
@@ -129,6 +130,8 @@ import Testing
         checkRule(module, "parseGallons") { c in parseGallons(try c.arg(0)) }
         checkRule(module, "seesAllJobs") { c in seesAllJobs(try c.arg(0, as: String?.self), try c.arg(1)) }
         checkRule(module, "canMakeJobs") { c in canMakeJobs(try c.arg(0, as: String?.self), try c.arg(1)) }
+        checkRule(module, "seesInvoices") { c in seesInvoices(try c.arg(0, as: String?.self), try c.arg(1)) }
+        checkRule(module, "INVOICES_OFF_FOR_TECHS") { _ in invoicesOffForTechs }
         checkRule(module, "roleLabel") { c in roleLabel(try c.arg(0, as: String?.self)) }
         checkRule(module, "isManagerRole") { c in isManagerRole(try c.arg(0, as: String?.self)) }
         checkRule(module, "splitEmails") { c in splitEmails(try c.arg(0)) }

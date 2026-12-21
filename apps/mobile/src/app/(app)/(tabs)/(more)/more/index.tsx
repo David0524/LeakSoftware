@@ -6,6 +6,7 @@ import {
   MAPS_LABELS,
   START_FROM_COPY,
   isManagerRole,
+  seesInvoices,
   offersPool,
   friendlyError,
 } from "@leakbook/core";
@@ -60,6 +61,7 @@ export default function More() {
   const status = useSyncStatus();
   const sync = syncSummary(status);
   const manager = isManagerRole(membership?.role);
+  const invoicesOn = seesInvoices(membership?.role, company?.settings);
   const myStart = useMemberStart(company?.id ?? "", user?.id);
   const scheme = useSyncExternalStore(appearance.subscribe, () => appearance.scheme);
   const [directions, setDirections] = useDirectionsChoice();
@@ -101,7 +103,8 @@ export default function More() {
         {/* Owners and admins (owner, 2026-10-20: "Dashboard should be in the apps"). */}
         {manager ? <ListRow title="Dashboard" onPress={() => router.push("/dashboard")} /> : null}
         <ListRow title="Customers" onPress={() => router.push("/customers")} />
-        <ListRow title="Invoices" onPress={() => router.push("/invoices")} />
+        {/* Techs only when the owner turned them on (owner, 2026-12-21). */}
+        {invoicesOn ? <ListRow title="Invoices" onPress={() => router.push("/invoices")} /> : null}
         {/* Standalone quotes and quotes on jobs (docs/design/2026-11-24-standalone-quotes.md). */}
         <ListRow title="Quotes" onPress={() => router.push("/quotes" as never)} />
         {/* What happened in the shop, with a dot when there's something new (owner, 2026-10-20). */}

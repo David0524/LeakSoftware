@@ -296,7 +296,9 @@
 
         /// Wrap-Up's finish list (core `wrapUp`).
         private func wrapUpList(_ job: JobView, _ company: CompanyContext) -> WrapUp {
-            wrapUp(wrapUpInput(store: sync.store, companyId: company.id, settings: company.settings, job: job))
+            wrapUp(
+                wrapUpInput(
+                    store: sync.store, companyId: company.id, role: company.role, settings: company.settings, job: job))
         }
 
         /// A maintenance visit's report on the bar (core `visitReportBar`), and its page once sent.

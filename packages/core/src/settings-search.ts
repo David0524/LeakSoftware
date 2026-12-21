@@ -45,6 +45,7 @@ export const SETTINGS_SEARCH: Record<string, { label: string; terms: string[] }>
       "Text and Call Customers",
       "Techs see every job",
       "Techs make new jobs",
+      "Techs see invoices",
       "Turn off access",
     ],
   },

@@ -1,5 +1,6 @@
 "use client";
 
+import { TECHS_SEE_INVOICES_FOOTER, TECHS_SEE_INVOICES_LABEL } from "@leakbook/core";
 import { useState } from "react";
 import { saveCompleteJob, saveJobVisibility } from "@/app/actions/settings";
 import { Segmented } from "./segmented";
@@ -7,15 +8,18 @@ import { SSwitch, SettingsFields, SettingsForm } from "./settings-forms";
 
 /**
  * Settings › Team: whether techs see every job and everyone's schedule, or only the jobs
- * they're on (as tech or second tech), and whether they can make new jobs (owner, 2026-10-18).
+ * they're on (as tech or second tech), and whether they can make new jobs (owner, 2026-10-18)
+ * and see invoices (owner, 2026-12-21; off to begin with).
  * Owners always can.
  */
 export function JobVisibilityForm({
   seesAll,
   makesJobs,
+  invoices,
 }: {
   seesAll: boolean;
   makesJobs: boolean;
+  invoices: boolean;
 }) {
   const [value, setValue] = useState<"all" | "own">(seesAll ? "all" : "own");
   return (
@@ -40,6 +44,12 @@ export function JobVisibilityForm({
           label="Techs can make new jobs"
           name="techs_make_jobs"
           defaultChecked={makesJobs}
+        />
+        <SSwitch
+          label={TECHS_SEE_INVOICES_LABEL}
+          name="techs_see_invoices"
+          defaultChecked={invoices}
+          hint={TECHS_SEE_INVOICES_FOOTER}
         />
       </SettingsFields>
     </SettingsForm>

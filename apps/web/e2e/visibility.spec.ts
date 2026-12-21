@@ -103,3 +103,35 @@ test("owners choose whether techs can make new jobs", async ({ browser }) => {
     await expect(card.getByText("Saved.")).toBeVisible();
   }
 });
+
+// Owner, 2026-12-21: a setting for whether techs see invoices (off by default).
+test("techs don't see invoices until the owner turns them on", async ({ browser }) => {
+  test.setTimeout(120_000);
+  const techPage = await (await browser.newContext()).newPage();
+  await signIn(techPage, TECH, "/jobs");
+  await techPage.goto("/invoices");
+  await expect(techPage.getByText("Your shop has invoices turned off for techs.")).toBeVisible();
+  await techPage.goto("/more");
+  await expect(techPage.getByRole("main").getByRole("link", { name: "Quotes" })).toBeVisible();
+  await expect(techPage.getByRole("main").getByRole("link", { name: "Invoices" })).toHaveCount(0);
+
+  const ownerPage = await (await browser.newContext()).newPage();
+  await signIn(ownerPage, OWNER, "/settings/team");
+  const card = ownerPage.locator("form").filter({ has: ownerPage.getByText("Techs see") });
+  const sees = card.getByRole("switch", { name: "Techs can see invoices" });
+  await expect(sees).not.toBeChecked();
+  try {
+    await sees.check();
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByText("Saved.")).toBeVisible();
+    await techPage.goto("/more");
+    await expect(techPage.getByRole("main").getByRole("link", { name: "Invoices" })).toBeVisible();
+    await techPage.goto("/invoices");
+    await expect(techPage.getByText("Your shop has invoices turned off for techs.")).toHaveCount(0);
+  } finally {
+    await ownerPage.goto("/settings/team");
+    await sees.uncheck();
+    await card.getByRole("button", { name: "Save" }).click();
+    await expect(card.getByText("Saved.")).toBeVisible();
+  }
+});

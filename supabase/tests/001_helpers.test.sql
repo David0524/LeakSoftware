@@ -56,6 +56,8 @@ begin
   insert into company (name) values ('Company ' || label) returning id into c;
   insert into membership (company_id, user_id, role)
     values (c, o, 'owner'), (c, ad, 'admin'), (c, t, 'tech');
+  -- Techs see invoices only when the shop says so (911_techs_see_invoices covers off, the default).
+  update company set settings = settings || '{"techs_see_invoices": true}' where id = c;
   perform app.seed_company_defaults(c);
 
   insert into customer (company_id, name, email) values (c, 'Customer ' || label, 'c@example.com')

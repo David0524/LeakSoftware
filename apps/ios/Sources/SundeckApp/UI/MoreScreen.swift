@@ -154,7 +154,11 @@
                     PageHeader(subtitle: displayName).plainListRow()
                 }
                 Section {
-                    ForEach(moreLinks(role: company?.role, services: company?.services ?? .both), id: \.self) { link in
+                    ForEach(
+                        moreLinks(
+                            role: company?.role, services: company?.services ?? .both, settings: company?.settings),
+                        id: \.self
+                    ) { link in
                         NavigationLink(value: route(link)) {
                             // Activity: what it covers, and the dot when there's something new.
                             ListRow(title: link.title, detail: link == .activity ? ActivityText.detail : nil) {

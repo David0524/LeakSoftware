@@ -190,6 +190,15 @@ public func canMakeJobs(_ role: String?, _ settings: JSONValue?) -> Bool {
     isManagerRole(role) || settings?["techs_make_jobs"] != .bool(false)
 }
 
+/// Whether this member sees invoices: owners and admins always; techs only when the owner turned it
+/// on (Settings › Team; owner, 2026-12-21). Off, techs also can't make one or take a payment.
+public func seesInvoices(_ role: String?, _ settings: JSONValue?) -> Bool {
+    isManagerRole(role) || settings?["techs_see_invoices"] == .bool(true)
+}
+
+/// What a tech sees where invoices would be (`INVOICES_OFF_FOR_TECHS`).
+public let invoicesOffForTechs = "Your shop has invoices turned off for techs."
+
 /// Split "a@x.com b@y.com, c@z.com" into addresses.
 public func splitEmails(_ text: String) -> [String] {
     text.split(whereSeparator: { $0.isWhitespace || $0 == "," || $0 == ";" })

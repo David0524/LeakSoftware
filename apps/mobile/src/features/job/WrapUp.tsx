@@ -3,6 +3,7 @@ import { StyleSheet, View } from "react-native";
 import { router } from "expo-router";
 import {
   NEW_QUOTE_LABEL,
+  seesInvoices,
   wrapUp,
   writeDraftIntro,
   type Customer,
@@ -55,6 +56,8 @@ export function useWrapUp(
   tests: number,
 ) {
   const company = useCompany();
+  const { membership } = useSession();
+  const invoicesOn = seesInvoices(membership?.role, company.settings);
   const reports = useJobReports(company.id, jobId);
   const signatures = useJobSignatures(company.id, jobId);
   const quotes = useJobQuotes(company.id, jobId);
@@ -87,6 +90,7 @@ export function useWrapUp(
         total_cents: q.total_cents,
         depositPaid: payments.some((p) => p.quote_id === q.id && p.status === "succeeded"),
       })),
+      invoicesOn,
       invoices: invoices.map((i) => ({
         id: i.id,
         number: i.number ?? null,
@@ -101,6 +105,7 @@ export function useWrapUp(
     reports,
     signatures,
     quotes,
+    invoicesOn,
     invoices,
     payments,
     templates,

@@ -10,10 +10,10 @@ import Testing
     @Test func everyRuleIsChecked() {
         #expect(
             Fixtures.rules(module) == [
-                "text", "ordinalDay", "invoiceDayLabel", "shopInvoiceDay", "parseInvoiceDay", "planInvoiceDayLabel", "chargeCents",
-                "chargeDetail", "chargeItems", "chargesFooter", "billingMonthName", "billingMonthDetail", "sendRoute",
-                "sendRouteLabel", "linesSummary", "monthBillingSubtitle", "notInvoicedText", "sendAllLabel",
-                "sendAllConfirm", "sendAllResult", "autoSendFailed",
+                "text", "ordinalDay", "invoiceDayLabel", "shopInvoiceDay", "parseInvoiceDay", "planInvoiceDayLabel",
+                "chargeCents", "chargeDetail", "chargeItems", "chargesFooter", "billingMonthName", "billingMonthDetail",
+                "sendRoute", "sendRouteLabel", "linesSummary", "monthBillingSubtitle", "notInvoicedText",
+                "sendAllLabel", "sendAllConfirm", "sendAllResult", "autoSendFailed",
             ])
     }
 

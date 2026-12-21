@@ -541,7 +541,7 @@
                 "lv-voice-note", height: 2000,
                 NavigationStack { ComponentScreen(jobId: ids.job, componentId: ids.light) }.app(env))
             let job = try #require(try jobViews(store, companyId: "c1").first { $0.id == ids.job })
-            var list = wrapUp(wrapUpInput(store: store, companyId: "c1", settings: nil, job: job))
+            var list = wrapUp(wrapUpInput(store: store, companyId: "c1", role: "owner", settings: nil, job: job))
             let quote = jobQuotes(store, companyId: "c1", jobId: job.id).first?.id
             let sign = WrapUpOpen(step: .sign, refId: nil)
             try await snapshot(
@@ -552,7 +552,7 @@
                 signerRole: "Homeowner", strokes: rebeccaSignature(), at: nil)
             try store.write("signature", id: signature, companyId: "c1", ["signed_at": phoenixMorning(9, 42)])
             await sync.syncNow()
-            list = wrapUp(wrapUpInput(store: store, companyId: "c1", settings: nil, job: job))
+            list = wrapUp(wrapUpInput(store: store, companyId: "c1", role: "owner", settings: nil, job: job))
             try await snapshot(
                 "lv-signed", height: 3600, WrapUpStepSheet(job: job, step: sign, title: sign.title(list)).app(env))
             // The report as Rebecca reads it before signing. (The signature step's drawn strokes
@@ -658,7 +658,7 @@
                         line("pql2", "pbp2", "Pump labor", 15000, 2),
                     ], done: true, cursor: [:], serverHLC: "1760000000005-0000-srv"))
             let job = try #require(try jobViews(store, companyId: "c1").first { $0.id == visit })
-            let list = wrapUp(wrapUpInput(store: store, companyId: "c1", settings: nil, job: job))
+            let list = wrapUp(wrapUpInput(store: store, companyId: "c1", role: "owner", settings: nil, job: job))
             let step = WrapUpOpen(step: .quote, refId: "pq1")
             try await snapshot(
                 "lv-pump-quote", height: 3600, WrapUpStepSheet(job: job, step: step, title: step.title(list)).app(env))

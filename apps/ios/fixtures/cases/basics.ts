@@ -12,6 +12,8 @@ import {
   JOB_STATUS_LABELS,
   POOL_TYPE_LABELS,
   canMakeJobs,
+  INVOICES_OFF_FOR_TECHS,
+  seesInvoices,
   companyServices,
   formatCents,
   formatPhone,
@@ -62,6 +64,9 @@ const settings = [
   { services: "boats" },
   { techs_see_all_jobs: false, techs_make_jobs: false },
   { techs_see_all_jobs: true, techs_make_jobs: true },
+  { techs_see_invoices: true },
+  { techs_see_invoices: false },
+  { techs_see_invoices: "true" },
 ];
 const roles = ["owner", "admin", "tech", null, "stranger"];
 
@@ -406,6 +411,11 @@ export const basics: ModuleCases = {
     (r: string | null, s: unknown) => canMakeJobs(r, s),
     roles.flatMap((r) => settings.map((s) => [r, s] as [string | null, unknown])),
   ),
+  seesInvoices: rule(
+    (r: string | null, s: unknown) => seesInvoices(r, s),
+    roles.flatMap((r) => settings.map((s) => [r, s] as [string | null, unknown])),
+  ),
+  INVOICES_OFF_FOR_TECHS: rule(() => INVOICES_OFF_FOR_TECHS, [[]]),
   roleLabel: rule(
     (r: string | null) => roleLabel(r),
     roles.map((r) => [r]),

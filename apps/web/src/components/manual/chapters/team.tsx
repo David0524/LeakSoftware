@@ -160,6 +160,11 @@ export const team: ChapterDef = {
         </p>
         <Sub>Techs can make new jobs</Sub>
         <p>A switch, on by default. Turn it off if jobs should only be booked from the office.</p>
+        <Sub>Techs can see invoices</Sub>
+        <p>
+          A switch, off at first. While it’s off, techs don’t see invoices or the payments on them,
+          and can’t bill or take a payment. Turn it on if your techs collect in the driveway.
+        </p>
         <Sub>Text and Call Customers</Sub>
         <p>
           Set per tech, on their profile, by owners and admins. On by default. Turned off, that tech

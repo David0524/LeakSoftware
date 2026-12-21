@@ -236,7 +236,7 @@ import Testing
     }
 
     @Test func quotesAreInMoreAfterInvoices() {
-        #expect(moreLinks(role: "tech", services: .leak) == [.customers, .invoices, .quotes, .activity])
+        #expect(moreLinks(role: "tech", services: .leak) == [.customers, .quotes, .activity])
         #expect(MoreLink.quotes.title == "Quotes")
     }
 }

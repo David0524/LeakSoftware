@@ -164,7 +164,10 @@
                 if page == .team {
                     teamGroups(manager: manager, owner: company?.role == "owner")
                     if manager { profilesGroup }
-                    if manager, let company { completingAJob(company) }
+                    if manager, let company {
+                        whatTechsCanDo(company)
+                        completingAJob(company)
+                    }
                     Section {
                         ActionRow("Open Team on the Website") { browser = .site(page.webPath) }
                             .surfaceRow().listRowInsets(EdgeInsets())
@@ -428,6 +431,53 @@
             } footer: {
                 Text(ProfileText.footer).textRole(.footnote).foregroundStyle(Color.textMuted)
             }
+        }
+
+        /// What techs can do (owners; an admin reads it): saves when changed, as the rest of Team.
+        @ViewBuilder private func whatTechsCanDo(_ company: CompanyContext) -> some View {
+            if company.role == "owner" {
+                Section {
+                    Segmented(
+                        selection: access(.everyJob, company), options: [true, false],
+                        label: { $0 ? TechAccess.everyJobLabel : TechAccess.ownJobsLabel },
+                        title: TechAccess.techsSee
+                    )
+                    .plainListRow()
+                } header: {
+                    SectionLabel(TechAccess.title)
+                }
+                Section {
+                    SwitchRow(TechAccess.newJobsLabel, isOn: access(.newJobs, company))
+                        .surfaceRow().listRowInsets(EdgeInsets())
+                    SwitchRow(TechAccess.invoicesLabel, isOn: access(.invoices, company))
+                        .surfaceRow().listRowInsets(EdgeInsets())
+                } footer: {
+                    Text(TechAccess.invoicesFooter).textRole(.footnote).foregroundStyle(Color.textMuted)
+                }
+            } else {
+                Section {
+                    Text(TechAccess.summary(company.settings)).textRole(.body).foregroundStyle(Color.text)
+                        .plainListRow()
+                } header: {
+                    SectionLabel(TechAccess.title)
+                } footer: {
+                    Text(TechAccess.ownerOnly).textRole(.footnote).foregroundStyle(Color.textMuted)
+                }
+            }
+        }
+
+        private func access(_ setting: TechAccess, _ company: CompanyContext) -> Binding<Bool> {
+            Binding(
+                get: { setting.isOn(company.settings) },
+                set: { on in
+                    do {
+                        try ShopSettingsWrites.saveSettings(
+                            sync, companyId: company.id, setting.settings(company.settings, on: on))
+                        session.reloadCompanies()
+                    } catch {
+                        banner = ResultBanner(kind: .error, title: userMessage(error))
+                    }
+                })
         }
 
         /// Completing a job (owners and admins, 2026-10-19): what Complete Job waits for.
