@@ -9,8 +9,45 @@ import { formatCents, type Cents } from "./money";
 // Invoice day
 // ---------------------------------------------------------------------------
 
-/** Days a monthly invoice can be drafted on: 1 to 28, so every month has them. */
-export const INVOICE_DAYS: readonly number[] = Array.from({ length: 28 }, (_, i) => i + 1);
+/**
+ * Invoice days with a name (owner, 2026-12-21: "1st weekday, last day, last weekday, last
+ * friday"). The number is what's saved; the database works out the date
+ * (app.invoice_day_date). First days fall in the next month, like the 1st to 28th; last days in
+ * the month being billed.
+ */
+const NAMED_DAYS: Readonly<Record<number, string>> = {
+  101: "First Weekday",
+  102: "First Monday",
+  103: "First Friday",
+  203: "Last Friday",
+  202: "Last Weekday",
+  201: "Last Day",
+};
+
+/**
+ * Days a monthly invoice can be drafted on, in the order they're offered: the 1st and the named
+ * days, then the 2nd to the 28th (every month has them).
+ */
+export const INVOICE_DAYS: readonly number[] = [
+  1,
+  101,
+  102,
+  103,
+  203,
+  202,
+  201,
+  ...Array.from({ length: 27 }, (_, i) => i + 2),
+];
+
+/** An invoice day's name: "1st", "15th", "First Weekday", "Last Friday". */
+export function invoiceDayLabel(day: number): string {
+  return NAMED_DAYS[day] ?? ordinalDay(day);
+}
+
+/** Every invoice day as a form's options. */
+export function invoiceDayChoices(): { value: string; label: string }[] {
+  return INVOICE_DAYS.map((d) => ({ value: String(d), label: invoiceDayLabel(d) }));
+}
 
 /** 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd". */
 export function ordinalDay(day: number): string {
@@ -28,26 +65,26 @@ export function ordinalDay(day: number): string {
   }
 }
 
-/** The shop's invoice day from its settings (1 to 28), else the 1st. */
+/** The shop's invoice day from its settings, else the 1st. */
 export function shopInvoiceDay(settings: Record<string, unknown> | null | undefined): number {
   const raw = Number(settings?.invoice_day);
-  return Number.isInteger(raw) && raw >= 1 && raw <= 28 ? raw : 1;
+  return INVOICE_DAYS.includes(raw) ? raw : 1;
 }
 
-/** A day typed or chosen (a string from a form): 1 to 28, else null (the shop's default). */
+/** A day typed or chosen (a string from a form), else null (the shop's default). */
 export function parseInvoiceDay(input: string | number | null | undefined): number | null {
   if (input === null || input === undefined || input === "") return null;
   const n = Number(input);
-  return Number.isInteger(n) && n >= 1 && n <= 28 ? n : null;
+  return INVOICE_DAYS.includes(n) ? n : null;
 }
 
-/** A plan's Invoice Day choice: "Shop Default (1st)" or "15th". */
+/** A plan's Invoice Day choice: "Shop Default (1st)", "15th" or "Last Friday". */
 export function planInvoiceDayLabel(day: number | null | undefined, shopDay: number): string {
-  return day ? ordinalDay(day) : `Shop Default (${ordinalDay(shopDay)})`;
+  return day ? invoiceDayLabel(day) : `Shop Default (${invoiceDayLabel(shopDay)})`;
 }
 
 export const INVOICE_DAY_FOOTER =
-  "Each customer’s invoice for the month is drafted on this day of the next month, ready to review and send. A plan can use its own day.";
+  "The day each customer’s monthly invoice is drafted, ready to review and send. Dates and first days bill the month before. Last days bill the month that’s ending, and work done after goes on the next invoice. A plan can use its own day.";
 
 /** Settings › Payments › Monthly Invoices › Send Automatically (owner, 2026-11-16). */
 export const AUTO_SEND_LABEL = "Send Automatically";
@@ -70,7 +107,7 @@ export function autoSendFailed(reason: string): string {
 }
 
 export const PLAN_INVOICE_DAY_FOOTER =
-  "The day of the next month this customer’s monthly invoice is drafted.";
+  "The day this customer’s monthly invoice is drafted. Dates and first days bill the month before; last days bill the month that’s ending.";
 
 // ---------------------------------------------------------------------------
 // Charges on a visit

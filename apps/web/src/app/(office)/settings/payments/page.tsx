@@ -9,14 +9,13 @@ import {
   payOverTimeOn,
   payOverTimeStatus,
   CARD_FEE_MAX_BPS,
-  INVOICE_DAYS,
   INVOICE_DAY_FOOTER,
   bpsToPercent,
   CARD_IMPORT_TEXT,
   cardFeeBps,
   offersPool,
-  ordinalDay,
   sendsMonthlyInvoices,
+  invoiceDayChoices,
   shopInvoiceDay,
 } from "@leakbook/core";
 import {
@@ -328,7 +327,7 @@ export default async function PaymentsSettingsPage({
                   label="Invoice Day"
                   name="invoice_day"
                   defaultValue={String(shopInvoiceDay(company.settings))}
-                  options={INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) }))}
+                  options={invoiceDayChoices()}
                   hint={INVOICE_DAY_FOOTER}
                 />
                 <SSwitch

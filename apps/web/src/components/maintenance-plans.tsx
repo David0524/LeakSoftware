@@ -3,9 +3,8 @@
 import { useState } from "react";
 import {
   CLEANING_MONTHS,
-  INVOICE_DAYS,
   PLAN_INVOICE_DAY_FOOTER,
-  ordinalDay,
+  invoiceDayChoices,
   planInvoiceDayLabel,
   cleaningCountdown,
   cleaningMonthsLabel,
@@ -246,7 +245,7 @@ function PlanForm({
           defaultValue={plan?.invoice_day ? String(plan.invoice_day) : ""}
           options={[
             { value: "", label: planInvoiceDayLabel(null, shopInvoiceDay) },
-            ...INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) })),
+            ...invoiceDayChoices(),
           ]}
           hint={PLAN_INVOICE_DAY_FOOTER}
         />

@@ -268,14 +268,19 @@ describe("a plan's invoice day", () => {
     expect(checkPlan(plan).values?.invoice_day).toBeNull();
     expect(checkPlan({ ...plan, invoiceDay: "" }).values?.invoice_day).toBeNull();
     expect(checkPlan({ ...plan, invoiceDay: "15" }).values?.invoice_day).toBe(15);
+    expect(checkPlan({ ...plan, invoiceDay: "203" }).values?.invoice_day).toBe(203);
     expect(checkPlan({ ...plan, invoiceDay: "31" }).values?.invoice_day).toBeNull();
   });
 
-  it("offers Shop Default, then the 1st to the 28th", () => {
+  it("offers Shop Default, then every invoice day", () => {
     const options = invoiceDayOptions(15);
     expect(options[0]).toEqual({ value: "", label: "Shop Default (15th)" });
-    expect(options.slice(1, 4).map((o) => o.label)).toEqual(["1st", "2nd", "3rd"]);
+    expect(options.slice(1, 4).map((o) => o.label)).toEqual([
+      "1st",
+      "First Weekday",
+      "First Monday",
+    ]);
     expect(options.at(-1)).toEqual({ value: "28", label: "28th" });
-    expect(options).toHaveLength(29);
+    expect(options).toHaveLength(35);
   });
 });

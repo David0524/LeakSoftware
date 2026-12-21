@@ -254,11 +254,12 @@ export const serviceMenu: ChapterDef = {
         <p>
           Two choices for monthly invoices sit on the website’s{" "}
           <Path items={["Settings", "Payments and Deposits"]} /> page, under{" "}
-          <Ui>Monthly invoices</Ui>. <Ui>Invoice Day</Ui> is the day (1st to 28th, 1st to begin
-          with) the month’s draft is made, and <Ui>Send Automatically</Ui> sends it by itself on
-          that day, by email or by text from your shop’s number. It starts off, so drafts wait for
-          you. A plan can use its own day. The full story, with Dana’s first invoices, is in Chapter
-          11, Billing day.
+          <Ui>Monthly invoices</Ui>. <Ui>Invoice Day</Ui> is the day the month’s draft is made (the
+          1st to begin with, or a day such as <Ui>First Weekday</Ui>, <Ui>Last Friday</Ui> or{" "}
+          <Ui>Last Day</Ui>), and <Ui>Send Automatically</Ui> sends it by itself on that day, by
+          email or by text from your shop’s number. It starts off, so drafts wait for you. A plan
+          can use its own day. The full story, with Dana’s first invoices, is in Chapter 11, Billing
+          day.
         </p>
       </Section>
 

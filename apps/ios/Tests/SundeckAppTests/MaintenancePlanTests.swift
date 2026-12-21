@@ -225,6 +225,10 @@ extension NewJobFormTests {
         // Its own invoice day (owner, 2026-11-15); nil is the shop's.
         d.invoiceDay = 15
         #expect(try d.check().get()["invoice_day"] == 15)
+        d.invoiceDay = 203
+        #expect(try d.check().get()["invoice_day"] == 203)
+        d.invoiceDay = 31
+        #expect(try d.check().get()["invoice_day"] == .null)
 
         // An existing plan's values come back into the form.
         let plan = ServicePlan(

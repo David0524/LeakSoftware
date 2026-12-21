@@ -2,6 +2,12 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21 (owner: "Change the invoice day settings to 1st, 1st weekday, last day, last weekday, last friday, etc")
+- **Named invoice days, for the shop and for each plan:** 1st, First Weekday, First Monday, First Friday, Last Friday, Last Weekday, Last Day, then the 2nd to the 28th, which stay because shops and plans may already use them. A weekday is Monday to Friday; holidays aren't skipped. Saved as numbers (101 to 103, 201 to 203; `20261022006700_invoice_day_choices.sql`), so app versions already installed keep working; they show the shop default until updated.
+- **First days bill the month before; last days bill the month that's ending.** October with Last Friday is drafted on October's last Friday, not November's, which would be a month late. The daily run (8:45 AM Pacific) drafts, and sends when Send Automatically is on.
+- **Work done after a last-of-the-month invoice goes out goes on the next month's invoice** (priced visits and cleanings now, as late chemicals and charges already did). A plan's monthly price is still billed once a month.
+- **Not changed: the largest tech discount** (owner, same day: "should be 0 by default"). New shops have started at 0% since 2026-10-18; confirmed on the live database.
+
 ## 2026-12-21 (owner: missed calls and voicemails notify the team "like Google Voice does", ahead of Southern Nevada Leak Detection moving its Google Voice number)
 - **A push for a missed call and for a voicemail, to the same people as a customer's text** (their open jobs' techs who may contact customers, else the owners and admins); a tap opens the conversation. One per call: a call that ends in a voicemail notifies once, as the voicemail. The voicemail waits up to 30 seconds for Twilio's transcript and shows its words ("Voicemail: …"), else "New voicemail". The call's one notification is claimed on `call_log.notified_at`.
 - **Its own switch, "Missed calls and voicemails", which follows Customer texts until it's changed.** Calls are more urgent than texts (a missed caller may be calling the next shop), so someone may want calls without every text; but anyone who already turned Customer texts off isn't suddenly buzzed by calls. The switch lists itself on all four platforms from the shared kinds list.

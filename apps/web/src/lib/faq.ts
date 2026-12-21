@@ -282,7 +282,7 @@ export const FAQ_TOPICS: FaqTopic[] = [
       },
       {
         q: "How does monthly billing work?",
-        a: "Each customer’s month is drafted as one invoice on their invoice day, the 1st by default, that includes the plan price, any priced cleanings and charges, and chemicals if you charge for them. You review the drafts, add anything, and send them all at once on the Billing page. Monthly Billing is in Invoices, on the website and in the apps.",
+        a: "Each customer’s month is drafted as one invoice on their invoice day (the 1st by default, or a day such as the first weekday, last Friday or last day) that includes the plan price, any priced cleanings and charges, and chemicals if you charge for them. You review the drafts, add anything, and send them all at once on the Billing page. Monthly Billing is in Invoices, on the website and in the apps.",
         for: "pool",
       },
       {

@@ -9,12 +9,11 @@ import {
   AUTO_SEND_LABEL,
   autopaySettings,
   payOverTimeOn,
-  INVOICE_DAYS,
   INVOICE_DAY_FOOTER,
   offersPool,
-  ordinalDay,
   sendsMonthlyInvoices,
   dateFormat,
+  invoiceDayChoices,
   shopInvoiceDay,
 } from "@leakbook/core";
 import type { JsonValue } from "@leakbook/sync";
@@ -224,7 +223,7 @@ function AutopaySettings() {
   );
 }
 
-/** Monthly Invoices › Invoice Day: the day of the next month each month's invoice is drafted. */
+/** Monthly Invoices › Invoice Day: the day each month's invoice is drafted. */
 function InvoiceDay() {
   const company = useCompany();
   const settings0 = company.settings as unknown as Record<string, unknown>;
@@ -270,7 +269,7 @@ function InvoiceDay() {
             setNotice(null);
             setDay(v);
           }}
-          options={INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) }))}
+          options={invoiceDayChoices()}
           hint={INVOICE_DAY_FOOTER}
         />
         <View style={{ gap: space["2"] }}>

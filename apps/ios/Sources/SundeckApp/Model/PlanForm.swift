@@ -25,7 +25,7 @@ public struct PlanDraft: Equatable, Sendable {
     /// A member's user id, or nil: nobody yet.
     public var tech: String?
     public var notes: String
-    /// The day of the next month its customer's invoice is drafted (1 to 28), or nil: the shop's
+    /// The day its customer's invoice is drafted (one of `invoiceDayChoices`), or nil: the shop's
     /// (owner, 2026-11-15).
     public var invoiceDay: Int?
 
@@ -87,7 +87,7 @@ public struct PlanDraft: Equatable, Sendable {
             "visit_time": clock.isEmpty ? .null : .string(clock), "duration_minutes": .number(Double(wholeMinutes)),
             "price_cents": cents.map { .number(Double($0)) } ?? .null, "ends_on": ends.isEmpty ? .null : .string(ends),
             "notes": note.isEmpty ? .null : .string(note),
-            "invoice_day": invoiceDay.flatMap { (1...28).contains($0) ? .number(Double($0)) : nil } ?? .null,
+            "invoice_day": invoiceDay.flatMap { invoiceDayChoices.contains($0) ? .number(Double($0)) : nil } ?? .null,
         ]
         for (key, value) in s.row { row[key] = value }
         return .success(row)

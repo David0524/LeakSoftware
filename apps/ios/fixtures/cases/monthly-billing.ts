@@ -16,6 +16,7 @@ import {
   monthBillingSubtitle,
   notInvoicedText,
   ordinalDay,
+  invoiceDayLabel,
   parseInvoiceDay,
   planInvoiceDayLabel,
   sendAllConfirm,
@@ -185,6 +186,10 @@ export const monthlyBilling: ModuleCases = {
     (d: number) => ordinalDay(d),
     [[1], [2], [3], [4], [11], [12], [13], [21], [22], [23], [28]],
   ),
+  invoiceDayLabel: rule(
+    (d: number) => invoiceDayLabel(d),
+    [[1], [15], [28], [101], [102], [103], [201], [202], [203]],
+  ),
   shopInvoiceDay: rule(
     (s: Record<string, unknown> | null) => shopInvoiceDay(s),
     [
@@ -193,6 +198,8 @@ export const monthlyBilling: ModuleCases = {
       [{ invoice_day: 15 }],
       [{ invoice_day: "20" }],
       [{ invoice_day: 29 }],
+      [{ invoice_day: 203 }],
+      [{ invoice_day: 204 }],
       [{ invoice_day: 0 }],
       [{ invoice_day: 1.5 }],
       [{ invoice_day: "x" }],
@@ -200,7 +207,7 @@ export const monthlyBilling: ModuleCases = {
   ),
   parseInvoiceDay: rule(
     (input: string | number | null) => parseInvoiceDay(input),
-    [[null], [""], ["1"], ["28"], ["29"], ["0"], ["2.5"], [15], ["abc"]],
+    [[null], [""], ["1"], ["28"], ["29"], ["101"], ["202"], ["200"], ["0"], ["2.5"], [15], ["abc"]],
   ),
   planInvoiceDayLabel: rule(
     (day: number | null, shop: number) => planInvoiceDayLabel(day, shop),
@@ -209,6 +216,8 @@ export const monthlyBilling: ModuleCases = {
       [null, 15],
       [3, 1],
       [22, 15],
+      [null, 201],
+      [101, 1],
     ],
   ),
   chargeCents: rule(

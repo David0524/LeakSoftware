@@ -148,16 +148,18 @@ select is((select count(*) from visit_charge where job_id = pg_temp.vid('oct28')
 -- Invoice day
 -- ---------------------------------------------------------------------------
 
-select is(app.customer_invoice_day((select cb from ids), (select cust_b from ids)), 1,
+select is(app.customer_bill_date((select cb from ids), (select cust_b from ids), '2027-03-01'),
+  '2027-04-01'::date,
   'the shop''s day is the 1st unless set');
 update company set settings = settings || '{"invoice_day": 5}' where id = (select cb from ids);
-select is(app.customer_invoice_day((select cb from ids), (select cust_b from ids)), 5,
+select is(app.customer_bill_date((select cb from ids), (select cust_b from ids), '2027-03-01'),
+  '2027-04-05'::date,
   'the shop sets its day');
 update service_plan set invoice_day = 15 where customer_id = (select cust_b from ids);
 select is(app.customer_bill_date((select cb from ids), (select cust_b from ids), '2027-03-01'),
   '2027-04-15'::date, 'a plan''s own day wins: March bills on April 15');
 select throws_ok($$ update service_plan set invoice_day = 31 $$, '23514', null,
-  'days run 1 to 28');
+  'days run 1 to 28, or a named day');
 
 insert into visit_charge (company_id, job_id, name, unit_price_cents, added_by)
   select cb, pg_temp.vid('b_oct9'), 'Filter clean', 9500, tech_b from ids;

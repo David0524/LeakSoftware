@@ -10,7 +10,7 @@ import Testing
     @Test func everyRuleIsChecked() {
         #expect(
             Fixtures.rules(module) == [
-                "text", "ordinalDay", "shopInvoiceDay", "parseInvoiceDay", "planInvoiceDayLabel", "chargeCents",
+                "text", "ordinalDay", "invoiceDayLabel", "shopInvoiceDay", "parseInvoiceDay", "planInvoiceDayLabel", "chargeCents",
                 "chargeDetail", "chargeItems", "chargesFooter", "billingMonthName", "billingMonthDetail", "sendRoute",
                 "sendRouteLabel", "linesSummary", "monthBillingSubtitle", "notInvoicedText", "sendAllLabel",
                 "sendAllConfirm", "sendAllResult", "autoSendFailed",
@@ -47,6 +47,7 @@ import Testing
 
     @Test func invoiceDay() {
         checkRule(module, "ordinalDay") { c in ordinalDay(try c.arg(0)) }
+        checkRule(module, "invoiceDayLabel") { c in invoiceDayLabel(try c.arg(0)) }
         checkRule(module, "shopInvoiceDay") { c in shopInvoiceDay(try c.arg(0, as: JSONValue?.self)) }
         checkRule(module, "parseInvoiceDay") { c in parseInvoiceDay(try c.arg(0, as: JSONValue?.self)) }
         checkRule(module, "planInvoiceDayLabel") { c in

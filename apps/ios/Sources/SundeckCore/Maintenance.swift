@@ -26,7 +26,7 @@ public struct ServicePlan: Codable, Equatable, Sendable {
     public var endsOn: String?
     public var paused: Bool
     public var notes: String?
-    /// The day of the next month the customer's invoice is drafted (1 to 28); nil: the shop's
+    /// The day the customer's invoice is drafted (one of `invoiceDayChoices`); nil: the shop's
     /// (owner, 2026-11-15).
     public var invoiceDay: Int?
 

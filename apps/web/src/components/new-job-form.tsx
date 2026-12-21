@@ -13,9 +13,8 @@ import {
   type PoolType,
   type DiagramShape,
   type Services,
-  INVOICE_DAYS,
   PLAN_INVOICE_DAY_FOOTER,
-  ordinalDay,
+  invoiceDayChoices,
   planInvoiceDayLabel,
   OK_TO_TEXT,
   OK_TO_TEXT_HINT,
@@ -459,7 +458,7 @@ export function NewJobForm({
                   defaultValue=""
                   options={[
                     { value: "", label: planInvoiceDayLabel(null, shopInvoiceDay) },
-                    ...INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) })),
+                    ...invoiceDayChoices(),
                   ]}
                   hint={PLAN_INVOICE_DAY_FOOTER}
                 />

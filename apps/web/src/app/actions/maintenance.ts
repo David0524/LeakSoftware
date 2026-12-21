@@ -100,7 +100,7 @@ export async function savePlan(_: FormState, form: FormData): Promise<FormState>
     visit_time: time || null,
     duration_minutes: minutes,
     price_cents: price,
-    // The day of the next month the customer's invoice is drafted; none: the shop's.
+    // The day the customer's invoice is drafted; none: the shop's.
     invoice_day: parseInvoiceDay(text(form, "invoice_day")),
     ends_on: ends || null,
     notes: text(form, "notes") || null,

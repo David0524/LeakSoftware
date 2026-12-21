@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  INVOICE_DAYS,
   autoSendFailed,
+  invoiceDayChoices,
   sendsMonthlyInvoices,
   billingMonthDetail,
   chargeCents,
@@ -45,6 +47,30 @@ describe("invoice day", () => {
     expect(parseInvoiceDay("29")).toBeNull();
     expect(planInvoiceDayLabel(null, 1)).toBe("Shop Default (1st)");
     expect(planInvoiceDayLabel(15, 1)).toBe("15th");
+  });
+  it("offers named days first, then the rest", () => {
+    expect(
+      invoiceDayChoices()
+        .slice(0, 9)
+        .map((c) => c.label),
+    ).toEqual([
+      "1st",
+      "First Weekday",
+      "First Monday",
+      "First Friday",
+      "Last Friday",
+      "Last Weekday",
+      "Last Day",
+      "2nd",
+      "3rd",
+    ]);
+    expect(INVOICE_DAYS).toHaveLength(34);
+    expect(new Set(INVOICE_DAYS).size).toBe(34);
+    expect(parseInvoiceDay("203")).toBe(203);
+    expect(parseInvoiceDay("204")).toBeNull();
+    expect(shopInvoiceDay({ invoice_day: 201 })).toBe(201);
+    expect(planInvoiceDayLabel(null, 203)).toBe("Shop Default (Last Friday)");
+    expect(planInvoiceDayLabel(101, 1)).toBe("First Weekday");
   });
 });
 

@@ -222,10 +222,17 @@ export const billingDay: ChapterDef = {
       <Section kicker="Not everyone on the same day" title="Invoice day, and Send Automatically">
         <p>
           The default invoice day is the 1st, but a customer can have their own. When a plan is set
-          up or edited, <Ui>Invoice day</Ui> sits under the price: <Ui>Shop Default (1st)</Ui>, or
-          any day from the 1st to the 28th. It’s “the day of the next month this customer’s monthly
-          invoice is drafted.” The shop’s own default lives in{" "}
+          up or edited, <Ui>Invoice day</Ui> sits under the price: <Ui>Shop Default (1st)</Ui>,{" "}
+          <Ui>First Weekday</Ui>, <Ui>First Monday</Ui>, <Ui>First Friday</Ui>, <Ui>Last Friday</Ui>
+          , <Ui>Last Weekday</Ui>, <Ui>Last Day</Ui>, or any day to the 28th. The shop’s own default
+          lives in{" "}
           <Path items={["Settings", "Payments and Deposits", "Monthly invoices", "Invoice Day"]} />.
+        </p>
+        <p>
+          First days and dates bill the month that just ended: October’s invoice is drafted on the
+          first weekday of November. Last days bill the month you’re in: with <Ui>Last Friday</Ui>,
+          October’s is drafted on October’s last Friday. A visit, charge or chemical added after
+          that invoice goes out isn’t lost. It goes on the next month’s invoice.
         </p>
         <Spread
           flip

@@ -1,8 +1,7 @@
 import {
-  INVOICE_DAYS,
   isDateString,
-  ordinalDay,
   parseDollars,
+  invoiceDayChoices,
   parseInvoiceDay,
   planInvoiceDayLabel,
   type PlanRepeat,
@@ -108,13 +107,10 @@ export function checkPlan(
 
 /**
  * A plan's Invoice Day choices (owner, 2026-11-15: "set the invoice date when setting up a new
- * recurring job"), as the website's: "Shop Default (1st)", then the 1st to the 28th.
+ * recurring job"), as the website's: "Shop Default (1st)", then every invoice day.
  */
 export function invoiceDayOptions(shopDay: number): { value: string; label: string }[] {
-  return [
-    { value: "", label: planInvoiceDayLabel(null, shopDay) },
-    ...INVOICE_DAYS.map((d) => ({ value: String(d), label: ordinalDay(d) })),
-  ];
+  return [{ value: "", label: planInvoiceDayLabel(null, shopDay) }, ...invoiceDayChoices()];
 }
 
 /** A network failure from fetch, as opposed to the server saying no. */

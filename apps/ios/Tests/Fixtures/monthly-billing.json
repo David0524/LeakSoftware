@@ -5,6 +5,12 @@
       "result": {
         "INVOICE_DAYS": [
           1,
+          101,
+          102,
+          103,
+          203,
+          202,
+          201,
           2,
           3,
           4,
@@ -33,8 +39,8 @@
           27,
           28
         ],
-        "INVOICE_DAY_FOOTER": "Each customer’s invoice for the month is drafted on this day of the next month, ready to review and send. A plan can use its own day.",
-        "PLAN_INVOICE_DAY_FOOTER": "The day of the next month this customer’s monthly invoice is drafted.",
+        "INVOICE_DAY_FOOTER": "The day each customer’s monthly invoice is drafted, ready to review and send. Dates and first days bill the month before. Last days bill the month that’s ending, and work done after goes on the next invoice. A plan can use its own day.",
+        "PLAN_INVOICE_DAY_FOOTER": "The day this customer’s monthly invoice is drafted. Dates and first days bill the month before; last days bill the month that’s ending.",
         "CHARGE_LOCKED": "This charge is on a sent invoice. Change the invoice instead.",
         "NO_WAY_TO_SEND": "No email or mobile number",
         "SEND_ALL_FOOTER": "Each goes by email, or by text from your shop’s number when there’s no email. Customers without either stay here.",
@@ -110,6 +116,62 @@
       "result": "28th"
     }
   ],
+  "invoiceDayLabel": [
+    {
+      "args": [
+        1
+      ],
+      "result": "1st"
+    },
+    {
+      "args": [
+        15
+      ],
+      "result": "15th"
+    },
+    {
+      "args": [
+        28
+      ],
+      "result": "28th"
+    },
+    {
+      "args": [
+        101
+      ],
+      "result": "First Weekday"
+    },
+    {
+      "args": [
+        102
+      ],
+      "result": "First Monday"
+    },
+    {
+      "args": [
+        103
+      ],
+      "result": "First Friday"
+    },
+    {
+      "args": [
+        201
+      ],
+      "result": "Last Day"
+    },
+    {
+      "args": [
+        202
+      ],
+      "result": "Last Weekday"
+    },
+    {
+      "args": [
+        203
+      ],
+      "result": "Last Friday"
+    }
+  ],
   "shopInvoiceDay": [
     {
       "args": [
@@ -143,6 +205,22 @@
       "args": [
         {
           "invoice_day": 29
+        }
+      ],
+      "result": 1
+    },
+    {
+      "args": [
+        {
+          "invoice_day": 203
+        }
+      ],
+      "result": 203
+    },
+    {
+      "args": [
+        {
+          "invoice_day": 204
         }
       ],
       "result": 1
@@ -205,6 +283,24 @@
     },
     {
       "args": [
+        "101"
+      ],
+      "result": 101
+    },
+    {
+      "args": [
+        "202"
+      ],
+      "result": 202
+    },
+    {
+      "args": [
+        "200"
+      ],
+      "result": null
+    },
+    {
+      "args": [
         "0"
       ],
       "result": null
@@ -256,6 +352,20 @@
         15
       ],
       "result": "22nd"
+    },
+    {
+      "args": [
+        null,
+        201
+      ],
+      "result": "Shop Default (Last Day)"
+    },
+    {
+      "args": [
+        101,
+        1
+      ],
+      "result": "First Weekday"
     }
   ],
   "chargeCents": [

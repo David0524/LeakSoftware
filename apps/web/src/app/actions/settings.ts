@@ -335,13 +335,13 @@ export async function saveAutopaySettings(_: FormState, form: FormData): Promise
 }
 
 /**
- * Monthly Invoices › Invoice Day (owner, 2026-11-15): the day of the next month each customer's
- * monthly invoice is drafted, 1 to 28.
+ * Monthly Invoices › Invoice Day (owner, 2026-11-15): the day each customer's monthly
+ * invoice is drafted (INVOICE_DAYS).
  */
 export async function saveInvoiceDay(_: FormState, form: FormData): Promise<FormState> {
   const { office, supabase } = await owner();
   const day = parseInvoiceDay(text(form, "invoice_day"));
-  if (day === null) return { fields: { invoice_day: "Pick a day from the 1st to the 28th." } };
+  if (day === null) return { fields: { invoice_day: "Pick a day from the list." } };
   const { data: company, error: readError } = await supabase
     .from("company")
     .select("settings")

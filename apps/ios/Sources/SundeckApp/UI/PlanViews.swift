@@ -176,7 +176,7 @@
         }
     }
 
-    /// A plan's Invoice day (owner, 2026-11-15): "Shop Default (1st)", then the 1st to the 28th,
+    /// A plan's Invoice day (owner, 2026-11-15): "Shop Default (1st)", then every invoice day,
     /// under Price per month (website maintenance-plans.tsx and new-job-form.tsx).
     struct PlanInvoiceDayField: View {
         @Binding var day: Int?

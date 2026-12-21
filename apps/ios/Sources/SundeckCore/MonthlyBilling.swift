@@ -6,8 +6,22 @@ import Foundation
 
 // MARK: - Invoice day
 
-/// Days a monthly invoice can be drafted on: 1 to 28, so every month has them (`INVOICE_DAYS`).
-public let invoiceDayChoices: [Int] = Array(1...28)
+/// Days a monthly invoice can be drafted on, in the order they're offered: the 1st and the named
+/// days, then the 2nd to the 28th (`INVOICE_DAYS`). The database works out each one's date.
+public let invoiceDayChoices: [Int] = [1, 101, 102, 103, 203, 202, 201] + Array(2...28)
+
+/// An invoice day's name: "1st", "15th", "First Weekday", "Last Friday".
+public func invoiceDayLabel(_ day: Int) -> String {
+    switch day {
+    case 101: return "First Weekday"
+    case 102: return "First Monday"
+    case 103: return "First Friday"
+    case 201: return "Last Day"
+    case 202: return "Last Weekday"
+    case 203: return "Last Friday"
+    default: return ordinalDay(day)
+    }
+}
 
 /// 1 → "1st", 2 → "2nd", 11 → "11th", 22 → "22nd".
 public func ordinalDay(_ day: Int) -> String {
@@ -21,17 +35,17 @@ public func ordinalDay(_ day: Int) -> String {
     }
 }
 
-/// A whole number from 1 to 28, else nil.
+/// One of `invoiceDayChoices`, else nil.
 private func invoiceDay(_ n: Double) -> Int? {
-    n.isFinite && n == n.rounded(.towardZero) && n >= 1 && n <= 28 ? Int(n) : nil
+    invoiceDayChoices.first { Double($0) == n }
 }
 
-/// The shop's invoice day from its settings (1 to 28), else the 1st.
+/// The shop's invoice day from its settings, else the 1st.
 public func shopInvoiceDay(_ settings: JSONValue?) -> Int {
     invoiceDay(ECMA.toNumber(settings?["invoice_day"])) ?? 1
 }
 
-/// A day typed or chosen: 1 to 28, else nil (the shop's default).
+/// A day typed or chosen, else nil (the shop's default).
 public func parseInvoiceDay(_ input: JSONValue?) -> Int? {
     switch input {
     case nil, .null?, .string("")?: return nil
@@ -39,17 +53,18 @@ public func parseInvoiceDay(_ input: JSONValue?) -> Int? {
     }
 }
 
-/// A plan's Invoice Day choice: "Shop Default (1st)" or "15th".
+/// A plan's Invoice Day choice: "Shop Default (1st)", "15th" or "Last Friday".
 public func planInvoiceDayLabel(_ day: Int?, shopDay: Int) -> String {
-    if let day, day != 0 { return ordinalDay(day) }
-    return "Shop Default (\(ordinalDay(shopDay)))"
+    if let day, day != 0 { return invoiceDayLabel(day) }
+    return "Shop Default (\(invoiceDayLabel(shopDay)))"
 }
 
 /// Monthly billing's fixed words.
 public enum MonthlyBillingText {
     public static let invoiceDayFooter =
-        "Each customer’s invoice for the month is drafted on this day of the next month, ready to review and send. A plan can use its own day."
-    public static let planInvoiceDayFooter = "The day of the next month this customer’s monthly invoice is drafted."
+        "The day each customer’s monthly invoice is drafted, ready to review and send. Dates and first days bill the month before. Last days bill the month that’s ending, and work done after goes on the next invoice. A plan can use its own day."
+    public static let planInvoiceDayFooter =
+        "The day this customer’s monthly invoice is drafted. Dates and first days bill the month before; last days bill the month that’s ending."
     public static let chargeLocked = "This charge is on a sent invoice. Change the invoice instead."
     public static let noWayToSend = "No email or mobile number"
     public static let sendAllFooter =
