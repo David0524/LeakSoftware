@@ -971,7 +971,8 @@ export async function advanceDueRegistrations(db: Db, origin: string, limit = 20
     .select(COLUMNS)
     .in("stage", ["registering", "verify_number"])
     .is("deleted_at", null)
-    .lte("next_check_at", new Date().toISOString())
+    // A minute's slack: a check saved at :50:08 is due at the :20 run, not the one after.
+    .lte("next_check_at", new Date(Date.now() + 60_000).toISOString())
     .order("next_check_at")
     .limit(limit);
   const ready: string[] = [];

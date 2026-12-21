@@ -38,7 +38,7 @@ for sid in "${subs[@]}"; do
     jq -r '.results[]? | "  \(.sid)  \(.status)  updated \(.date_updated)  \(.friendly_name)"'
   echo "-- Brands"
   get https://messaging.twilio.com/v1/a2p/BrandRegistrations |
-    jq -r '.results[]? | "  \(.sid)  \(.status)  \(.brand_type)  identity \(.identity_status)  \(.failure_reason // "")"'
+    jq -r '(.data // .results)[]? | "  \(.sid)  \(.status)  \(.brand_type)  identity \(.identity_status)  \(.failure_reason // "")"'
   echo "-- Messaging Services and campaigns"
   for ms in $(get https://messaging.twilio.com/v1/Services | jq -r '.services[]?.sid'); do
     get "https://messaging.twilio.com/v1/Services/$ms/Compliance/Usa2p" |
