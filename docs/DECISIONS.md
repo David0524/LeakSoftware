@@ -2,6 +2,14 @@
 
 Newest first. Each entry: date, decision, reason.
 
+## 2026-12-21: A customer's page shows all their photos
+
+Owner: "let's show all of a customer's photos on their customer profile page. Should be dated and tied to a job as well".
+
+- **Photos** on the customer page, on the website and in both apps: every photo from the customer's jobs, newest first, under the day it was taken ("Dec 3, 2026") and its job ("Job #1042 · Leak detection"), which opens the job. The first 12 show, then Show All. A photo opens larger with its markup, caption, and Open Job.
+- Phones keep only 90 days of finished jobs, so the apps read the whole list from the website (`GET /api/customers/[id]/photos`). Without a signal they show the photos already on the phone and say older ones need a signal.
+- Techs see photos only from the jobs they can see. Videos and voice notes stay on their jobs, and so do a standalone quote's photos until it becomes a job.
+
 ## 2026-12-21: Techs see invoices only when the owner turns it on
 
 Owner: "Create a toggle to let tech's see invoices/not. Leave off by default".

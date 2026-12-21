@@ -258,9 +258,10 @@ export const theCall: ChapterDef = {
         </Gallery>
         <p>
           The <strong>customer page</strong> has her name, the round <Ui>Call</Ui>, <Ui>Message</Ui>{" "}
-          and <Ui>Email</Ui> buttons, her contact card, each of her pools, and her job history with
-          each job’s status. The <strong>pool</strong> holds the type, the spa, the gallons and the
-          access notes, and later the drawing of the pool itself. Draw Maria’s figure 8 once and
+          and <Ui>Email</Ui> buttons, her contact card, each of her pools, her job history with each
+          job’s status, and <Ui>Photos</Ui>: every photo from her jobs, newest first, under its date
+          and the job it’s from. The <strong>pool</strong> holds the type, the spa, the gallons and
+          the access notes, and later the drawing of the pool itself. Draw Maria’s figure 8 once and
           it’s there for the repair, and for any call she makes in three years.
         </p>
         <Browser

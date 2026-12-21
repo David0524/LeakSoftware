@@ -1,0 +1,355 @@
+{
+  "CUSTOMER_PHOTOS_TEXTS": [
+    {
+      "args": [],
+      "result": {
+        "CUSTOMER_PHOTOS_TITLE": "Photos",
+        "CUSTOMER_PHOTOS_EMPTY": "No photos yet",
+        "CUSTOMER_PHOTOS_OFFLINE": "Older photos show when there’s a signal.",
+        "CUSTOMER_PHOTOS_OPEN_JOB": "Open Job",
+        "CUSTOMER_PHOTOS_FIRST": 12
+      }
+    }
+  ],
+  "showAllPhotos": [
+    {
+      "args": [
+        13
+      ],
+      "result": "Show All 13 Photos"
+    },
+    {
+      "args": [
+        480
+      ],
+      "result": "Show All 480 Photos"
+    }
+  ],
+  "customerPhotoDate": [
+    {
+      "args": [
+        "2026-12-04T05:00:00Z",
+        "America/Phoenix"
+      ],
+      "result": "Dec 3, 2026"
+    },
+    {
+      "args": [
+        "2026-12-04T05:00:00Z",
+        "America/New_York"
+      ],
+      "result": "Dec 4, 2026"
+    },
+    {
+      "args": [
+        "2027-01-01T06:59:59Z",
+        "America/Phoenix"
+      ],
+      "result": "Dec 31, 2026"
+    }
+  ],
+  "customerPhotoGroups": [
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "b",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-04T05:00:00.250+00:00",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "c",
+            "job_id": "j0",
+            "job_number": 7,
+            "job_type": "maintenance",
+            "taken_at": "2025-06-01T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "d",
+            "job_id": "j2",
+            "job_number": null,
+            "job_type": "repair",
+            "taken_at": "2026-12-03T18:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "e",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          }
+        ],
+        "America/Phoenix",
+        null
+      ],
+      "result": [
+        {
+          "key": "2026-12-03|j1",
+          "date": "Dec 3, 2026",
+          "job": "Job #1042 · Leak detection",
+          "job_id": "j1",
+          "photo_ids": [
+            "b",
+            "e",
+            "a"
+          ]
+        },
+        {
+          "key": "2026-12-03|j2",
+          "date": "Dec 3, 2026",
+          "job": "New job · Repair",
+          "job_id": "j2",
+          "photo_ids": [
+            "d"
+          ]
+        },
+        {
+          "key": "2025-06-01|j0",
+          "date": "Jun 1, 2025",
+          "job": "Job #7 · Maintenance",
+          "job_id": "j0",
+          "photo_ids": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "b",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-04T05:00:00.250+00:00",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "c",
+            "job_id": "j0",
+            "job_number": 7,
+            "job_type": "maintenance",
+            "taken_at": "2025-06-01T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "d",
+            "job_id": "j2",
+            "job_number": null,
+            "job_type": "repair",
+            "taken_at": "2026-12-03T18:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "e",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          }
+        ],
+        "America/New_York",
+        null
+      ],
+      "result": [
+        {
+          "key": "2026-12-04|j1",
+          "date": "Dec 4, 2026",
+          "job": "Job #1042 · Leak detection",
+          "job_id": "j1",
+          "photo_ids": [
+            "b"
+          ]
+        },
+        {
+          "key": "2026-12-03|j2",
+          "date": "Dec 3, 2026",
+          "job": "New job · Repair",
+          "job_id": "j2",
+          "photo_ids": [
+            "d"
+          ]
+        },
+        {
+          "key": "2026-12-03|j1",
+          "date": "Dec 3, 2026",
+          "job": "Job #1042 · Leak detection",
+          "job_id": "j1",
+          "photo_ids": [
+            "e",
+            "a"
+          ]
+        },
+        {
+          "key": "2025-06-01|j0",
+          "date": "Jun 1, 2025",
+          "job": "Job #7 · Maintenance",
+          "job_id": "j0",
+          "photo_ids": [
+            "c"
+          ]
+        }
+      ]
+    },
+    {
+      "args": [
+        [
+          {
+            "id": "a",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "b",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-04T05:00:00.250+00:00",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "c",
+            "job_id": "j0",
+            "job_number": 7,
+            "job_type": "maintenance",
+            "taken_at": "2025-06-01T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "d",
+            "job_id": "j2",
+            "job_number": null,
+            "job_type": "repair",
+            "taken_at": "2026-12-03T18:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          },
+          {
+            "id": "e",
+            "job_id": "j1",
+            "job_number": 1042,
+            "job_type": "detection",
+            "taken_at": "2026-12-03T17:00:00Z",
+            "caption": null,
+            "width": 2048,
+            "height": 1536,
+            "markup": null,
+            "url": null
+          }
+        ],
+        "America/Phoenix",
+        2
+      ],
+      "result": [
+        {
+          "key": "2026-12-03|j1",
+          "date": "Dec 3, 2026",
+          "job": "Job #1042 · Leak detection",
+          "job_id": "j1",
+          "photo_ids": [
+            "b"
+          ]
+        },
+        {
+          "key": "2026-12-03|j2",
+          "date": "Dec 3, 2026",
+          "job": "New job · Repair",
+          "job_id": "j2",
+          "photo_ids": [
+            "d"
+          ]
+        }
+      ]
+    },
+    {
+      "args": [
+        [],
+        "America/Phoenix",
+        12
+      ],
+      "result": []
+    }
+  ]
+}

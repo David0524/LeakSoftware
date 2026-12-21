@@ -42,6 +42,7 @@ import { AddressLine } from "../../../../../ui/NotOnMap";
 import { PoolForm } from "../../../../../features/pool/PoolForm";
 import { getServices } from "../../../../../lib/services";
 import { openDirections, useDirectionsChoice } from "../../../../../state/directions";
+import { CustomerPhotos } from "../../../../../features/customer/CustomerPhotos";
 import { CustomerFeedback } from "../../../../../features/feedback/CustomerFeedback";
 import { useCanContact, useCompany, useSession } from "../../../../../state/session";
 import {
@@ -371,6 +372,8 @@ export default function CustomerPage() {
             </View>
           );
         })}
+
+        <CustomerPhotos customerId={customer.id} />
 
         {manager ? <CustomerFeedback customerId={customer.id} /> : null}
 

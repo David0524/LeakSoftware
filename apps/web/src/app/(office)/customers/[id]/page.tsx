@@ -15,6 +15,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { NotOnMapTag } from "@/components/not-on-map";
 import { routingConfigured } from "@/server/routing";
 import { isUuid } from "@/lib/uuid";
@@ -49,6 +50,8 @@ import { SheetNotices, SheetRow } from "@/components/settings-list";
 import { ContactButtons } from "@/components/contact-buttons";
 import { ButtonLink, Empty, Grouped, PageHeader, Row } from "@/components/ui";
 import { CustomerIssues } from "@/components/issues";
+import { CustomerPhotosList } from "@/components/customer-photos";
+import { customerPhotos } from "@/server/customer-photos";
 import { customerIssues } from "@/lib/issues";
 import { Draft } from "@/components/draft-keeper";
 import { LiveStatusBadge } from "@/components/instant";
@@ -420,6 +423,9 @@ export default async function CustomerPage({ params }: PageProps<"/customers/[id
               </section>
             );
           })}
+          <Suspense fallback={null}>
+            <Photos customerId={customer.id} timeZone={office.company.timezone} />
+          </Suspense>
         </div>
       </div>
       {feedback && feedback.rows.length > 0 ? (
@@ -458,4 +464,10 @@ export default async function CustomerPage({ params }: PageProps<"/customers/[id
       ) : null}
     </SheetNotices>
   );
+}
+
+/** Every photo from their jobs, dated and with its job (owner, 2026-12-21). */
+async function Photos({ customerId, timeZone }: { customerId: string; timeZone: string }) {
+  const photos = await customerPhotos(await createClient(), customerId);
+  return <CustomerPhotosList photos={photos} timeZone={timeZone} />;
 }

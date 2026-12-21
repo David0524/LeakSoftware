@@ -397,7 +397,7 @@ private func time(_ iso: String?) -> Double {
     return ECMA.parseDate(iso) ?? 0
 }
 
-private let shortMonthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+let shortMonthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
 
 /// "Oct 14", or "Oct 14, 2025" in another year, in the shop's time zone.
 public func shortDate(_ iso: String, now: Date, timeZone: String) throws -> String {

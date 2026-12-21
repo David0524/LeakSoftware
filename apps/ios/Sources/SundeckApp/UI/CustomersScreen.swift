@@ -280,6 +280,8 @@
                 ForEach(Array(c.pools.enumerated()), id: \.element.id) { index, pool in
                     poolGroups(pool, customer: c, title: c.pools.count > 1 ? "Pool \(index + 1)" : "Pool")
                 }
+                // Every photo from their jobs, dated and with its job (owner, 2026-12-21).
+                CustomerPhotosGroup(customerId: c.id)
                 if manager { CustomerFeedbackSection(customerId: c.id) }
                 if manager {
                     VStack(alignment: .leading, spacing: 8) {

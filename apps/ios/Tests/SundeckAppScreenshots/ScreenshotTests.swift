@@ -1250,6 +1250,19 @@
                 try env.session.sync.store.list("customer").first { $0["name"] == "Maria Alvarez" }?.id)
             try await snapshot(
                 "45-customer", height: 1600, NavigationStack { CustomerScreen(customerId: maria) }.app(env))
+            // Photos from their jobs, by day and job (owner, 2026-12-21), and one opened.
+            let photos = try sampleEnvironment()
+            _ = try seedInspection(photos)
+            let owner = try #require(
+                try photos.session.sync.store.list("customer").first { $0["name"] == "Maria Alvarez" }?.id)
+            try await snapshot(
+                "45-customer-photos", height: 1800,
+                NavigationStack { CustomerScreen(customerId: owner) }.app(photos))
+            let photo = try #require(
+                phoneCustomerPhotos(photos.session.sync.store, companyId: "c1", customerId: owner).first)
+            try await snapshot(
+                "45-customer-photo",
+                CustomerPhotoSheet(photo: photo, timeZone: "America/Phoenix", openJob: {}).app(photos))
             // Pool Details with Gallons (owner, 2026-10-19).
             let detail = try #require(
                 customerDetail(

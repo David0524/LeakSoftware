@@ -689,6 +689,25 @@ test("on a phone: a tech starts a job, fills the checklist, and records a test a
   await editor.getByRole("button", { name: "Save" }).click();
   await expect(tech.getByRole("button", { name: /^Edit Markup: Photo/ })).toBeVisible();
 
+  // The customer's page has it too, under its date and this job (owner, 2026-12-21).
+  const card = await phone.newPage();
+  await card.goto(jobUrl);
+  await card.goto(
+    (await card.locator('main a[href^="/customers/"]').first().getAttribute("href"))!,
+  );
+  const day = card.getByTestId("customer-photos-day").first();
+  await expect(day).toContainText(/[A-Z][a-z]{2} \d{1,2}, \d{4}/);
+  await expect(day).toContainText(/Job #\d+ · Leak detection/);
+  await day
+    .getByRole("button", { name: /^Photo, / })
+    .first()
+    .click();
+  const viewer = card.getByRole("dialog");
+  await expect(viewer.getByRole("img")).toHaveJSProperty("naturalWidth", 400);
+  await viewer.getByRole("link", { name: "Open Job" }).click();
+  await expect(card).toHaveURL(new RegExp(jobUrl));
+  await card.close();
+
   // Wrap-up: the report is written, then the customer reads it on the phone and signs at
   // the bottom; signing finishes it.
   // Wrap-Up is a finish list (owner, 2026-10-22): a row per step with its state, each opening
