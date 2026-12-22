@@ -445,7 +445,10 @@
                             label: { $0 ? TechAccess.everyJobLabel : TechAccess.ownJobsLabel },
                             title: TechAccess.techsSee)
                     }
-                    .plainListRow()
+                    // In a card like the switches below: the list rounds a bare row's corners off its text.
+                    .padding(.horizontal, 16).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .surfaceRow().listRowInsets(EdgeInsets())
                 } header: {
                     SectionLabel(TechAccess.title)
                 }
