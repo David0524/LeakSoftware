@@ -27,7 +27,8 @@
             let groups =
                 (try? customerPhotoGroups(photos, timeZone: zone, limit: showAll ? nil : CustomerPhotosText.first))
                 ?? []
-            Group {
+            // A stack, not a Group: on an empty Group the tasks below never run, so nothing would load.
+            VStack(spacing: 0) {
                 // Nothing to say until the server answers.
                 if !photos.isEmpty || server != nil || offline {
                     Grouped(

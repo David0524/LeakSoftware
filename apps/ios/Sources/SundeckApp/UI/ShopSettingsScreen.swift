@@ -437,11 +437,14 @@
         @ViewBuilder private func whatTechsCanDo(_ company: CompanyContext) -> some View {
             if company.role == "owner" {
                 Section {
-                    Segmented(
-                        selection: access(.everyJob, company), options: [true, false],
-                        label: { $0 ? TechAccess.everyJobLabel : TechAccess.ownJobsLabel },
-                        title: TechAccess.techsSee
-                    )
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(TechAccess.techsSee).textRole(.body).foregroundStyle(Color.text)
+                            .accessibilityHidden(true)
+                        Segmented(
+                            selection: access(.everyJob, company), options: [true, false],
+                            label: { $0 ? TechAccess.everyJobLabel : TechAccess.ownJobsLabel },
+                            title: TechAccess.techsSee)
+                    }
                     .plainListRow()
                 } header: {
                     SectionLabel(TechAccess.title)
