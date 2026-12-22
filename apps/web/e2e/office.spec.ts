@@ -434,7 +434,7 @@ test("the office edits a customer's contact details and pool address", async ({ 
   await contact.getByRole("button", { name: "Save" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved." })).toBeVisible();
   await expect(contact).toHaveCount(0);
-  await expect(page.getByRole("listitem").filter({ hasText: "Phone" })).toContainText(
+  await expect(page.getByRole("listitem").filter({ hasText: /^Phone/ })).toContainText(
     "(602) 555-0199",
   );
 
